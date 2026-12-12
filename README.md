@@ -25,19 +25,19 @@ lab06/
 ```powershell
 cd apps\web
 npm install
-Copy-Item .env.example .env   # rồi điền cấu hình Firebase
+Copy-Item .env.example .env   # rồi điền cấu hình Firebase + Pusher
 npm run dev                   # http://localhost:5173
 ```
 
-Kiểm chứng: `npm run typecheck` · `npm run lint` · `npm run build`
+Kiểm chứng: `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
 
 ## Tiến độ
 
 | Exercise | Nội dung | Trạng thái |
 |---|---|---|
 | 0.1 | React 19 createRoot, TS Strict & Auth Hygiene | ✅ Hoàn thành |
-| 0.2 | Native FormData, Stable Keys & Delta Feed Sync | ⏳ Tiếp theo |
-| 1.1 | Replacing Legacy GridFS with Presigned Storage | Chưa |
+| 0.2 | Native FormData, Stable Keys & Delta Feed Sync | ✅ Hoàn thành |
+| 1.1 | Replacing Legacy GridFS with Presigned Storage | ⏳ Tiếp theo |
 | 1.2 | Express 5 Signing API & Multer Security | Chưa |
 | 2.1 | Custom MCP Server (v2 SDK) | Chưa |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | Chưa |
