@@ -1,0 +1,34 @@
+# Lab 06 — Media Social Architecture, AI Agents for Web Dev & 2026 Career Readiness
+
+UIT – VNUHCM · Smart Software System Team (S3T)
+
+- Sinh viên: Nguyễn Ngọc Thiên Tú — MSSV 24521911
+
+## Cấu trúc repo (monorepo)
+
+```
+lab06/
+├── AGENTS.md               # Luật cho AI agent (Linux Foundation AAIF)
+├── AI_FAILURE_AUDIT.md     # Nhật ký lỗi/hallucination của AI (15% điểm)
+├── TASK_DECOMPOSITION.md   # Phân rã task theo từng exercise
+├── apps/
+│   ├── web/                # React 19 + TypeScript strict + Vite
+│   └── api/                # Express 5 + Mongoose 8 + Presigner
+├── packages/
+│   └── mcp-audit-server/   # Custom MCP Server v2
+└── tests/
+    └── e2e/                # Playwright
+```
+
+## Tiến độ
+
+| Exercise | Nội dung | Trạng thái |
+|---|---|---|
+| 0.1 | React 19 createRoot, TS Strict & Auth Hygiene | Đang làm |
+| 0.2 | Native FormData, Stable Keys & Delta Feed Sync | Chưa |
+| 1.1 | Replacing Legacy GridFS with Presigned Storage | Chưa |
+| 1.2 | Express 5 Signing API & Multer Security | Chưa |
+| 2.1 | Custom MCP Server (v2 SDK) | Chưa |
+| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | Chưa |
+| 3.1 | AGENTS.md Standard & Verification CI Gates | Chưa |
+| 3.2 | Job-Winning Web Developer Skills in 2026 | Chưa |
