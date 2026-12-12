@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
+import { PostComposer } from './components/PostComposer';
+import { PostStream } from './components/PostStream';
 import { useAuth } from './hooks/useAuth';
+import { useSocialFeed } from './hooks/useSocialFeed';
 import type { AuthMode } from './types/auth';
 import './App.css';
 
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
+  const { posts, status, addPost } = useSocialFeed();
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -46,11 +50,14 @@ export default function App() {
 
       {/* Thay <center> (HTML4 obsolete) bằng <main> + CSS flex. */}
       <main className="app-main">
-        <p>
-          {user
-            ? 'Bạn đã đăng nhập. Feed sẽ được xây ở Exercise 0.2.'
-            : 'Hãy đăng nhập để xem feed.'}
-        </p>
+        <div className="feed-column">
+          {user ? (
+            <PostComposer user={user} onCreated={addPost} />
+          ) : (
+            <p className="hint">Đăng nhập để đăng bằng chứng mới.</p>
+          )}
+          <PostStream posts={posts} status={status} />
+        </div>
       </main>
 
       <AuthDialog
