@@ -324,7 +324,7 @@ it('returns signature', async () => {
 | (1) Prompt issued | "Viết CLI cho agent: với mỗi yêu cầu duyệt applyPatch, hỏi người dùng (y/N)." |
 | (2) Faulty AI output | `const rl = createInterface({ input: stdin, output: stdout }); ... await rl.question('Duyệt patch này? (y/N) ')`. Khi chạy `printf 'n\n…' \| npm run qa`, các dòng trả lời tới TRƯỚC câu hỏi, readline tiêu thụ chúng và gặp EOF rồi tự đóng; tới lúc hỏi thì crash `ERR_USE_AFTER_CLOSE: readline was closed`. Tái hiện độc lập: `rl.question` trên `Readable.from(['n\ny\n'])` → `ERR_USE_AFTER_CLOSE`. |
 | (3) Root cause | AI chỉ nghĩ tới tình huống người gõ tay trong terminal (TTY), nơi câu trả lời luôn tới SAU câu hỏi. `rl.question()` không xếp hàng các dòng tới trước, nên chạy tự động (pipe, CI, script) đều hỏng. AI không viết test cho đường nhập liệu này. |
-| (4) Verified manual fix | `src/cli.ts`: `createLineAsker` dùng async iterator của readline (các dòng tới trước được xếp hàng); hết input thì trả `''`, tức mặc định là TỪ CHỐI (an toàn). Test `test/cli.test.ts`: (1) hai dòng tới trước câu hỏi vẫn đọc đúng thứ tự `n`, `y`; (2) EOF → `''`, không crash. Chạy thật `printf 'n\n…' \| npm run qa` hoạt động (docs/evidence/exercise-2.2-qa-run.md). |
+| (4) Verified manual fix | `src/cli.ts`: `createLineAsker` dùng async iterator của readline (các dòng tới trước được xếp hàng); hết input thì trả `''`, tức mặc định là TỪ CHỐI (an toàn). Test `test/cli.test.ts`: (1) hai dòng tới trước câu hỏi vẫn đọc đúng thứ tự `n`, `y`; (2) EOF → `''`, không crash. Chạy thật `printf 'n\n…' \| npm run qa` hoạt động (docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md). |
 | Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
 
 ### Entry #17 — Gemini đề xuất patch làm hỏng JSX, `applyPatch` không chặn
@@ -350,7 +350,7 @@ it('returns signature', async () => {
 | (1) Prompt issued | Như Entry #17. |
 | (2) Faulty AI output | Lần chạy đầu: agent gọi `check_env_leaks`, `audit_wcag_buttons`, tìm đúng lỗi `clickable-non-button`, nhưng kết thúc (`finish=stop`) bằng cách viết patch dạng JSON trong báo cáo, KHÔNG gọi `applyPatch`, nên không có yêu cầu duyệt nào. Ngoài ra CLI không in tool đã gọi, nên không chứng minh được agent có dùng `browser_snapshot`. |
 | (3) Root cause | Chữ "propose" trong instructions bị model hiểu là "viết đề xuất" thay vì "gọi tool". Phía CLI (AI viết) chỉ in kết quả cuối, không có log từng bước, nên không kiểm chứng được hành vi agent; đây là lỗ hổng observability. |
-| (4) Verified manual fix | Instructions: "CALL the applyPatch tool (do not just describe the patch in text)". `run.ts` thêm `onStepEnd` in `[qa-agent] step N: <tool names>`. Kiểm chứng: log trong docs/evidence/exercise-2.2-qa-run.md cho thấy các bước gọi `browser_snapshot` và `applyPatch`. |
+| (4) Verified manual fix | Instructions: "CALL the applyPatch tool (do not just describe the patch in text)". `run.ts` thêm `onStepEnd` in `[qa-agent] step N: <tool names>`. Kiểm chứng: log trong docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md cho thấy các bước gọi `browser_snapshot` và `applyPatch`. |
 | Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
 
 ### Entry #19 — Dùng `result.response.messages` (chỉ bước cuối) làm lịch sử hội thoại → `AI_MissingToolResultsError`

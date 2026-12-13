@@ -12,8 +12,8 @@ Phân rã từng exercise thành task nhỏ **trước khi viết code**; mỗi 
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
 | 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ✅ Hoàn thành (3 commit) |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ✅ Hoàn thành (3 commit) |
-| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ✅ Hoàn thành (3 commit) |
-| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | ⏳ Đang làm |
+| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ✅ Hoàn thành (4 commit — commit thứ 4 `dafd769` chỉ ghi link run CI xanh) |
+| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | ✅ Hoàn thành (2 commit) |
 
 ---
 
@@ -227,7 +227,7 @@ Phân rã từng exercise thành task nhỏ **trước khi viết code**; mỗi 
 | T5 | CLI `npm run qa`: chạy agent; với mỗi `tool-approval-request` hiển thị file, lý do, diff → hỏi `(y/N)`; gửi `tool-approval-response`; tối đa 5 vòng duyệt; stdin xếp hàng dòng, EOF = từ chối (#16); log tool từng bước (#18); giữ toàn bộ lịch sử qua các vòng duyệt, đường dẫn tính từ frontend src (#16, #18, #19, #20) | toolApproval gate | `src/run.ts`, `src/approvals.ts`, `src/cli.ts`, `src/transcript.ts` | Chạy thật: chọn N → file không đổi; chọn y → file đổi | ✅ |
 | T6 | Test với `MockLanguageModelV4`: dừng khi chờ duyệt, ghi file chỉ khi approve, giữ nguyên khi deny, chặn ở 15 bước; **bug-first**: tháo `toolApproval` / đổi giới hạn bước thì test phải fail | Verification discipline | `test/qaAgent.test.ts`, `test/helpers.ts` | `npm test` 15/15 | ✅ |
 | T7 | Test tích hợp thật: nối audit server + Playwright MCP, mở trang mẫu có `<div onclick>`, `browser_snapshot` → thấy `button "Thích"` nhưng `Share` chỉ là `generic` (không phải button) | Deterministic UI/WCAG verification via accessibility tree | `test/mcp.integration.test.ts` | `npm test` pass | ✅ |
-| T8 | Chạy thật với Gemini trên app `apps/web` đang chạy: nhận báo cáo, cài 1 lỗi `<div onClick>` để agent đề xuất patch, thử từ chối rồi chấp nhận | Agentic QA loop end-to-end | — | docs/evidence/exercise-2.2-qa-run.md | ✅ |
+| T8 | Chạy thật với Gemini trên app `apps/web` đang chạy: nhận báo cáo, cài 1 lỗi `<div onClick>` để agent đề xuất patch, thử từ chối rồi chấp nhận | Agentic QA loop end-to-end | — | docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md | ✅ |
 
 ### Kế hoạch commit (3)
 
@@ -314,26 +314,26 @@ Phân rã từng exercise thành task nhỏ **trước khi viết code**; mỗi 
 - [x] PR có lỗi cài sẵn → CI đỏ đúng job, không merge được ([PR #1](https://github.com/ninitu123456/lab06/pull/1) đóng không merge; ruleset bắt buộc 6 check)
 - [x] Branch protection bật cho `main` (ruleset 29397797)
 
-Bằng chứng: [docs/evidence/exercise-3.1-ci.md](docs/evidence/exercise-3.1-ci.md)
+Bằng chứng: [docs/evidence/3.1-ci-gates/exercise-3.1-ci.md](docs/evidence/3.1-ci-gates/exercise-3.1-ci.md)
 
 
 
 ---
 
-## Exercise 3.2 — Job-Winning Web Developer Skills in 2026 ⏳
+## Exercise 3.2 — Job-Winning Web Developer Skills in 2026 ✅
 
 **Mục tiêu:** Chứng minh bằng bằng chứng trong repo (không phải lời tự nhận) rằng đã rèn đủ 6 kỹ năng "high-verification" của Slide 16 mà AI chưa thay thế được; chỉ rõ những chỗ còn thiếu và kế hoạch lấp; chuẩn bị Live Defense 3 phase (Slide 18) và bộ câu hỏi Challenge A–D (Slide 28).
 
 ### Phân rã task (WBS)
 
-| ID | Task | Yêu cầu slide (Slide 16, 18, 28) | File dự kiến | Cách kiểm chứng |
-|---|---|---|---|---|
-| T1 | Tóm tắt bối cảnh 2026: kỹ năng bị AI "commoditize" và bẫy "vibe coding" (số liệu ghi rõ nguồn là Slide 16) | Commoditized by AI | `docs/exercise-3.2-career-skills.md` §1 | Có trích nguồn cho mọi con số |
-| T2 | Ma trận bằng chứng 6 kỹ năng: mỗi kỹ năng → file / test / run CI cụ thể trong repo + tự đánh giá (Đạt / Một phần / Chưa) | 6 Job-Winning Differentiators | §2 | Mọi đường dẫn trỏ tới file có thật |
-| T3 | Bài học "AI verification discipline" rút từ AI_FAILURE_AUDIT #1–#25: phân loại lỗi AI, lỗi nào chỉ test / chạy thật mới bắt được | AI Verification Discipline | §3 | Số entry và phân loại khớp file audit |
-| T4 | Phân tích chỗ còn thiếu (Next.js 16 / Server Components, PostgreSQL + OAuth 2.1, Sentry / OpenTelemetry, Lighthouse ≥ 95, AST thay regex) → map vào Homework 1–3 và Bonus A1–A4 | Gap → roadmap | §4 | Mỗi chỗ thiếu có hạng mục lab tương ứng |
-| T5 | Chuẩn bị Live Defense: Phase 1 (60 giây, không AI), Phase 2 (quy trình debug có AI và cách phản biện AI), Phase 3 (bảo vệ lịch sử commit); trả lời Challenge A–D bằng code trong repo | Live Defense & Challenge Bank | §5 | Mỗi câu trả lời trỏ tới file:dòng |
-| T6 | Đánh dấu ✅ toàn bộ Lab 6 trong TASK_DECOMPOSITION và README | Hoàn tất | `TASK_DECOMPOSITION.md`, `README.md` | Bảng tổng quan 8/8 ✅ |
+| ID | Task | Yêu cầu slide (Slide 16, 18, 28) | File dự kiến | Cách kiểm chứng | KQ |
+|---|---|---|---|---|---|
+| T1 | Tóm tắt bối cảnh 2026: kỹ năng bị AI "commoditize" và bẫy "vibe coding" (số liệu ghi rõ nguồn là Slide 16) | Commoditized by AI | `docs/exercise-3.2-career-skills.md` §1 | Có trích nguồn cho mọi con số | ✅ 6 số liệu, đều ghi "theo Slide 16" |
+| T2 | Ma trận bằng chứng 6 kỹ năng: mỗi kỹ năng → file / test / run CI cụ thể trong repo + tự đánh giá (Đạt / Một phần / Chưa) | 6 Job-Winning Differentiators | §2 | Mọi đường dẫn trỏ tới file có thật | ✅ 2 Đạt, 4 Một phần; mọi đường dẫn và ảnh đã kiểm tồn tại |
+| T3 | Bài học "AI verification discipline" rút từ AI_FAILURE_AUDIT #1–#25: phân loại lỗi AI, lỗi nào chỉ test / chạy thật mới bắt được | AI Verification Discipline | §3 | Số entry và phân loại khớp file audit | ✅ 26/26 entry (thêm #26 từ 3.1), 6 nhóm, 6 lớp kiểm chứng (16/26 do chạy thật) |
+| T4 | Phân tích chỗ còn thiếu (Next.js 16 / Server Components, PostgreSQL + OAuth 2.1, Sentry / OpenTelemetry, Lighthouse ≥ 95, AST thay regex) → map vào Homework 1–3 và Bonus A1–A4 | Gap → roadmap | §4 | Mỗi chỗ thiếu có hạng mục lab tương ứng | ✅ 8 chỗ thiếu → HW1–3, Bonus A1–A4, tự học, khi deploy |
+| T5 | Chuẩn bị Live Defense: Phase 1 (60 giây, không AI), Phase 2 (quy trình debug có AI và cách phản biện AI), Phase 3 (bảo vệ lịch sử commit); trả lời Challenge A–D bằng code trong repo | Live Defense & Challenge Bank | §5 | Mỗi câu trả lời trỏ tới file:dòng | ✅ 3 phase + A–D trỏ file:dòng; Phase 1 sửa cho khớp code (có route avatar Multer) |
+| T6 | Đánh dấu ✅ toàn bộ Lab 6 trong TASK_DECOMPOSITION và README | Hoàn tất | `TASK_DECOMPOSITION.md`, `README.md` | Bảng tổng quan 8/8 ✅ | ✅ 8/8; thêm ảnh bằng chứng PNG có tổ chức trong `docs/evidence/` |
 
 ### Kế hoạch commit (2)
 
@@ -351,8 +351,10 @@ Bằng chứng: [docs/evidence/exercise-3.1-ci.md](docs/evidence/exercise-3.1-ci
 | Chỉ có tài liệu, không có code để test | Kiểm chứng bằng cách mở từng đường dẫn và chạy lại lệnh test được trích dẫn |
 
 **Tiêu chí hoàn thành:**
-- [ ] §1–§5 đầy đủ trong `docs/exercise-3.2-career-skills.md`
-- [ ] 6/6 kỹ năng có bằng chứng trỏ tới file có thật
-- [ ] Mỗi chỗ thiếu có kế hoạch gắn với Homework / Bonus
-- [ ] Challenge A–D có câu trả lời trỏ tới code
-- [ ] Bảng tổng quan 8/8 exercise ✅
+- [x] §1–§5 đầy đủ trong `docs/exercise-3.2-career-skills.md`
+- [x] 6/6 kỹ năng có bằng chứng trỏ tới file có thật
+- [x] Mỗi chỗ thiếu có kế hoạch gắn với Homework / Bonus (Next.js/OAuth 2.1 ghi "tự học ngoài Lab 6", Mongoose 9 ghi "khi deploy thật")
+- [x] Challenge A–D có câu trả lời trỏ tới code
+- [x] Bảng tổng quan 8/8 exercise ✅
+
+Tài liệu: [docs/exercise-3.2-career-skills.md](docs/exercise-3.2-career-skills.md) · Ảnh bằng chứng: [docs/evidence/README.md](docs/evidence/README.md)

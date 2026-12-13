@@ -6,6 +6,13 @@ UIT – VNUHCM · Smart Software System Team (S3T)
 
 - Sinh viên: Nguyễn Ngọc Thiên Tú — MSSV 24521911
 
+## Kết quả Lab 6
+
+- **8/8 exercise hoàn thành** (bảng Tiến độ bên dưới).
+- **64 test pass:** 59 Vitest (apps/web 10, apps/api 16, mcp-audit-server 18, qa-agent 15) + 5 Playwright E2E (gồm 2 lần quét axe WCAG 2.2 AA, 0 vi phạm). Chạy ngày 2026-12-13.
+- **26 lỗi AI có thật** được ghi trong [AI_FAILURE_AUDIT.md](AI_FAILURE_AUDIT.md), mỗi lỗi có bản sửa đã kiểm chứng và hash commit.
+- **CI:** 6 job xanh trên `main` ([run 49070872178](https://github.com/ninitu123456/lab06/actions/runs/49070872178)); [PR #1](https://github.com/ninitu123456/lab06/pull/1) có lỗi cài sẵn bị chặn; ảnh bằng chứng tại [docs/evidence/README.md](docs/evidence/README.md).
+
 ## Cấu trúc repo (monorepo)
 
 ```
@@ -17,7 +24,8 @@ lab06/
 ├── docs/                   # Tài liệu kiến trúc (ADR, sơ đồ) + docs/evidence/
 ├── apps/
 │   ├── web/                # React 19 + TypeScript strict + Vite
-│   │   └── e2e/            # Playwright E2E + axe WCAG 2.2 AA (*.e2e.ts)
+│   │   ├── e2e/            # Playwright E2E + axe WCAG 2.2 AA (*.e2e.ts)
+│   │   └── evidence/       # Script tái tạo ảnh bằng chứng (*.evidence.ts, `npm run evidence`)
 │   └── api/                # Express 5 + Mongoose 8 + Cloudinary signer + Pusher
 └── packages/
     ├── mcp-audit-server/   # Custom MCP Server v2 (check_env_leaks, audit_wcag_buttons)
@@ -83,7 +91,7 @@ npm run qa                    # cần apps/web đang chạy tại TARGET_URL (m�
 | Least privilege cho browser | Chỉ tool đọc/quan sát (`browser_navigate`, `browser_snapshot`, ...); không có click/type/evaluate |
 | Quan sát được hành vi agent | In `[qa-agent] step N: <tool>` và kết quả từng tool (✓/✗/⊘) |
 
-Bật Chrome DevTools MCP bằng `ENABLE_DEVTOOLS_MCP=true`. Bằng chứng chạy thật: [docs/evidence/exercise-2.2-qa-run.md](docs/evidence/exercise-2.2-qa-run.md).
+Bật Chrome DevTools MCP bằng `ENABLE_DEVTOOLS_MCP=true`. Bằng chứng chạy thật: [docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md](docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md).
 
 ## Kiểm chứng
 
@@ -112,13 +120,18 @@ npm --prefix packages/mcp-audit-server run scan -- --secrets ../.. --wcag ../../
 | `e2e` | Playwright + axe-core WCAG 2.2 A/AA trên `apps/web` (mạng được mock hoàn toàn) |
 | `governance` | Đủ file AGENTS.md, không track `.env`, cấm pattern legacy, quét secret + WCAG bằng `mcp-audit-server scan` |
 
-Nhánh `main` có ruleset: bắt buộc PR, 6 status check xanh, cấm force-push và xoá nhánh. Bằng chứng CI chặn PR lỗi: [docs/evidence/exercise-3.1-ci.md](docs/evidence/exercise-3.1-ci.md).
+Nhánh `main` có ruleset: bắt buộc PR, 6 status check xanh, cấm force-push và xoá nhánh. Bằng chứng CI chặn PR lỗi: [docs/evidence/3.1-ci-gates/exercise-3.1-ci.md](docs/evidence/3.1-ci-gates/exercise-3.1-ci.md).
 
 ## Tài liệu kiến trúc
 
 - [Exercise 1.1 — GridFS → Cloudinary Signed Direct Upload](docs/exercise-1.1-storage-architecture.md)
-- [Exercise 2.2 — Bằng chứng chạy thật QA Agent với Gemini](docs/evidence/exercise-2.2-qa-run.md)
-- [Exercise 3.1 — Bằng chứng CI Quality Gates (main, PR demo bị chặn, ruleset)](docs/evidence/exercise-3.1-ci.md)
+- [Exercise 2.2 — Bằng chứng chạy thật QA Agent với Gemini](docs/evidence/2.2-qa-agent/exercise-2.2-qa-run.md)
+- [Exercise 3.1 — Bằng chứng CI Quality Gates (main, PR demo bị chặn, ruleset)](docs/evidence/3.1-ci-gates/exercise-3.1-ci.md)
+- [Exercise 3.2 — Ma trận kỹ năng 2026, bài học AI verification, chuẩn bị Live Defense](docs/exercise-3.2-career-skills.md)
+
+## Bằng chứng
+
+Ảnh PNG thật cho từng exercise (output lệnh, UI, GitHub Actions), sắp theo thư mục `docs/evidence/<exercise>/`: xem mục lục [docs/evidence/README.md](docs/evidence/README.md). Tái tạo toàn bộ ảnh bằng `npm --prefix apps/web run evidence`.
 
 ## Tiến độ
 
@@ -131,4 +144,4 @@ Nhánh `main` có ruleset: bắt buộc PR, 6 status check xanh, cấm force-pus
 | 2.1 | Custom MCP Server (v2 SDK) | ✅ Hoàn thành |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | ✅ Hoàn thành |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | ✅ Hoàn thành |
-| 3.2 | Job-Winning Web Developer Skills in 2026 | ⏳ Tiếp theo |
+| 3.2 | Job-Winning Web Developer Skills in 2026 | ✅ Hoàn thành |
