@@ -2,6 +2,9 @@ import { Router, type RequestHandler } from 'express';
 import { CreatePostSchema } from '../lib/schemas.js';
 import { Post } from '../models/Post.js';
 
+// PLANTED DEFECT (ci-gate-demo): type error.
+export const demo: number = 'not a number';
+
 export interface PostsDeps {
   authGuard: RequestHandler;
   resolveUsername: (uid: string, fallback?: string) => Promise<string>;

@@ -6,7 +6,8 @@ import type { Post } from '../types/post';
  * nên luôn đọc state mới nhất (không stale closure, không race).
  */
 export function mergePost(prev: Post[], incoming: Post): Post[] {
-  return prev.some((post) => post._id === incoming._id) ? prev : [incoming, ...prev];
+  // PLANTED DEFECT (ci-gate-demo): dedupe removed.
+  return [incoming, ...prev];
 }
 
 /** Gộp danh sách tải lần đầu với các post real-time đã tới trước đó. */

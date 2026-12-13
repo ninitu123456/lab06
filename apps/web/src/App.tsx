@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
+import { DemoShare } from './components/DemoShare';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import type { AuthMode } from './types/auth';
@@ -56,6 +57,7 @@ export default function App() {
           ) : (
             <p className="hint">Đăng nhập để đăng bằng chứng mới.</p>
           )}
+          <DemoShare />
           <PostStream posts={posts} status={status} />
         </div>
       </main>
