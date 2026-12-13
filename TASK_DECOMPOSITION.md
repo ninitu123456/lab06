@@ -11,8 +11,8 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 0.1 | React 19 createRoot, TS Strict & Auth Hygiene | `apps/web` | ✅ Hoàn thành (5 commit) |
 | 0.2 | Native FormData, Stable Keys & Delta Feed Sync | `apps/web` | ✅ Hoàn thành (5 commit) |
 | 1.1 | Replacing Legacy GridFS with Presigned Storage | `docs/`, `apps/web` | ✅ Hoàn thành (3 commit) |
-| 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ⏳ Đang làm |
-| 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | Chưa |
+| 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
+| 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ⏳ Tiếp theo |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/mcp-audit-server` | Chưa |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | Chưa |
 | 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | Chưa |
@@ -91,7 +91,7 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 
 ## Exercise 1.1 — Replacing Legacy GridFS with Presigned Storage ✅
 
-**Mục tiêu:** Loại bỏ GridFS; thiết kế và hiện thực phía client của kiến trúc direct upload 3 bước lên Cloudinary (Signed Upload). Phía server (ký + lưu metadata) làm ở Exercise 1.2.
+**Mục tiêu:** Loại bỏ GridFS; thiết kế và hiện thực phía client của kiến trúc direct upload 3 bước lên Cloudinary (Signed Upload).
 
 | Commit | Task | Yêu cầu của thầy được đáp ứng | File chính |
 |---|---|---|---|
@@ -115,51 +115,52 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 - [x] Request ký chỉ chứa `{ mimeType, size }`, có `Authorization: Bearer`
 - [x] Test chứng minh lỗi 401 / payload sai schema / MIME bị cấm đều bị chặn
 - [x] FormData gửi Cloudinary không chứa `api_secret`
-- [ ] Chạy end-to-end với server thật → kiểm chứng ở Exercise 1.2
+- [x] Chạy end-to-end với server thật → đã kiểm chứng ở Exercise 1.2
 
 ---
 
-## Exercise 1.2 — Express 5 Signing API & Multer v2.5 Security ⏳
+## Exercise 1.2 — Express 5 Signing API & Multer v2.5 Security ✅
 
 **Mục tiêu:** Dựng `apps/api` (Express 5 + Mongoose 8 + TypeScript strict) phục vụ bước 1 và bước 3 của kiến trúc direct upload; chặn upload tuỳ ý, DoS và các lỗi legacy của Mongoose.
 
 ### Phân rã task (WBS)
 
-| ID | Task | Yêu cầu slide (Slide 11, 12, 25, 30) | File dự kiến | Cách kiểm chứng |
-|---|---|---|---|---|
-| T1 | Validate env server bằng Zod; secret chỉ nằm ở `apps/api/.env`, service account để ngoài repo | Zero Bundle Leaks, Secret isolation | `src/env.ts`, `.env.example` | Server không khởi động nếu thiếu biến; `git ls-files` không có `.env` |
-| T2 | Mongoose 8 `Post` schema: `authorUid`, `username`, `caption`, `mediaUrl`, `timestamps: true`, index `{ createdAt: -1 }` + `{ authorUid: 1, createdAt: -1 }`; `mongoose.connect(uri)` không flag cũ, không callback | Robust Schema Definition, Eliminate Legacy Patterns | `src/models/Post.ts`, `src/server.ts` | Compass → tab Indexes thấy 2 index |
-| T3 | Firebase Admin Bearer guard: thiếu/sai token → 401 | Authorization Protection | `src/middleware/auth.ts`, `src/lib/firebaseAdmin.ts` | Test 401 (thiếu token, token giả) |
-| T4 | `POST /api/v2/media/sign`: Zod (MIME ∈ jpeg/png/webp, size ≤ 5MB → 400); ký `{ folder, timestamp, allowed_formats }` bằng `api_sign_request`; không trả secret | Secure Signing Endpoint, Short-Lived Scoping, Rejection of Oversized Payloads | `src/routes/media.ts`, `src/lib/cloudinary.ts`, `src/lib/schemas.ts` | Test 400/400/200; response không chứa secret |
-| T5 | `POST /api/v2/media/avatar`: Multer ≥ 2.3.0 (dùng 2.5) memory storage, `limits.fileSize` 5MB, `fileFilter` đồng bộ, kiểm tra magic bytes JPEG/PNG/WebP | Multer Vulnerability Patching, Ingestion Hardening, Challenge A | `src/routes/media.ts`, `src/lib/magicBytes.ts` | Test file `.exe` đổi tên `.jpg` → 400; file > 5MB → `LIMIT_FILE_SIZE` |
-| T6 | `GET /api/v2/posts` (sort `createdAt: -1`, `limit(20)`, `lean()`); `POST /api/v2/posts` chỉ nhận JSON `{ caption, mediaUrl }`, `mediaUrl` phải thuộc folder Cloudinary của mình; trigger Pusher `posts/inserted` | State Persistence, Delta real-time | `src/routes/posts.ts`, `src/lib/pusher.ts` | Test 401/400; E2E card hiện qua Pusher |
-| T7 | Express 5 native async error: không try/catch thủ công; error middleware map Zod → 400, Multer → 400, còn lại → 500 | Native Async Error Handling | `src/middleware/errorHandler.ts`, `src/app.ts` | Test các mã 400 đến từ lỗi throw trong async handler |
-| T8 | Bind `127.0.0.1:5000`; `express.json({ limit: '10kb' })`; Vite proxy đổi sang `http://127.0.0.1:5000` | Local binding, chặn payload lớn | `src/server.ts`, `apps/web/vite.config.ts` | Web gọi `/api/health` qua proxy thành công |
-| T9 | Vitest + Supertest: app tạo qua `createApp(deps)` để inject auth giả, không cần Firebase/Mongo thật | Bug-reproduction tests | `test/*.test.ts`, `vitest.config.ts` | `npm test` toàn bộ pass |
-| T10 | Chạy E2E: đăng nhập → đăng ảnh → ảnh nằm trong Cloudinary `evidence-feed` → document trong MongoDB → card hiện qua Pusher ở tab thứ 2 | Code Contract Compliance (Slide 24–25, 30) | — | Checklist ở commit 3 |
+| ID | Task | Yêu cầu slide (Slide 11, 12, 25, 30) | File | Kiểm chứng | KQ |
+|---|---|---|---|---|---|
+| T1 | Validate env server bằng Zod; secret chỉ ở `apps/api/.env`, service account ngoài repo | Zero Bundle Leaks, Secret isolation | `src/env.ts`, `.env.example` | Server không khởi động nếu thiếu biến; `git ls-files` không có `.env` | ✅ |
+| T2 | Mongoose 8 `Post` schema + `timestamps` + 2 index; `connect(uri)` không flag cũ, không callback | Robust Schema Definition, Eliminate Legacy Patterns | `src/models/Post.ts`, `src/server.ts` | Compass thấy `createdAt_-1`, `authorUid_1_createdAt_-1` | ✅ |
+| T3 | Firebase Admin Bearer guard → 401 | Authorization Protection | `src/middleware/auth.ts`, `src/lib/firebaseAdmin.ts` | Test 401 ×4; curl không token → 401 | ✅ |
+| T4 | `POST /api/v2/media/sign`: Zod 400; ký `{ folder, timestamp, allowed_formats }`; không trả secret | Secure Signing Endpoint, Short-Lived Scoping, Rejection of Oversized Payloads | `src/routes/media.ts`, `src/lib/cloudinary.ts`, `src/lib/schemas.ts` | Test 400/400/200; response không chứa secret | ✅ |
+| T5 | `POST /api/v2/media/avatar`: Multer 2.5 memory, `fileSize` 5MB, `fileFilter` đồng bộ, magic bytes | Multer Vulnerability Patching, Ingestion Hardening, Challenge A | `src/routes/media.ts`, `src/lib/magicBytes.ts` | `.exe` giả `.jpg` → 400; > 5MB → `LIMIT_FILE_SIZE` | ✅ |
+| T6 | `GET/POST /api/v2/posts` (JSON, `lean()`, `mediaUrl` thuộc folder Cloudinary); trigger Pusher | State Persistence, Delta real-time | `src/routes/posts.ts`, `src/lib/pusher.ts` | E2E: card hiện ở tab 2 không reload | ✅ |
+| T7 | Express 5 native async error → error middleware (Zod/Multer 400, còn lại 500) | Native Async Error Handling | `src/middleware/errorHandler.ts`, `src/app.ts` | Các test 400 đến từ lỗi throw trong async handler | ✅ |
+| T8 | Bind `127.0.0.1:5000`; `express.json({ limit: '10kb' })`; Vite proxy → `127.0.0.1` | Local binding, chặn payload lớn | `src/server.ts`, `apps/web/vite.config.ts` | `/api/health` → `{"ok":true}` | ✅ |
+| T9 | Vitest + Supertest qua `createApp(deps)` | Bug-reproduction tests | `test/*.test.ts`, `vitest.config.ts` | `npm test` 16/16 | ✅ |
+| T10 | E2E: đăng nhập → đăng ảnh → Cloudinary → MongoDB → Pusher | Code Contract Compliance (Slide 24–25, 30) | — | Kịch bản 11 bước ở commit 3 | ✅ |
 
 ### Kế hoạch commit (3)
 
 | Commit | Task | Nội dung |
 |---|---|---|
-| 1 | — | Bản phân rã này (kế hoạch trước khi code) |
+| 1 | — | Bản phân rã (kế hoạch trước khi code) |
 | 2 | T1–T9 | Toàn bộ code `apps/api` + test + sửa proxy `apps/web` |
-| 3 | T10 | Kiểm chứng E2E, AI_FAILURE_AUDIT, đánh dấu ✅ |
+| 3 | T10 | Kiểm chứng E2E, AI_FAILURE_AUDIT entry #7–#9, đánh dấu ✅ |
 
 ### Rủi ro & quyết định
 
 | Rủi ro | Quyết định |
 |---|---|
-| `npm audit` báo **critical** ở MongoDB driver 6.x (Mongoose 8 phụ thuộc `mongodb ~6.20`); bản vá chỉ có ở driver 7.x / Mongoose 9 | Giữ **Mongoose 8** theo rubric. Các advisory liên quan SRV redirect, OIDC và timeout; app chỉ dùng `mongodb://127.0.0.1` (không SRV, không OIDC, không public). Ghi rõ trong AI_FAILURE_AUDIT, lên Mongoose 9 khi deploy thật |
-| MongoDB local chạy standalone → không có Change Streams | Trigger Pusher ngay sau `Post.create()` trong route |
-| Trên Windows `localhost` có thể phân giải thành `::1` trong khi server bind `127.0.0.1` | Vite proxy trỏ thẳng `http://127.0.0.1:5000` |
-| `displayName` có thể chưa nằm trong ID token ngay sau khi đăng ký | Server lấy `username` từ `adminAuth.getUser(uid).displayName` |
+| `npm audit` báo **critical** ở MongoDB driver 6.x (Mongoose 8 phụ thuộc `mongodb ~6.20`); bản vá chỉ có ở driver 7.x / Mongoose 9 | Giữ **Mongoose 8** theo rubric; chỉ dùng `mongodb://127.0.0.1` (không SRV, không OIDC); API bind `127.0.0.1`; không `audit fix --force`; lên Mongoose 9 khi deploy thật (AI_FAILURE_AUDIT #7) |
+| MongoDB local standalone → không có Change Streams | Trigger Pusher ngay sau `Post.create()` |
+| Windows: `localhost` có thể phân giải thành `::1` | Vite proxy trỏ `http://127.0.0.1:5000` (AI_FAILURE_AUDIT #8) |
+| `connect()` treo 30 giây khi MongoDB tắt | `serverSelectionTimeoutMS: 5000` (AI_FAILURE_AUDIT #9) |
+| `displayName` có thể chưa nằm trong ID token ngay sau đăng ký | Server lấy `username` từ `adminAuth.getUser(uid).displayName` |
 
 **Tiêu chí hoàn thành:**
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` pass ở `apps/api`; `apps/web` vẫn pass
-- [ ] Thiếu/sai Bearer token → 401
-- [ ] MIME sai hoặc > 5MB → 400 (cả `/sign` và `/avatar`)
-- [ ] File thực thi giả dạng `.jpg` bị magic bytes chặn → 400
-- [ ] Response `/sign` không chứa API secret; không có secret nào trong git
-- [ ] MongoDB có 2 index; không có `useNewUrlParser` / `useUnifiedTopology` / callback
-- [ ] E2E: ảnh lên Cloudinary, URL vào MongoDB, card hiện real-time ở tab khác
+- [x] `npm run typecheck`, `npm run lint`, `npm test` (16/16) pass ở `apps/api`; `apps/web` vẫn pass (10/10)
+- [x] Thiếu/sai Bearer token → 401
+- [x] MIME sai hoặc > 5MB → 400 (cả `/sign` và `/avatar`)
+- [x] File thực thi giả dạng `.jpg` bị magic bytes chặn → 400
+- [x] Response `/sign` không chứa API secret; không có secret nào trong git
+- [x] MongoDB có 2 index; không có `useNewUrlParser` / `useUnifiedTopology` / callback
+- [x] E2E: ảnh lên Cloudinary, URL vào MongoDB, card hiện real-time ở tab khác

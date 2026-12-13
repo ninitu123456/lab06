@@ -177,3 +177,55 @@ it('returns signature', async () => {
   expect(data.signature).toBe('abc'); // ❌ không có test 401/500
 });
 ```
+
+
+### Entry #7 — Stack được chỉ định (Mongoose 8) kéo theo lỗ hổng critical
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 1.2 — Express 5 Signing API & Multer v2.5 Security |
+| Nhóm lỗi (Slide 29) | Khác — Dependency / supply-chain drift |
+| (1) Prompt issued | "Dựng apps/api với Express 5 + Mongoose 8 theo Slide 11 và Slide 25." |
+| (2) Faulty AI output | `npm install express@5 mongoose@8 ...` được đề xuất như một lệnh "an toàn", không kèm bước `npm audit`. Thực tế `npm audit` báo **2 critical** (`mongodb` driver 6.x: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj), và cách sửa duy nhất là `npm audit fix --force` → Mongoose 9 (breaking). |
+| (3) Root cause | LLM chọn version theo đặc tả và theo dữ liệu huấn luyện, không theo trạng thái hiện tại của registry. Mongoose 8 pin cứng `mongodb ~6.20`, trong khi bản vá chỉ có ở driver 7.x. AI có xu hướng coi "đúng version theo đề bài" là đủ, bỏ qua bước kiểm chứng supply-chain. |
+| (4) Verified manual fix | Chạy `npm audit` ngay sau khi cài; ghi quyết định vào bảng "Rủi ro & quyết định" của TASK_DECOMPOSITION: giữ Mongoose 8 theo rubric; chỉ kết nối `mongodb://127.0.0.1` (không SRV, không OIDC, không lộ ra ngoài); API bind `127.0.0.1`; **không** chạy `audit fix --force`; nâng lên Mongoose 9 khi deploy thật. Kiểm chứng: `npm ls mongoose` → 8.x; grep `mongodb+srv` trong `.env.example` → 0 kết quả. |
+| Commit fix | `HASH_12_B2` |
+
+### Entry #8 — Vite proxy trỏ `localhost` → ECONNREFUSED trên Windows
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 1.2 — Express 5 Signing API & Multer v2.5 Security (lỗi từ Exercise 0.2) |
+| Nhóm lỗi (Slide 29) | Khác — Network / environment assumption |
+| (1) Prompt issued | "Cấu hình Vite proxy /api sang Express ở cổng 5000." (Exercise 0.2), sau đó "API phải bind 127.0.0.1 theo Slide 13." (Exercise 1.2) |
+| (2) Faulty AI output | `proxy: { '/api': 'http://localhost:5000' }` kết hợp với `app.listen(5000, '127.0.0.1')`. |
+| (3) Root cause | AI coi `localhost` và `127.0.0.1` là một. Từ Node 17, DNS lookup không còn ưu tiên IPv4; trên Windows `localhost` thường phân giải thành `::1` (IPv6) trước, trong khi server chỉ nghe trên IPv4 `127.0.0.1` → proxy báo `ECONNREFUSED ::1:5000`. Hai câu trả lời ở hai exercise khác nhau mâu thuẫn nhau, và AI không đối chiếu lại câu trả lời trước. |
+| (4) Verified manual fix | Đổi proxy thành `http://127.0.0.1:5000`, kèm comment giải thích. Kiểm chứng: web gọi `GET /api/v2/posts` qua proxy → 200; E2E đăng bài thành công. |
+| Commit fix | `HASH_12_B2` |
+
+```diff
+  proxy: {
+-   '/api': 'http://localhost:5000',
++   '/api': 'http://127.0.0.1:5000',
+  },
+```
+
+### Entry #9 — `mongoose.connect` treo 30 giây khi MongoDB chưa chạy
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 1.2 — Express 5 Signing API & Multer v2.5 Security |
+| Nhóm lỗi (Slide 29) | Khác — Missing failure-path handling |
+| (1) Prompt issued | "Viết src/server.ts kết nối MongoDB bằng Mongoose 8 (không dùng flag cũ, không callback)." |
+| (2) Faulty AI output | `await mongoose.connect(env.MONGODB_URI);`. Khi chạy thử lúc MongoDB tắt, process **im lặng hoàn toàn** trong khoảng 30 giây (mặc định `serverSelectionTimeoutMS = 30000`) rồi mới crash, người chạy tưởng server bị treo. |
+| (3) Root cause | AI chỉ tối ưu cho happy path ("bỏ flag cũ là xong"), không kiểm tra hành vi khi phụ thuộc bên ngoài không sẵn sàng. Timeout mặc định của driver phù hợp với cluster production, không phù hợp với vòng lặp dev local. |
+| (4) Verified manual fix | `mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })`. Kiểm chứng: tắt MongoDB rồi chạy `npm run dev` → sau khoảng 5 giây in `MongooseServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017`; bật MongoDB → in `[api] MongoDB connected`. |
+| Commit fix | `HASH_12_B2` |
+
+```diff
+- await mongoose.connect(env.MONGODB_URI);
++ await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+```
