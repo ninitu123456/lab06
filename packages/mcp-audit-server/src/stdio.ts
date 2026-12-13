@@ -1,0 +1,8 @@
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { log } from './log.js';
+import { createAuditServer } from './server.js';
+
+// stdout = kênh JSON-RPC thuần; log chỉ đi stderr.
+const server = createAuditServer();
+await server.connect(new StdioServerTransport());
+log('stdio transport ready');
