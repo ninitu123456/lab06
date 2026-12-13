@@ -13,7 +13,7 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 1.1 | Replacing Legacy GridFS with Presigned Storage | `docs/`, `apps/web` | ✅ Hoàn thành (3 commit) |
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
 | 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ✅ Hoàn thành (3 commit) |
-| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/mcp-audit-server` | ⏳ Tiếp theo |
+| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ⏳ Đang làm |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | Chưa |
 | 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | Chưa |
 
@@ -211,3 +211,50 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 - [x] stdout của stdio server không có gì ngoài JSON-RPC; log nằm ở stderr
 - [x] HTTP: Origin lạ → 403; listener chỉ ở `127.0.0.1`
 - [x] Quét repo thật: sạch; lỗi cài có chủ đích bị phát hiện, excerpt đã che secret
+
+---
+
+## Exercise 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP ⏳
+
+**Mục tiêu:** Xây agent QA tự động (Vercel AI SDK `ToolLoopAgent` + Gemini) dùng 3 MCP server làm "tay mắt": MCP server tự viết (2.1) để quét code, **Playwright MCP** đọc accessibility tree của trang đang chạy, **Chrome DevTools MCP** (tuỳ chọn) đo LCP/INP và console/network. Agent được **giới hạn cứng số bước** và **không được tự ghi file** khi chưa có người duyệt.
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu slide (Slide 14, 20, 27, 29 #3) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Khởi tạo `packages/qa-agent`: `ai` (ToolLoopAgent), `@ai-sdk/google`, `@ai-sdk/mcp`, `@playwright/mcp`, `chrome-devtools-mcp`, Zod; env validate (`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`, `TARGET_URL`, `PATCH_ROOT`) | Modern Gemini Integration | `package.json`, `src/env.ts`, `.env.example` | Thiếu key → báo lỗi rõ ràng |
+| T2 | MCP client nối 3 server qua stdio bằng `node <bin>` (không `npx`, chạy được trên Windows); **least privilege**: chỉ lấy tool đọc/quan sát của Playwright (`browser_navigate`, `browser_snapshot`, `browser_console_messages`, `browser_network_requests`, `browser_close`) và DevTools (`navigate_page`, `list_console_messages`, `list_network_requests`, `performance_*`) | Playwright MCP Server, Chrome DevTools MCP Server | `src/mcpClients.ts` | Test: agent **không** có `browser_click`, `browser_evaluate`, `browser_run_code_unsafe` |
+| T3 | Tool mutating `applyPatch` (search/replace chính xác 1 lần), **sandbox**: chỉ file `.tsx/.jsx/.ts/.css` trong `PATCH_ROOT`; chặn `../../apps/api/.env` | Autonomous Self-Healing (repair patch for human review) | `src/tools/applyPatch.ts` | Test path traversal bị từ chối |
+| T4 | `new ToolLoopAgent({ model, instructions, tools, stopWhen: isStepCount(15), toolApproval: { applyPatch: 'user-approval' } })` | Bounded Agent Loop, Human-in-the-Loop Safeguards | `src/qaAgent.ts` | Test: model giả gọi tool mãi → dừng đúng 15 bước |
+| T5 | CLI `npm run qa`: chạy agent; với mỗi `tool-approval-request` hiển thị file, lý do, diff → hỏi `(y/N)`; gửi `tool-approval-response`; tối đa 5 vòng duyệt | toolApproval gate | `src/run.ts`, `src/approvals.ts` | Chạy thật: chọn N → file không đổi; chọn y → file đổi |
+| T6 | Test với `MockLanguageModelV4`: dừng khi chờ duyệt, ghi file chỉ khi approve, giữ nguyên khi deny, chặn ở 15 bước; **bug-first**: tháo `toolApproval` / đổi giới hạn bước thì test phải fail | Verification discipline | `test/qaAgent.test.ts`, `test/helpers.ts` | `npm test` pass |
+| T7 | Test tích hợp thật: nối audit server + Playwright MCP, mở trang mẫu có `<div onclick>`, `browser_snapshot` → thấy `button "Thích"` nhưng `Share` chỉ là `generic` (không phải button) | Deterministic UI/WCAG verification via accessibility tree | `test/mcp.integration.test.ts` | `npm test` pass |
+| T8 | Chạy thật với Gemini trên app `apps/web` đang chạy: nhận báo cáo, cài 1 lỗi `<div onClick>` để agent đề xuất patch, thử từ chối rồi chấp nhận | Agentic QA loop end-to-end | — | Checklist ở commit 3 |
+
+### Kế hoạch commit (3)
+
+| Commit | Task | Nội dung |
+|---|---|---|
+| 1 | — | Bản phân rã này |
+| 2 | T1–T7 | Toàn bộ `packages/qa-agent` + test |
+| 3 | T8 | Chạy thật với Gemini, AI_FAILURE_AUDIT, đánh dấu ✅ |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| AI hay sinh `maxSteps` (cũ) và không có approval (Slide 29 #3) | Dùng `stopWhen: isStepCount(15)` + `toolApproval`; test bug-first chứng minh cả hai |
+| Agent bị prompt injection từ nội dung trang web → gọi tool nguy hiểm | Không cấp tool click/type/evaluate/run_code; tool ghi file duy nhất bị gate bởi người; sandbox thư mục |
+| `npx` không spawn được trên Windows khi không có shell | Gọi `process.execPath` + đường dẫn bin đọc từ `package.json` |
+| Chrome từ chối chạy bằng root trong container/CI | Cờ `MCP_BROWSER_NO_SANDBOX=true` chỉ bật trong môi trường đó; máy dev giữ sandbox |
+| Free tier Gemini giới hạn request/phút | Tối đa 15 bước × 5 vòng; model chọn qua `GEMINI_MODEL` (mặc định `gemini-3.5-flash`) |
+| Key Gemini bị lộ | Chỉ nằm trong `packages/qa-agent/.env` (gitignored); `check_env_leaks` quét lại trước khi commit |
+
+**Tiêu chí hoàn thành:**
+- [ ] `npm run typecheck`, `npm run lint`, `npm test` pass ở `packages/qa-agent`
+- [ ] `stopWhen: isStepCount(15)` và `toolApproval: { applyPatch: 'user-approval' }` có trong code và được test chứng minh
+- [ ] Agent không có tool click/type/evaluate/run_code của browser
+- [ ] `applyPatch` từ chối file ngoài `PATCH_ROOT` và file không phải source
+- [ ] Chạy thật: Gemini gọi audit tools + `browser_snapshot`, ra báo cáo tiếng Việt
+- [ ] Chạy thật: từ chối patch → file không đổi; chấp nhận → file đổi đúng
+- [ ] Không có Gemini key trong git
