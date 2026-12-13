@@ -1,8 +1,6 @@
 # TASK_DECOMPOSITION.md — Lab 6
 
 Phân rã từng exercise thành task nhỏ **trước khi viết code**; mỗi nhóm task ứng với một atomic commit.
-Luật commit: Exercise 0.1–0.2 tối đa 5 commit; từ Exercise 1.1 trở đi tối đa **3 commit/exercise**.
-Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cuối đánh dấu kết quả kiểm chứng.
 
 ## Tổng quan
 
@@ -15,7 +13,7 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ✅ Hoàn thành (3 commit) |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ✅ Hoàn thành (3 commit) |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ✅ Hoàn thành (3 commit) |
-| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | ⏳ Tiếp theo |
+| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | ⏳ Đang làm |
 
 ---
 
@@ -317,3 +315,44 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 - [x] Branch protection bật cho `main` (ruleset 29397797)
 
 Bằng chứng: [docs/evidence/exercise-3.1-ci.md](docs/evidence/exercise-3.1-ci.md)
+
+
+
+---
+
+## Exercise 3.2 — Job-Winning Web Developer Skills in 2026 ⏳
+
+**Mục tiêu:** Chứng minh bằng bằng chứng trong repo (không phải lời tự nhận) rằng đã rèn đủ 6 kỹ năng "high-verification" của Slide 16 mà AI chưa thay thế được; chỉ rõ những chỗ còn thiếu và kế hoạch lấp; chuẩn bị Live Defense 3 phase (Slide 18) và bộ câu hỏi Challenge A–D (Slide 28).
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu slide (Slide 16, 18, 28) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Tóm tắt bối cảnh 2026: kỹ năng bị AI "commoditize" và bẫy "vibe coding" (số liệu ghi rõ nguồn là Slide 16) | Commoditized by AI | `docs/exercise-3.2-career-skills.md` §1 | Có trích nguồn cho mọi con số |
+| T2 | Ma trận bằng chứng 6 kỹ năng: mỗi kỹ năng → file / test / run CI cụ thể trong repo + tự đánh giá (Đạt / Một phần / Chưa) | 6 Job-Winning Differentiators | §2 | Mọi đường dẫn trỏ tới file có thật |
+| T3 | Bài học "AI verification discipline" rút từ AI_FAILURE_AUDIT #1–#25: phân loại lỗi AI, lỗi nào chỉ test / chạy thật mới bắt được | AI Verification Discipline | §3 | Số entry và phân loại khớp file audit |
+| T4 | Phân tích chỗ còn thiếu (Next.js 16 / Server Components, PostgreSQL + OAuth 2.1, Sentry / OpenTelemetry, Lighthouse ≥ 95, AST thay regex) → map vào Homework 1–3 và Bonus A1–A4 | Gap → roadmap | §4 | Mỗi chỗ thiếu có hạng mục lab tương ứng |
+| T5 | Chuẩn bị Live Defense: Phase 1 (60 giây, không AI), Phase 2 (quy trình debug có AI và cách phản biện AI), Phase 3 (bảo vệ lịch sử commit); trả lời Challenge A–D bằng code trong repo | Live Defense & Challenge Bank | §5 | Mỗi câu trả lời trỏ tới file:dòng |
+| T6 | Đánh dấu ✅ toàn bộ Lab 6 trong TASK_DECOMPOSITION và README | Hoàn tất | `TASK_DECOMPOSITION.md`, `README.md` | Bảng tổng quan 8/8 ✅ |
+
+### Kế hoạch commit (2)
+
+| Commit | Task | Nội dung |
+|---|---|---|
+| 1 | — | Bản phân rã này |
+| 2 | T1–T6 | Tài liệu career skills + đánh dấu ✅ + README hoàn chỉnh |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Thống kê thị trường 2026 trên slide chưa kiểm chứng độc lập | Ghi rõ "theo Slide 16"; không suy diễn thêm ngoài số liệu đó |
+| Tài liệu thành "lời tự khen" | Mỗi khẳng định phải có đường dẫn file / test / link run; tự đánh giá có mức "Một phần" và "Chưa" |
+| Chỉ có tài liệu, không có code để test | Kiểm chứng bằng cách mở từng đường dẫn và chạy lại lệnh test được trích dẫn |
+
+**Tiêu chí hoàn thành:**
+- [ ] §1–§5 đầy đủ trong `docs/exercise-3.2-career-skills.md`
+- [ ] 6/6 kỹ năng có bằng chứng trỏ tới file có thật
+- [ ] Mỗi chỗ thiếu có kế hoạch gắn với Homework / Bonus
+- [ ] Challenge A–D có câu trả lời trỏ tới code
+- [ ] Bảng tổng quan 8/8 exercise ✅
