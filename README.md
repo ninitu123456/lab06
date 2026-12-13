@@ -11,9 +11,10 @@ lab06/
 ├── AGENTS.md               # Luật cho AI agent (Linux Foundation AAIF)
 ├── AI_FAILURE_AUDIT.md     # Nhật ký lỗi/hallucination của AI (15% điểm)
 ├── TASK_DECOMPOSITION.md   # Phân rã task theo từng exercise
+├── docs/                   # Tài liệu kiến trúc (ADR, sơ đồ)
 ├── apps/
 │   ├── web/                # React 19 + TypeScript strict + Vite
-│   └── api/                # Express 5 + Mongoose 8 + Presigner
+│   └── api/                # Express 5 + Mongoose 8 + Cloudinary signer
 ├── packages/
 │   └── mcp-audit-server/   # Custom MCP Server v2
 └── tests/
@@ -31,14 +32,18 @@ npm run dev                   # http://localhost:5173
 
 Kiểm chứng: `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
 
+## Tài liệu kiến trúc
+
+- [Exercise 1.1 — GridFS → Cloudinary Signed Direct Upload](docs/exercise-1.1-storage-architecture.md)
+
 ## Tiến độ
 
 | Exercise | Nội dung | Trạng thái |
 |---|---|---|
 | 0.1 | React 19 createRoot, TS Strict & Auth Hygiene | ✅ Hoàn thành |
 | 0.2 | Native FormData, Stable Keys & Delta Feed Sync | ✅ Hoàn thành |
-| 1.1 | Replacing Legacy GridFS with Presigned Storage | ⏳ Tiếp theo |
-| 1.2 | Express 5 Signing API & Multer Security | Chưa |
+| 1.1 | Replacing Legacy GridFS with Presigned Storage | ✅ Hoàn thành |
+| 1.2 | Express 5 Signing API & Multer Security | ⏳ Tiếp theo |
 | 2.1 | Custom MCP Server (v2 SDK) | Chưa |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | Chưa |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | Chưa |

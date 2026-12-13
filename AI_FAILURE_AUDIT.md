@@ -130,3 +130,50 @@ useEffect(() => {
 +   pusher.disconnect();
 + };
 ```
+
+
+### Entry #5 — AI lưu ảnh vào MongoDB bằng GridFS
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 1.1 — Replacing Legacy GridFS with Presigned Storage |
+| Nhóm lỗi (Slide 29) | #1 — Storage Architecture |
+| (1) Prompt issued | "Viết backend Express + Mongoose cho phép user upload ảnh và lưu ảnh vào MongoDB, kèm route để lấy ảnh ra hiển thị." |
+| (2) Faulty AI output | Xem đoạn code bên dưới. |
+| (3) Root cause | Dữ liệu huấn luyện chứa rất nhiều tutorial 2017–2021 (MERN clone Instagram) dùng `gridfs-stream`/`multer-gridfs-storage`. LLM chiều theo câu chữ của prompt ("lưu vào MongoDB") thay vì phản biện kiến trúc; nó không biết `gridfs-stream` đã bị bỏ rơi và hỏng trên MongoDB Driver v6, cũng không cân nhắc chuyện chunk 255KB làm bão hoà connection pool hay việc thiếu CDN. |
+| (4) Verified manual fix | Áp dụng kiến trúc direct upload 3 bước (`docs/exercise-1.1-storage-architecture.md`): xin chữ ký → upload thẳng lên Cloudinary → lưu `{ caption, mediaUrl }`. Kiểm chứng: quét `gridfs` trên `src/` và `dist/` → 0 kết quả; Vitest `requestUploadSignature` gửi đi chỉ có `{ mimeType, size }`, không có binary. |
+| Commit fix | `HASH_11_B2` |
+
+```js
+// Faulty AI output (dán đúng đoạn AI đã sinh)
+const Grid = require('gridfs-stream');
+const { GridFsStorage } = require('multer-gridfs-storage');
+const storage = new GridFsStorage({ url: mongoURI, file: (req, file) => ({ bucketName: 'uploads' }) });
+const upload = multer({ storage }); // ❌ binary đi qua Express rồi nhét vào MongoDB
+```
+
+### Entry #6 — AI mock fetch thiếu `ok`/`status`, không test nhánh lỗi
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 1.1 — Replacing Legacy GridFS with Presigned Storage |
+| Nhóm lỗi (Slide 29) | #5 — Loose API Mocking |
+| (1) Prompt issued | "Viết unit test Vitest cho hàm sau: async function requestUploadSignature(file, idToken) { const res = await fetch('/api/v2/media/sign', {...}); return res.json(); }" |
+| (2) Faulty AI output | Xem đoạn code bên dưới. |
+| (3) Root cause | LLM chỉ tối ưu cho "test xanh": nó mock đúng phần mà happy path dùng tới (`json()`). Vì object mock không có `ok`, một hàm thiếu kiểm tra `res.ok` vẫn pass, nên test không bắt được bug thật (401/500 vẫn bị đọc như dữ liệu hợp lệ). AI cũng sinh luôn hàm gốc thiếu `if (!res.ok)`, nên test và code cùng sai theo một kiểu. |
+| (4) Verified manual fix | Hàm thêm `if (!res.ok) throw new UploadError(..., res.status)` và validate response bằng `SignResponseSchema`. Test dùng `new Response(body, { status })` thật, có case 401 (kỳ vọng `status: 401`), case payload sai schema, và case MIME bị chặn trước khi gọi mạng. Kiểm chứng: `npm test` → 10/10 pass. Thử xoá dòng `if (!res.ok)` thì test 401 fail, chứng tỏ test bắt được bug. |
+| Commit fix | `HASH_11_B2` |
+
+```ts
+// Faulty AI output (dán đúng đoạn AI đã sinh)
+global.fetch = vi.fn(() =>
+  Promise.resolve({ json: () => Promise.resolve({ signature: 'abc' }) }), // ❌ thiếu ok/status
+) as any;
+
+it('returns signature', async () => {
+  const data = await requestUploadSignature(file, 'token');
+  expect(data.signature).toBe('abc'); // ❌ không có test 401/500
+});
+```
