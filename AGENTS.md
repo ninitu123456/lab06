@@ -15,7 +15,7 @@ Monorepo Lab 6 (UIT – S3T): mạng xã hội bằng chứng #JusticeForHimassT
 | `packages/qa-agent` | Agent QA | AI SDK `ToolLoopAgent`, Gemini, Playwright MCP, Chrome DevTools MCP |
 
 ## 2. Setup
-- Node ≥ 20.6 (CI dùng Node 22). Mỗi package cài riêng: `cd <package> && npm ci`.
+- Node ≥ 24.12 (CI dùng Node 24 / npm 11 — lockfile sinh bằng npm 11, npm 10 đọc sai optional peer, xem AI_FAILURE_AUDIT #26). Mỗi package cài riêng: `cd <package> && npm ci`.
 - Copy `.env.example` → `.env` và tự điền. **Agent không bao giờ đọc, in hay sửa `.env`.**
 - Không đặt repo trong thư mục đồng bộ cloud (OneDrive/Dropbox) — `node_modules` sẽ hỏng.
 

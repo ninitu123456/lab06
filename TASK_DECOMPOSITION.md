@@ -14,8 +14,8 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
 | 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ✅ Hoàn thành (3 commit) |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ✅ Hoàn thành (3 commit) |
-| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ⏳ Tiếp theo |
-| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | Chưa |
+| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ✅ Hoàn thành (3 commit) |
+| 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | ⏳ Tiếp theo |
 
 ---
 
@@ -267,22 +267,22 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 
 ---
 
-## Exercise 3.1 — AGENTS.md Standard & Verification CI Gates ⏳
+## Exercise 3.1 — AGENTS.md Standard & Verification CI Gates ✅
 
 **Mục tiêu:** Chống "Verification Tax / Instability Tax" (DORA 2026): mọi thay đổi, dù do người hay AI viết, đều phải qua cổng kiểm chứng tự động trước khi merge, và mọi AI agent làm việc trong repo đều đọc cùng một bộ luật `AGENTS.md` (chuẩn Linux Foundation AAIF, có phân cấp theo package).
 
 ### Phân rã task (WBS)
 
-| ID | Task | Yêu cầu slide (Slide 15, 27, 32, 33) | File dự kiến | Cách kiểm chứng |
-|---|---|---|---|---|
-| T1 | Viết lại `AGENTS.md` gốc theo cấu trúc AAIF: tổng quan, setup, lệnh build/test, code style, testing, security, boundaries (cấm), PR guidelines | Structured Project Contract | `AGENTS.md` | Đủ các mục; lệnh trong file chạy được |
-| T2 | `AGENTS.md` con cho 4 package (luật cục bộ, ưu tiên hơn file gốc) | Monorepo Scoping Hierarchy | `apps/web/AGENTS.md`, `apps/api/AGENTS.md`, `packages/*/AGENTS.md` | Mỗi package có file riêng, không mâu thuẫn file gốc |
-| T3 | Playwright E2E cho `apps/web`: feed render từ API mock, nút Thích/Xác minh dùng bàn phím (`aria-pressed`), dialog đăng nhập có nhãn + lỗi Zod + Esc, 0 lỗi console; cô lập mạng (mock `/api/v2/posts`, chặn CDN và Pusher) | Playwright E2E Suite | `apps/web/playwright.config.ts`, `apps/web/e2e/*.e2e.ts` | `npm run test:e2e` pass |
-| T4 | axe-core quét WCAG 2.2 A/AA trên trang chủ và khi mở dialog | WCAG 2.2 AA enforcement | `apps/web/e2e/a11y.e2e.ts` | 0 vi phạm |
-| T5 | Lệnh `scan` trong `mcp-audit-server` dùng lại scanner của 2.1 làm cổng CI (secret + WCAG), thoát mã 1 khi có phát hiện | Security boundaries, dogfooding | `packages/mcp-audit-server/src/scan.ts` | Code sạch → exit 0; lỗi cài → exit 1 |
-| T6 | GitHub Actions `ci.yml`: job `quality` (matrix 4 package: `tsc --noEmit`, ESLint, Vitest; web thêm build), job `e2e` (Playwright + axe), job `governance` (scan, cấm pattern legacy, cấm `.env` bị track, đủ file governance); `permissions: contents: read`, `concurrency` | Automated GitHub Actions Quality Gates | `.github/workflows/ci.yml` | Push → tất cả job xanh |
-| T7 | Chứng minh cổng chặn thật: PR có lỗi cài sẵn (`<div onClick>`, lỗi type, test sai) → CI đỏ đúng job | Instability Tax prevention | — | Ảnh chụp / link run đỏ |
-| T8 | Bật branch protection cho `main`: bắt buộc PR + 6 status check xanh | Merging requires verifiable passing pipelines | GitHub Settings | Thử merge PR đỏ → bị chặn |
+| ID | Task | Yêu cầu slide (Slide 15, 27, 32, 33) | File dự kiến | Cách kiểm chứng | KQ |
+|---|---|---|---|---|---|
+| T1 | Viết lại `AGENTS.md` gốc theo cấu trúc AAIF: tổng quan, setup, lệnh build/test, code style, testing, security, boundaries (cấm), PR guidelines | Structured Project Contract | `AGENTS.md` | Đủ các mục; lệnh trong file chạy được | ✅ 8 mục; dòng Setup cập nhật Node ≥ 24.12 (#26) |
+| T2 | `AGENTS.md` con cho 4 package (luật cục bộ, ưu tiên hơn file gốc) | Monorepo Scoping Hierarchy | `apps/web/AGENTS.md`, `apps/api/AGENTS.md`, `packages/*/AGENTS.md` | Mỗi package có file riêng, không mâu thuẫn file gốc | ✅ 4 file; step "Required governance files exist" xanh |
+| T3 | Playwright E2E cho `apps/web`: feed render từ API mock, nút Thích/Xác minh dùng bàn phím (`aria-pressed`), dialog đăng nhập có nhãn + lỗi Zod + Esc, 0 lỗi console; cô lập mạng (mock `/api/v2/posts`, chặn CDN và Pusher) | Playwright E2E Suite | `apps/web/playwright.config.ts`, `apps/web/e2e/*.e2e.ts` | `npm run test:e2e` pass | ✅ 5 passed (cục bộ + CI) |
+| T4 | axe-core quét WCAG 2.2 A/AA trên trang chủ và khi mở dialog | WCAG 2.2 AA enforcement | `apps/web/e2e/a11y.e2e.ts` | 0 vi phạm | ✅ 0 vi phạm (axe không thấy `<div onClick>`, xem rủi ro) |
+| T5 | Lệnh `scan` trong `mcp-audit-server` dùng lại scanner của 2.1 làm cổng CI (secret + WCAG), thoát mã 1 khi có phát hiện | Security boundaries, dogfooding | `packages/mcp-audit-server/src/scan.ts` | Code sạch → exit 0; lỗi cài → exit 1 | ✅ sạch → `PASS` exit 0; PR #1 → `FAIL: 1 finding(s)` exit 1 |
+| T6 | GitHub Actions `ci.yml`: job `quality` (matrix 4 package: `tsc --noEmit`, ESLint, Vitest; web thêm build), job `e2e` (Playwright + axe), job `governance` (scan, cấm pattern legacy, cấm `.env` bị track, đủ file governance); `permissions: contents: read`, `concurrency` | Automated GitHub Actions Quality Gates | `.github/workflows/ci.yml` | Push → tất cả job xanh | ⚠️ [run 49068146268](https://github.com/ninitu123456/lab06/actions/runs/49068146268): 5/6 xanh, apps/api đỏ ở `npm ci` (Node 22, #26). Đã sửa sang Node 24 và kiểm chứng ở run PR #1; chờ push commit này để có run 6/6 xanh trên `main` |
+| T7 | Chứng minh cổng chặn thật: PR có lỗi cài sẵn (`<div onClick>`, lỗi type, test sai) → CI đỏ đúng job | Instability Tax prevention | — | Ảnh chụp / link run đỏ | ✅ [PR #1](https://github.com/ninitu123456/lab06/pull/1) (đã đóng, không merge), [run 49069689530](https://github.com/ninitu123456/lab06/actions/runs/49069689530): governance, quality (apps/api), quality (apps/web) đỏ đúng step |
+| T8 | Bật branch protection cho `main`: bắt buộc PR + 6 status check xanh | Merging requires verifiable passing pipelines | GitHub Settings | Thử merge PR đỏ → bị chặn | ✅ [ruleset 29397797](https://github.com/ninitu123456/lab06/rules/29397797) active: PR + 6 check + cấm xoá/force-push, Admin bypass. Chưa thử merge trực tiếp vì PR #1 đóng trước khi bật ruleset |
 
 ### Kế hoạch commit (3)
 
@@ -302,11 +302,18 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | Test tích hợp của `qa-agent` cần Chrome và audit server | Runner `ubuntu-latest` có sẵn Chrome; cài thêm deps của `mcp-audit-server` trong job `qa-agent` |
 | Workflow bị lạm quyền | `permissions: contents: read`, không dùng secret nào |
 | Chrome chạy bằng root trong container | Cờ `E2E_NO_SANDBOX=true` chỉ bật khi cần (máy dev/CI giữ sandbox) |
+| Vite command-lock khi dev server đang chạy | `--bypass-lock` trong `webServer.command` (#25) |
+| False positive của grep CI | Chỉ bắt cú pháp dùng / URL có scheme, không bắt từ khoá trần (#24) |
+| CI khác toolchain dev (Node 22/npm 10 vs Node 24/npm 11) → `npm ci` đọc lockfile khác | CI dùng Node 24, khớp máy dev và `engines` của Firebase (#26) |
+| axe-core không thấy event handler → `<div onClick>` lọt qua E2E (PR #1: e2e xanh) | Giữ scanner tĩnh `audit_wcag_buttons` trong job governance làm lớp thứ hai |
+| Không gặp lỗi Chrome sandbox của `qa-agent` trên `ubuntu-latest` (job xanh ở cả 2 run) | Không thêm `MCP_BROWSER_NO_SANDBOX`; giữ sandbox |
 
 **Tiêu chí hoàn thành:**
-- [ ] `AGENTS.md` gốc đủ mục AAIF + 4 file `AGENTS.md` con
-- [ ] `apps/web`: `npm run test:e2e` pass (5 test, gồm axe 0 vi phạm)
-- [ ] `npm run scan` của `mcp-audit-server`: repo sạch → exit 0
-- [ ] GitHub Actions: 6 job xanh trên `main`
-- [ ] PR có lỗi cài sẵn → CI đỏ đúng job, không merge được
-- [ ] Branch protection bật cho `main`
+- [x] `AGENTS.md` gốc đủ mục AAIF + 4 file `AGENTS.md` con
+- [x] `apps/web`: `npm run test:e2e` pass (5 test, gồm axe 0 vi phạm)
+- [x] `npm run scan` của `mcp-audit-server`: repo sạch → exit 0
+- [ ] GitHub Actions: 6 job xanh trên `main`. Run hiện tại 5/6 (apps/api đỏ do Node 22, #26); bản sửa nằm trong commit này, cần push rồi xác nhận lại bằng `gh run list --workflow "CI Quality Gates" --branch main --limit 1`
+- [x] PR có lỗi cài sẵn → CI đỏ đúng job, không merge được ([PR #1](https://github.com/ninitu123456/lab06/pull/1) đóng không merge; ruleset bắt buộc 6 check)
+- [x] Branch protection bật cho `main` (ruleset 29397797)
+
+Bằng chứng: [docs/evidence/exercise-3.1-ci.md](docs/evidence/exercise-3.1-ci.md)

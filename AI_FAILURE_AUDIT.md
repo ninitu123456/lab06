@@ -378,3 +378,81 @@ it('returns signature', async () => {
 | (3) Root cause | Hợp đồng tool mơ hồ: "patch root" không được nêu rõ là thư mục nào trong prompt; model đoán theo cấu trúc repo thường gặp. Thông báo lỗi ENOENT thô không giúp model tự sửa, và không có log để con người thấy. |
 | (4) Verified manual fix | Prompt + instructions: "`file` RELATIVE to the frontend src directory, reuse the exact `file` value from audit_wcag_buttons". `previewPatch` bắt ENOENT → `Refused: file not found ... must be relative to the patch root (<đường dẫn>)`. CLI in mọi kết quả/lỗi tool (✓/✗/⊘). Test "applyPatch path errors" pass. Chạy thật: xem docs/evidence. |
 | Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
+
+### Entry #21 — Fixture cô lập mạng của Playwright không `auto` → test không khai báo fixture gọi API thật
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | #5 — Loose API Mocking (biến thể E2E) |
+| (1) Prompt issued | "Viết Playwright E2E cho feed; mock /api/v2/posts, chặn Cloudinary và Pusher." |
+| (2) Faulty AI output | Gắn `isolateNetwork(page)` vào fixture `consoleErrors`. Test "like/verify toggles" và "axe home feed" không khai báo `consoleErrors`, nên KHÔNG được mock: trang hiện "Chưa kết nối được API", không có card nào, và 2/5 test fail (`getByRole('button', { name: 'Thích bài của tanvuu_fan' })` không tìm thấy). |
+| (3) Root cause | Fixture của Playwright chỉ chạy khi test yêu cầu nó. AI gộp "thiết lập môi trường" (bắt buộc cho mọi test) chung với "tiện ích tuỳ chọn" (thu lỗi console), nên việc cô lập mạng phụ thuộc vào chữ ký của từng test. |
+| (4) Verified manual fix | Tách fixture `isolate: [fn, { auto: true }]` chạy cho MỌI test; `consoleErrors` chỉ còn thu lỗi. Kiểm chứng: 5/5 pass; trace của test không khai báo fixture vẫn thấy request `/api/v2/posts` được fulfill bằng mock. |
+| Commit fix | `5fe7977` (`git log -S "auto: true" --oneline`) |
+
+### Entry #22 — Chỉ chặn WebSocket; Pusher tự chuyển sang HTTP (sockjs) và vẫn gọi ra Internet
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | Khác — Incomplete network isolation |
+| (1) Prompt issued | Như Entry #21. |
+| (2) Faulty AI output | `page.routeWebSocket(/pusher\.com/, ws => ws.close())` là biện pháp duy nhất. Khi chạy, proxy vẫn ghi nhận kết nối ra `sockjs-ap1.pusher.com:443` (HTTP fallback) ngoài `ws-ap1.pusher.com`. |
+| (3) Root cause | AI coi Pusher chỉ dùng WebSocket. pusher-js có chuỗi fallback (ws → xhr_streaming/xhr_polling qua sockjs), nên chặn một transport thì nó chuyển sang transport khác. Test vì thế phụ thuộc mạng thật và có thể flaky trên CI. |
+| (4) Verified manual fix | Thêm `page.route(/pusher\.com/, r => r.abort())` (chặn mọi HTTP fallback) bên cạnh `routeWebSocket`. Bộ lọc lỗi console bỏ qua lỗi mạng do chính test chủ động chặn. Kiểm chứng: 5/5 pass, không còn request Pusher nào thành công. |
+| Commit fix | `5fe7977` (`git log -S "route.abort()" --oneline`) |
+
+### Entry #23 — ESLint react-hooks báo nhầm hàm `use` của Playwright fixture
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | Khác — Tooling interaction |
+| (1) Prompt issued | "Viết fixture Playwright theo tài liệu chính thức (`test.extend`)." |
+| (2) Faulty AI output | `consoleErrors: async ({ page }, use) => { ...; await use(errors); }` → `npm run lint` lỗi `react-hooks/rules-of-hooks: React Hook "use" is called in function "consoleErrors"...`. |
+| (3) Root cause | AI chép đúng ví dụ tài liệu Playwright, nhưng không xét cấu hình ESLint của project React 19, nơi `use` là tên một React Hook. Hai quy ước hợp lệ đặt cạnh nhau thì xung đột. |
+| (4) Verified manual fix | Đổi tên tham số thành `provide` (tên tuỳ ý theo API Playwright). Không tắt rule ESLint. Kiểm chứng: `npm run lint` 0 lỗi. |
+| Commit fix | `5fe7977` (`git log -S "await provide(" --oneline -- apps/web/e2e`) |
+
+### Entry #24 — Bước grep chặn pattern legacy trong CI báo nhầm chuỗi mô tả
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | Khác — Static analysis false positive |
+| (1) Prompt issued | "Thêm step CI cấm gridfs-stream, form-data, firebase/compat, MCP v1, ReactDOM.render và URL Heroku trong source." |
+| (2) Faulty AI output | Pattern có `herokuapp\.com` → khớp với chính câu mô tả `'... dead *.herokuapp.com URLs ...'` trong `packages/mcp-audit-server/src/tools/checkEnvLeaks.ts`, nên job governance sẽ đỏ trên code sạch. |
+| (3) Root cause | AI cấm "từ khoá" thay vì cấm "cách dùng": tài liệu, mô tả tool và code phát hiện lỗi đều hợp lệ khi nhắc tên thứ bị cấm. Đây là lớp lỗi giống Entry #11 (scanner đọc comment). |
+| (4) Verified manual fix | Chỉ bắt URL thật có scheme: `https?://[A-Za-z0-9.-]+\.herokuapp\.com`; các mục khác bắt theo cú pháp dùng (`from '...'`, `ReactDOM.render(`, `server.tool(`). Kiểm chứng: chạy trên repo → không khớp (exit 1 của grep = sạch); cài thử `fetch('https://x.herokuapp.com')`, `import FormData from 'form-data'`, `ReactDOM.render(` → bắt đủ. |
+| Commit fix | `5fe7977` (`git log -S "https?://[A-Za-z0-9.-]+" --oneline`) |
+
+### Entry #25 — `vite:command-lock` làm webServer của Playwright không khởi động khi đang mở sẵn `npm run dev`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | Khác — Environment assumption |
+| (1) Prompt issued | "Cấu hình webServer cho Playwright chạy Vite ở cổng riêng 4173." |
+| (2) Faulty AI output | `command: npm run dev -- --host 127.0.0.1 --port 4173 --strictPort` → trên máy dev: `Error: Found another Vite dev process for this project at http://localhost:5173/ (PID 26792). Pass --bypass-lock...`, nên `npm run test:e2e` không chạy được. |
+| (3) Root cause | AI chỉ kiểm thử trong môi trường sạch (như CI), không mô phỏng tình huống phổ biến nhất của dev là đang mở sẵn dev server. Vite bản mới khoá mỗi project chỉ một dev process; AI không cập nhật hành vi này. |
+| (4) Verified manual fix | Thêm `--bypass-lock` vào `webServer.command`, kèm comment: server E2E dùng cổng riêng + env giả nên chạy song song an toàn. Kiểm chứng: bật Vite ở 5173 rồi chạy `npm run test:e2e` → 5 passed. |
+| Commit fix | `5fe7977` (`git log -S "--bypass-lock" --oneline`) |
+
+### Entry #26 — CI dùng Node 22 / npm 10 trong khi lockfile sinh bằng npm 11 → `npm ci` của apps/api fail
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 3.1 — AGENTS.md Standard & Verification CI Gates |
+| Nhóm lỗi (Slide 29) | Khác — Environment assumption (toolchain drift CI ↔ dev) |
+| (1) Prompt issued | "Viết GitHub Actions workflow chạy typecheck/lint/test cho từng package, dùng `npm ci` và cache npm." |
+| (2) Faulty AI output | `env: NODE_VERSION: 22` (AI chọn "LTS phổ biến"). Run main [49068146268](https://github.com/ninitu123456/lab06/actions/runs/49068146268): job `quality (apps/api)` đỏ ở `Install dependencies` — `npm error code EUSAGE ... Missing: gcp-metadata@5.3.0 from lock file` (kèm gaxios@5.1.3, https-proxy-agent@5.0.1...), đồng thời `EBADENGINE @firebase/*: required node >=24.12.0, current v22.23.5`. 5 job còn lại xanh nên lỗi dễ bị bỏ qua. |
+| (3) Root cause | AI không đối chiếu phiên bản Node/npm của máy dev (Node 24.22 / npm 11.19) — chính toolchain đã sinh `package-lock.json`. `mongodb@6.20` (dep của mongoose) khai báo `gcp-metadata ^5.2.0` là **optional peer**, trong khi `firebase-admin` đã hoist `gcp-metadata@9.3.0`; npm 11 bỏ qua optional peer lệch phiên bản, npm 10 coi đó là gói thiếu nên báo lockfile lệch. AI cũng không đọc `engines` của dependency (Firebase yêu cầu Node ≥ 24.12). |
+| (4) Verified manual fix | `NODE_VERSION: 24` (npm 11) + comment giải thích trong `ci.yml`; AGENTS.md gốc cập nhật "Node ≥ 24.12 (CI dùng Node 24)". KHÔNG sinh lại lockfile bằng npm 10 (chỉ để chiều lỗi của npm cũ). Kiểm chứng: (a) tái hiện trên bản sao lockfile — `npx npm@10.9 ci --dry-run` → `EUSAGE Missing: gcp-metadata@5.3.0`; `npm ci --dry-run` (npm 11) → `added 388 packages`; (b) run PR #1 [49069689530](https://github.com/ninitu123456/lab06/actions/runs/49069689530) chạy với Node 24: `quality (apps/api)` qua `npm ci`, chỉ đỏ ở typecheck do lỗi cài sẵn; mcp-audit-server, qa-agent, e2e xanh trên Node 24; (c) cục bộ apps/api typecheck 0 lỗi, lint 0 lỗi, 16/16 test. |
+| Commit fix | commit docs/ci của Exercise 3.1 (cùng commit với entry này) |
