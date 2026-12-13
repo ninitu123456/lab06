@@ -1,0 +1,15 @@
+# AGENTS.md — apps/web (ưu tiên hơn AGENTS.md gốc trong thư mục này)
+
+## Commands
+- `npm run dev` (http://localhost:5173, proxy `/api` → `http://127.0.0.1:5000`)
+- `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
+- `npm run test:e2e` — Playwright + axe (lần đầu: `npx playwright install chromium`)
+
+## Local rules
+- Mount bằng `createRoot` (đã có guard `#root`); không thêm `ReactDOM.render`.
+- Mọi biến môi trường đọc qua `src/lib/env.ts` (Zod). Chỉ biến `VITE_*` public; KHÔNG thêm secret.
+- Upload ảnh đi theo `src/lib/mediaUpload.ts` (xin chữ ký → Cloudinary → JSON). Không gửi file tới `/api`.
+- Feed real-time: merge qua `mergePost` (dedupe `_id`), teardown Pusher đủ `unbind_all` / `unsubscribe` / `disconnect`.
+- Component tương tác: `<button type="button">` + `aria-pressed` / `aria-label`; form dùng `onSubmit` + Zod.
+- Unit test: `src/**/*.test.ts` (Vitest). E2E: `e2e/*.e2e.ts` (Playwright) — KHÔNG đặt tên `*.spec.ts`.
+- E2E không được gọi mạng thật: dùng fixture `test` từ `e2e/fixtures.ts`.

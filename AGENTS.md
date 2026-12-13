@@ -1,46 +1,66 @@
 # AGENTS.md — Linux Foundation AAIF Standard Configuration
 
-> Luật bắt buộc cho mọi AI coding agent (Copilot, Claude, Codex, Gemini CLI, Cursor...)
-> khi làm việc trong repo này. File AGENTS.md ở thư mục con (nếu có) được ưu tiên hơn file gốc.
+> Hợp đồng bắt buộc cho MỌI AI coding agent (GitHub Copilot, Claude Code, Codex, Gemini CLI, Cursor, Windsurf...)
+> làm việc trong repo này. **Phân cấp:** file `AGENTS.md` nằm gần file đang sửa nhất được ưu tiên
+> (`apps/*/AGENTS.md`, `packages/*/AGENTS.md` > file gốc này). Không có file con nào được nới lỏng mục "Boundaries".
 
-## Approved Technology Stack
-- Frontend: React 19 (`createRoot`), TypeScript strict mode, Zod v4, Vite, ESLint, Vitest
-- Auth: Firebase Modular SDK (v10+) — chỉ import theo hàm từ `firebase/app`, `firebase/auth`
-- Real-time: `pusher-js` (client, chỉ dùng key public) — delta merge theo `_id`, bắt buộc teardown
-- Media: Cloudinary Signed Direct Upload (client upload thẳng, server chỉ ký)
-- Backend: Express 5, Mongoose 8, Cloudinary SDK (chỉ dùng để ký)
-- Agent: `@modelcontextprotocol/server` (MCP v2), ToolLoopAgent có `stopWhen` + `toolApproval`
+## 1. Project Overview
+Monorepo Lab 6 (UIT – S3T): mạng xã hội bằng chứng #JusticeForHimassTanVuu + công cụ AI cho web developer.
 
-## Setup
-- Mỗi app nằm trong `apps/<name>`; chạy `npm install` trong thư mục app đó.
-- Copy `.env.example` thành `.env` và tự điền giá trị. Không bao giờ commit `.env`.
-- Không đặt repo trong thư mục đồng bộ cloud (OneDrive/Dropbox) — `node_modules` sẽ bị hỏng.
+| Thư mục | Vai trò | Stack |
+|---|---|---|
+| `apps/web` | Frontend | React 19 (`createRoot`), TypeScript strict, Zod v4, Vite, Vitest, Playwright + axe |
+| `apps/api` | Backend | Express 5, Mongoose 8, Firebase Admin, Cloudinary signer, Pusher, Multer ≥ 2.3 |
+| `packages/mcp-audit-server` | MCP server cho dev | `@modelcontextprotocol/server` v2, `zod/v4`, stdio + Streamable HTTP |
+| `packages/qa-agent` | Agent QA | AI SDK `ToolLoopAgent`, Gemini, Playwright MCP, Chrome DevTools MCP |
 
-## Mandatory Verification Pipeline
-1. `npm run typecheck` (tsc --noEmit) — 0 errors
-2. `npm run lint` (ESLint) — 0 errors
-3. `npm test` (Vitest) — 100% pass
-4. `npm run build` — thành công
-5. `npx playwright test` — khi đã có E2E
+## 2. Setup
+- Node ≥ 20.6 (CI dùng Node 22). Mỗi package cài riêng: `cd <package> && npm ci`.
+- Copy `.env.example` → `.env` và tự điền. **Agent không bao giờ đọc, in hay sửa `.env`.**
+- Không đặt repo trong thư mục đồng bộ cloud (OneDrive/Dropbox) — `node_modules` sẽ hỏng.
 
-## Media Upload Rules
-- Binary KHÔNG BAO GIỜ đi qua Express: client xin chữ ký → upload thẳng Cloudinary → gửi JSON `{ caption, mediaUrl }`.
-- Chỉ ký các tham số cố định (`folder`, `timestamp`, `allowed_formats`); MIME ∈ jpeg/png/webp, size ≤ 5MB, kiểm tra cả client lẫn server.
-- `CLOUDINARY_API_SECRET` chỉ nằm trong `apps/api/.env`; cấm mọi biến `VITE_CLOUDINARY_*` chứa secret.
+## 3. Build & Test Commands (Mandatory Verification Pipeline)
+Chạy trong thư mục package đang sửa; **tất cả phải pass trước khi đề xuất commit/PR**:
+1. `npm run typecheck` — `tsc --noEmit`, 0 lỗi
+2. `npm run lint` — ESLint, 0 lỗi
+3. `npm test` — Vitest, 100% pass
+4. `apps/web`: `npm run build` và `npm run test:e2e` (Playwright + axe WCAG 2.2 AA)
+5. Trước khi commit: `npm --prefix packages/mcp-audit-server run scan -- --secrets ../.. --wcag ../../apps/web/src` → `PASS`
 
-## Strictly Forbidden Patterns
-- DO NOT import `gridfs-stream` hoặc `multer-gridfs-storage`; DO NOT lưu binary vào MongoDB
-- DO NOT gọi legacy `ReactDOM.render` hoặc `ReactDOM.hydrate`
-- DO NOT dùng Firebase v8 namespaced / `firebase/compat`
-- DO NOT import package Node `form-data` vào code browser; DO NOT tự set `Content-Type` multipart
-- DO NOT dùng `key={index}` khi render danh sách có `_id`
-- DO NOT dùng `<center>`, `<div onClick>` làm nút bấm, hoặc `<input>` không có `<label>`
-- DO NOT commit plaintext secrets, private keys, hoặc URL `*.herokuapp.com`
-- DO NOT mock `fetch` mà thiếu `ok`/`status`; luôn test nhánh 401/500
-- DO NOT dùng MCP v1 `server.tool()` / `SSEServerTransport`
-- DO NOT tạo agent loop không có `stopWhen` hoặc mutating tool không có `toolApproval`
+CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ được merge khi mọi job xanh.
 
-## PR / Commit Guidelines
-- Atomic commits theo Conventional Commits: `feat(web): ...`, `fix(api): ...`, `docs: ...`
-- Tối đa 3 commit cho mỗi exercise (Exercise 0.1 và 0.2 làm theo luật cũ 5 commit).
-- Mọi lỗi AI gặp phải phải được ghi vào `AI_FAILURE_AUDIT.md`.
+## 4. Code Style
+- TypeScript `strict`, không dùng `any`; dữ liệu từ mạng/LLM/env là `unknown` → parse bằng Zod trước khi dùng.
+- React: function component, hook thuần; không `setState` đồng bộ trong `useEffect`; key danh sách = `_id`.
+- Accessibility: tương tác bằng `<button type="button">`, toggle có `aria-pressed`, input có `<label htmlFor={useId()}>`.
+- Express 5: handler `async`, không try/catch thủ công — lỗi đi về error middleware.
+- Comment giải thích *vì sao*, viết tiếng Việt được.
+
+## 5. Testing Instructions
+- Bug-first: sửa bug nào phải có test tái hiện bug đó (test phải FAIL khi gỡ bản sửa).
+- Mock `fetch` bằng `Response` thật (có `ok`/`status`), luôn có case 401/500.
+- E2E đặt tên `*.e2e.ts`; cô lập mạng bằng fixture `auto` (mock API, chặn CDN/Pusher).
+- Secret giả trong test phải được ghép chuỗi lúc chạy, ghi vào thư mục tạm (`mkdtemp`).
+
+## 6. Security
+- Secret chỉ nằm ở `.env` của server (`apps/api`, `packages/qa-agent`) hoặc ngoài repo (`C:/secrets/`). Biến `VITE_*` chỉ chứa giá trị public.
+- Binary KHÔNG BAO GIỜ đi qua Express: xin chữ ký → upload thẳng Cloudinary → gửi JSON `{ caption, mediaUrl }`.
+- Server/MCP HTTP chỉ bind `127.0.0.1`; MCP HTTP kiểm tra Host/Origin (403).
+- Agent loop phải có `stopWhen: isStepCount(n)`; tool ghi/sửa phải có `toolApproval: 'user-approval'`.
+
+## 7. Boundaries — Strictly Forbidden
+- DO NOT import `gridfs-stream` / `multer-gridfs-storage`; DO NOT lưu binary vào MongoDB
+- DO NOT gọi `ReactDOM.render` / `ReactDOM.hydrate`; DO NOT dùng Firebase v8 / `firebase/compat`
+- DO NOT import package Node `form-data` vào browser; DO NOT tự set `Content-Type` multipart
+- DO NOT dùng `<center>`, `<div onClick>` làm nút, `<input>` không `<label>`, `key={index}`
+- DO NOT dùng MCP v1 (`@modelcontextprotocol/sdk`, `server.tool()`, `SSEServerTransport`); DO NOT `console.log` trong MCP stdio server
+- DO NOT tạo agent loop không có `stopWhen` hoặc tool mutating không có `toolApproval`
+- DO NOT commit `.env`, private key, service-account JSON, API secret hay URL `*.herokuapp.com`
+- DO NOT chạy `npm audit fix --force` hay nâng major version (ví dụ Mongoose 8 → 9) khi chưa có quyết định ghi trong TASK_DECOMPOSITION
+- DO NOT `git push --force` / viết lại lịch sử đã push
+
+## 8. PR & Commit Guidelines
+- Conventional Commits: `feat(web): ...`, `fix(api): ...`, `docs(plan): ...`, `chore(ci): ...`
+- Tối đa 3 commit mỗi exercise (0.1–0.2 theo luật cũ 5 commit); commit 1 = `TASK_DECOMPOSITION`, commit cuối = kiểm chứng.
+- Mọi lỗi/hallucination của AI phải được ghi vào `AI_FAILURE_AUDIT.md` (4 phần: prompt, output sai, root cause, bản sửa đã kiểm chứng + hash commit).
+- PR mô tả: thay đổi gì, vì sao, đã chạy lệnh kiểm chứng nào, ảnh chụp nếu đổi UI.

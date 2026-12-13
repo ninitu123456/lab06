@@ -1,0 +1,141 @@
+name: CI Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: workflow chỉ cần đọc code, không dùng secret nào.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+  # Giá trị GIẢ để app web build/chạy trong CI — không phải secret.
+  VITE_FIREBASE_API_KEY: ci-placeholder
+  VITE_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+  VITE_FIREBASE_PROJECT_ID: ci-placeholder
+  VITE_FIREBASE_APP_ID: '1:000000000000:web:ci'
+  VITE_PUSHER_KEY: ci-placeholder
+  VITE_PUSHER_CLUSTER: ap1
+
+jobs:
+  quality:
+    name: quality (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [apps/web, apps/api, packages/mcp-audit-server, packages/qa-agent]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            ${{ matrix.package }}/package-lock.json
+            packages/mcp-audit-server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install audit server deps (qa-agent integration test spawns it)
+        if: matrix.package == 'packages/qa-agent'
+        run: npm ci --prefix ../mcp-audit-server
+
+      - name: TypeScript strict check (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vitest unit & integration tests
+        run: npm test
+
+      - name: Production build
+        if: matrix.package == 'apps/web'
+        run: npm run build
+
+  e2e:
+    name: e2e (Playwright + axe WCAG 2.2 AA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright E2E
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  governance:
+    name: governance (secrets, WCAG, legacy patterns)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: packages/mcp-audit-server/package-lock.json
+
+      - name: Required governance files exist
+        run: |
+          for f in AGENTS.md AI_FAILURE_AUDIT.md TASK_DECOMPOSITION.md \
+                   apps/web/AGENTS.md apps/api/AGENTS.md \
+                   packages/mcp-audit-server/AGENTS.md packages/qa-agent/AGENTS.md; do
+            test -s "$f" || { echo "::error file=$f::missing governance file"; exit 1; }
+          done
+
+      - name: No .env file is tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "::error::.env must never be committed"; exit 1
+          fi
+
+      - name: No forbidden legacy patterns in source
+        run: |
+          if grep -rEn --include='*.ts' --include='*.tsx' --exclude-dir=node_modules \
+               "from ['\"](gridfs-stream|multer-gridfs-storage|form-data|firebase/compat[^'\"]*|@modelcontextprotocol/sdk)['\"]|ReactDOM\.render\(|server\.tool\(|SSEServerTransport|https?://[A-Za-z0-9.-]+\.herokuapp\.com" \
+               apps/*/src packages/*/src; then
+            echo "::error::forbidden legacy pattern found (see AGENTS.md)"; exit 1
+          fi
+
+      - name: Install audit server
+        run: npm ci --prefix packages/mcp-audit-server
+
+      - name: Secret & WCAG scan (our own MCP scanners)
+        run: npm --prefix packages/mcp-audit-server run scan -- --secrets ../.. --wcag ../../apps/web/src
