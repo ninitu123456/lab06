@@ -12,7 +12,7 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 0.2 | Native FormData, Stable Keys & Delta Feed Sync | `apps/web` | ✅ Hoàn thành (5 commit) |
 | 1.1 | Replacing Legacy GridFS with Presigned Storage | `docs/`, `apps/web` | ✅ Hoàn thành (3 commit) |
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
-| 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ⏳ Tiếp theo |
+| 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ⏳ Đang làm |
 | 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/mcp-audit-server` | Chưa |
 | 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | Chưa |
 | 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | Chưa |
@@ -164,3 +164,50 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 - [x] Response `/sign` không chứa API secret; không có secret nào trong git
 - [x] MongoDB có 2 index; không có `useNewUrlParser` / `useUnifiedTopology` / callback
 - [x] E2E: ảnh lên Cloudinary, URL vào MongoDB, card hiện real-time ở tab khác
+
+---
+
+## Exercise 2.1 — Custom MCP Server (v2 SDK) ⏳
+
+**Mục tiêu:** Chuyển từ Lab 5 (WebMCP — web app được agent dùng) sang Lab 6: tự xây **MCP server làm công cụ cho AI agent hỗ trợ web developer**, theo MCP Spec 2026-07-28 với `@modelcontextprotocol/server` v2 + `zod/v4`.
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu slide (Slide 13, 17, 26) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Khởi tạo `packages/mcp-audit-server`: ESM, TS strict, chỉ dùng `@modelcontextprotocol/server` v2 + `zod/v4` (cấm `@modelcontextprotocol/sdk` v1) | SDK Modernization | `package.json`, `tsconfig.json` | `npm ls @modelcontextprotocol/sdk` → rỗng |
+| T2 | Logger duy nhất ghi ra **stderr**; ESLint `no-console` chỉ cho phép `console.error` | Standard I/O (stdio) Discipline | `src/log.ts`, `eslint.config.js` | `npm run lint` 0 lỗi |
+| T3 | Scanner thuần (không phụ thuộc MCP): `envLeaks` (private key, service account, AWS key, hardcoded secret, Heroku URL, `VITE_*SECRET`, `.env` không gitignore; che giá trị), `wcagButtons` (`<div/span onClick>`, `<button>` thiếu `type`, nút icon thiếu `aria-label`) | Sprint 3 tool specs | `src/scanners/*.ts` | Vitest với thư mục tạm + secret giả ghép chuỗi lúc chạy |
+| T4 | `server.registerTool('check_env_leaks', { title, description, inputSchema, outputSchema, annotations })`; trả `structuredContent`; lỗi dự kiến → `isError: true` | Strict Tool Registration, Error Frame Protocol, Structured Content | `src/tools/checkEnvLeaks.ts` | Test qua MCP Client thật |
+| T5 | `server.registerTool('audit_wcag_buttons', ...)` tương tự, `readOnlyHint: true` | Strict Tool Registration | `src/tools/auditWcagButtons.ts` | Test qua MCP Client thật |
+| T6 | Entry stdio: `StdioServerTransport` | stdio transport | `src/stdio.ts`, `src/server.ts` | Test spawn process: stdout trống khi chưa có request, log nằm ở stderr |
+| T7 | Entry Streamable HTTP: bind `127.0.0.1:3333`, kiểm tra `Host` + `Origin` (sai → 403), stateless per-request | Streamable HTTP Security | `src/http.ts` | `curl` với `Origin: https://evil.example` → 403 |
+| T8 | Test giao thức: `Client` ↔ server qua `InMemoryTransport` (listTools có input/output schema; structuredContent; `isError` không làm sập server) | Intentional Defect Detection | `test/*.test.ts` | `npm test` pass |
+| T9 | Kiểm chứng trên repo thật: 2 tool chạy trên `apps/web`, `apps/api` → sạch; cài 1 secret + 1 nút lỗi có chủ đích → phát hiện được; gỡ ra | Protocol Verification Criteria | — | Checklist ở commit 3 |
+
+### Kế hoạch commit (3)
+
+| Commit | Task | Nội dung |
+|---|---|---|
+| 1 | — | Bản phân rã này |
+| 2 | T1–T8 | Toàn bộ `packages/mcp-audit-server` + test |
+| 3 | T9 | Kiểm chứng, AI_FAILURE_AUDIT, đánh dấu ✅ |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| AI hay sinh API MCP v1 (`server.tool()`, `SSEServerTransport`, `@modelcontextprotocol/sdk`) | Chỉ import từ `@modelcontextprotocol/server`; AGENTS.md đã cấm; test kiểm tra tool có `outputSchema` |
+| Bất kỳ `console.log` nào cũng làm hỏng frame JSON-RPC trên stdio | ESLint `no-console` + test đọc trực tiếp stdout của process con |
+| Scanner regex có thể báo nhầm hoặc bỏ sót (không phải AST) | Chấp nhận cho 2.1; ghi rõ giới hạn; nâng lên AST/Playwright ở Homework 2 |
+| Test cho scanner secret cần chứa secret giả → có thể bị chính scanner hoặc GitHub secret scanning bắt | Secret giả được **ghép chuỗi lúc chạy**, dùng thư mục tạm (`mkdtemp`), không commit fixture chứa secret |
+| HTTP transport bị gọi từ trang web độc hại (DNS rebinding) | Chỉ bind loopback + Host/Origin allowlist localhost → 403 |
+
+**Tiêu chí hoàn thành:**
+- [ ] `npm run typecheck`, `npm run lint`, `npm test` pass ở `packages/mcp-audit-server`
+- [ ] Không có `@modelcontextprotocol/sdk` (v1) và `server.tool(` trong repo
+- [ ] `tools/list` trả 2 tool, mỗi tool có `inputSchema` + `outputSchema` + `readOnlyHint`
+- [ ] Kết quả tool có `structuredContent`; đường dẫn sai → `isError: true`, server không sập
+- [ ] stdout của stdio server không có gì ngoài JSON-RPC; log nằm ở stderr
+- [ ] HTTP: Origin lạ → 403; listener chỉ ở `127.0.0.1`
+- [ ] Quét repo thật: sạch; lỗi cài có chủ đích bị phát hiện
