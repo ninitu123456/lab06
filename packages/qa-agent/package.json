@@ -19,6 +19,7 @@
     "@playwright/mcp": "^0.0.87",
     "ai": "^7.1.5",
     "chrome-devtools-mcp": "^1.16.0",
+    "typescript": "^6.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -27,7 +28,6 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   }

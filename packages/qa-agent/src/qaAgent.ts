@@ -8,7 +8,9 @@ export const QA_INSTRUCTIONS = [
   '1. Call check_env_leaks on the repository root and audit_wcag_buttons on the frontend src directory.',
   '2. Open the target URL with browser_navigate, then call browser_snapshot to read the accessibility tree.',
   '3. Report every WCAG 2.2 AA or secret-leak finding with file and line.',
-  '4. For each fixable accessibility finding, propose ONE minimal applyPatch call (exact search/replace).',
+  '4. For each fixable accessibility finding, CALL the applyPatch tool (do not just describe the patch in text).',
+  '   search/replace must contain the WHOLE JSX element (opening AND closing tag) so the file stays valid.',
+  '   applyPatch "file" is RELATIVE to the frontend src directory: reuse the exact "file" value from audit_wcag_buttons.',
   'Never patch secrets or .env files. Never apply patches without approval. Answer in Vietnamese.',
 ].join('\n');
 

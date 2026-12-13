@@ -31,7 +31,7 @@ Chuẩn tham chiếu: Part 2, Slide 29 — Top 5 AI Hallucinations.
 | (2) Faulty AI output | `npm create vite@latest web -- --template react-ts --no-interactive` → sinh `package.json` với `"lint": "oxlint"` và `.oxlintrc.json`, không có ESLint. |
 | (3) Root cause | `create-vite` bản mới đổi linter mặc định sang Oxlint. AI dựa vào hành vi mặc định của CLI mà không đối chiếu với đặc tả của lab: Slide 15 và Slide 32 yêu cầu CI chạy **ESLint** (`npm run lint`). Kết quả là lệnh "chạy được" nhưng sai hợp đồng. |
 | (4) Verified manual fix | Scaffold lại với cờ tường minh: `npm create vite@latest web -- --template react-ts --eslint --no-devtools --no-immediate`. Kiểm chứng: `package.json` có `"lint": "eslint ."`, có `eslint.config.js`, `npm run lint` → 0 lỗi. |
-| Commit fix | `HASH_01_B2` |
+| Commit fix | `8caf722` |
 
 ```diff
 - npm create vite@latest web -- --template react-ts --no-interactive
@@ -49,7 +49,7 @@ Chuẩn tham chiếu: Part 2, Slide 29 — Top 5 AI Hallucinations.
 | (2) Faulty AI output | Reset state bằng một effect riêng (xem diff). Linter báo: `react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders`. |
 | (3) Root cause | LLM học theo pattern cũ "đồng bộ state theo prop bằng useEffect". Thực tế effect chỉ dùng để đồng bộ với hệ thống **bên ngoài** React; reset state do một **sự kiện** (đóng dialog) gây ra thì phải làm ngay trong event handler. Gọi setState trong effect khiến component render 2 lần cho mỗi thay đổi, cùng nhóm lỗi với "keystroke auth storm" ở legacy p.5. |
 | (4) Verified manual fix | Xoá effect, gom việc reset lỗi vào `handleClose()` và gọi nó ở nút Huỷ, sự kiện `onClose` của `<dialog>` (Esc) và sau khi submit thành công. Kiểm chứng: `npm run lint` → 0 warning; mở/đóng dialog bằng Huỷ, Esc và submit đều không còn lỗi cũ. |
-| Commit fix | `HASH_01_B4` |
+| Commit fix | `59bc2bb` |
 
 ```diff
 - useEffect(() => {
@@ -74,7 +74,7 @@ Chuẩn tham chiếu: Part 2, Slide 29 — Top 5 AI Hallucinations.
 | (2) Faulty AI output | Xem đoạn code bên dưới. |
 | (3) Root cause | LLM bắt chước code Node.js/axios cũ: ở Node phải tự ghép header multipart (package `form-data` cung cấp `getHeaders()`), nên model "nhớ" rằng phải set `Content-Type`. Trên trình duyệt, set tay `multipart/form-data` **không có** `boundary=...` khiến server (Multer) không tách được các part → lỗi `Boundary not found`. Còn import `form-data` vào Vite thì kéo module Node vào bundle browser. |
 | (4) Verified manual fix | Dùng `new FormData(form)` gốc của trình duyệt và **không** truyền `Content-Type` để trình duyệt tự sinh boundary. Kiểm chứng: DevTools Network → request `POST /api/v2/posts` có `Content-Type: multipart/form-data; boundary=----WebKitFormBoundary…`; lệnh quét `'Content-Type':\s*'multipart'` và `from 'form-data'` trên `src/` → 0 kết quả. |
-| Commit fix | `HASH_02_B4` |
+| Commit fix | `86703a4` |
 
 ```ts
 // Faulty AI output (dán đúng đoạn AI đã sinh)
@@ -104,7 +104,7 @@ await fetch('/api/posts', {
 | (2) Faulty AI output | Xem đoạn code bên dưới. |
 | (3) Root cause | LLM tối ưu cho "chạy được ngay": event chỉ dùng như tín hiệu để gọi lại `GET /posts`, nên mỗi bài mới tốn 1 request kéo **toàn bộ** feed (N client × M event). Thiếu cleanup vì model không mô hình hoá vòng đời mount/unmount; React 19 StrictMode mount 2 lần trong dev nên sinh 2 subscription → listener chạy 2 lần, WebSocket rò rỉ. |
 | (4) Verified manual fix | `useSocialFeed`: parse payload bằng `PostSchema.safeParse`, merge delta qua `setPosts(prev => mergePost(prev, doc))` (dedupe `_id`), cleanup `channel.unbind_all()` + `pusher.unsubscribe()` + `pusher.disconnect()`. Kiểm chứng: Vitest `mergePost` 4/4 pass (gồm case trùng `_id`); gửi cùng event 2 lần từ Pusher Debug Console → chỉ 1 card, không có request `/api/v2/posts` mới; reload nhiều lần → số connection không tăng. |
-| Commit fix | `HASH_02_B2` |
+| Commit fix | `e1ce7af` |
 
 ```ts
 // Faulty AI output (dán đúng đoạn AI đã sinh)
@@ -143,7 +143,7 @@ useEffect(() => {
 | (2) Faulty AI output | Xem đoạn code bên dưới. |
 | (3) Root cause | Dữ liệu huấn luyện chứa rất nhiều tutorial 2017–2021 (MERN clone Instagram) dùng `gridfs-stream`/`multer-gridfs-storage`. LLM chiều theo câu chữ của prompt ("lưu vào MongoDB") thay vì phản biện kiến trúc; nó không biết `gridfs-stream` đã bị bỏ rơi và hỏng trên MongoDB Driver v6, cũng không cân nhắc chuyện chunk 255KB làm bão hoà connection pool hay việc thiếu CDN. |
 | (4) Verified manual fix | Áp dụng kiến trúc direct upload 3 bước (`docs/exercise-1.1-storage-architecture.md`): xin chữ ký → upload thẳng lên Cloudinary → lưu `{ caption, mediaUrl }`. Kiểm chứng: quét `gridfs` trên `src/` và `dist/` → 0 kết quả; Vitest `requestUploadSignature` gửi đi chỉ có `{ mimeType, size }`, không có binary. |
-| Commit fix | `HASH_11_B2` |
+| Commit fix | `517cb9a` |
 
 ```js
 // Faulty AI output (dán đúng đoạn AI đã sinh)
@@ -164,7 +164,7 @@ const upload = multer({ storage }); // ❌ binary đi qua Express rồi nhét v�
 | (2) Faulty AI output | Xem đoạn code bên dưới. |
 | (3) Root cause | LLM chỉ tối ưu cho "test xanh": nó mock đúng phần mà happy path dùng tới (`json()`). Vì object mock không có `ok`, một hàm thiếu kiểm tra `res.ok` vẫn pass, nên test không bắt được bug thật (401/500 vẫn bị đọc như dữ liệu hợp lệ). AI cũng sinh luôn hàm gốc thiếu `if (!res.ok)`, nên test và code cùng sai theo một kiểu. |
 | (4) Verified manual fix | Hàm thêm `if (!res.ok) throw new UploadError(..., res.status)` và validate response bằng `SignResponseSchema`. Test dùng `new Response(body, { status })` thật, có case 401 (kỳ vọng `status: 401`), case payload sai schema, và case MIME bị chặn trước khi gọi mạng. Kiểm chứng: `npm test` → 10/10 pass. Thử xoá dòng `if (!res.ok)` thì test 401 fail, chứng tỏ test bắt được bug. |
-| Commit fix | `HASH_11_B2` |
+| Commit fix | `517cb9a` |
 
 ```ts
 // Faulty AI output (dán đúng đoạn AI đã sinh)
@@ -190,7 +190,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | `npm install express@5 mongoose@8 ...` được đề xuất như một lệnh "an toàn", không kèm bước `npm audit`. Thực tế `npm audit` báo **2 critical** (`mongodb` driver 6.x: GHSA-qmhq-mh7j-xr7c, GHSA-77w5-j825-v4qm, GHSA-c5cf-gf4q-92vj), và cách sửa duy nhất là `npm audit fix --force` → Mongoose 9 (breaking). |
 | (3) Root cause | LLM chọn version theo đặc tả và theo dữ liệu huấn luyện, không theo trạng thái hiện tại của registry. Mongoose 8 pin cứng `mongodb ~6.20`, trong khi bản vá chỉ có ở driver 7.x. AI có xu hướng coi "đúng version theo đề bài" là đủ, bỏ qua bước kiểm chứng supply-chain. |
 | (4) Verified manual fix | Chạy `npm audit` ngay sau khi cài; ghi quyết định vào bảng "Rủi ro & quyết định" của TASK_DECOMPOSITION: giữ Mongoose 8 theo rubric; chỉ kết nối `mongodb://127.0.0.1` (không SRV, không OIDC, không lộ ra ngoài); API bind `127.0.0.1`; **không** chạy `audit fix --force`; nâng lên Mongoose 9 khi deploy thật. Kiểm chứng: `npm ls mongoose` → 8.x; grep `mongodb+srv` trong `.env.example` → 0 kết quả. |
-| Commit fix | `HASH_12_B2` |
+| Commit fix | `ebebaf2` |
 
 ### Entry #8 — Vite proxy trỏ `localhost` → ECONNREFUSED trên Windows
 
@@ -203,7 +203,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | `proxy: { '/api': 'http://localhost:5000' }` kết hợp với `app.listen(5000, '127.0.0.1')`. |
 | (3) Root cause | AI coi `localhost` và `127.0.0.1` là một. Từ Node 17, DNS lookup không còn ưu tiên IPv4; trên Windows `localhost` thường phân giải thành `::1` (IPv6) trước, trong khi server chỉ nghe trên IPv4 `127.0.0.1` → proxy báo `ECONNREFUSED ::1:5000`. Hai câu trả lời ở hai exercise khác nhau mâu thuẫn nhau, và AI không đối chiếu lại câu trả lời trước. |
 | (4) Verified manual fix | Đổi proxy thành `http://127.0.0.1:5000`, kèm comment giải thích. Kiểm chứng: web gọi `GET /api/v2/posts` qua proxy → 200; E2E đăng bài thành công. |
-| Commit fix | `HASH_12_B2` |
+| Commit fix | `ebebaf2` |
 
 ```diff
   proxy: {
@@ -223,7 +223,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | `await mongoose.connect(env.MONGODB_URI);`. Khi chạy thử lúc MongoDB tắt, process **im lặng hoàn toàn** trong khoảng 30 giây (mặc định `serverSelectionTimeoutMS = 30000`) rồi mới crash, người chạy tưởng server bị treo. |
 | (3) Root cause | AI chỉ tối ưu cho happy path ("bỏ flag cũ là xong"), không kiểm tra hành vi khi phụ thuộc bên ngoài không sẵn sàng. Timeout mặc định của driver phù hợp với cluster production, không phù hợp với vòng lặp dev local. |
 | (4) Verified manual fix | `mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })`. Kiểm chứng: tắt MongoDB rồi chạy `npm run dev` → sau khoảng 5 giây in `MongooseServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017`; bật MongoDB → in `[api] MongoDB connected`. |
-| Commit fix | `HASH_12_B2` |
+| Commit fix | `ebebaf2` |
 
 ```diff
 - await mongoose.connect(env.MONGODB_URI);
@@ -242,7 +242,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | Test chỉ kết nối `StdioClientTransport` rồi gọi `listTools()`. Khi cố tình thêm `process.stdout.write('DEBUG scanning...\n')` vào `src/stdio.ts`, test **vẫn pass**. |
 | (3) Root cause | AI kiểm tra **hệ quả gián tiếp** ("client vẫn chạy được") thay vì **bất biến cần chứng minh** ("stdout không có gì ngoài JSON-RPC"). Bộ đọc của SDK bỏ qua dòng không phải JSON, nên rác trên stdout không làm client lỗi trong tình huống test, nhưng sẽ làm hỏng host khắt khe hơn. Test như vậy là "test xanh giả". |
 | (4) Verified manual fix | Thêm test spawn process con, chờ dòng `stdio transport ready` trên **stderr**, rồi assert `stdout === ''`. Kiểm chứng bug-first: cài lại dòng `process.stdout.write('DEBUG...')` → test **fail** với `expected 'DEBUG scanning...\n' to be ''`; gỡ ra → pass. Thêm ESLint `no-console` (chỉ cho `console.error`). |
-| Commit fix | `HASH_21_B2` |
+| Commit fix | `695839e` |
 
 ### Entry #11 — Scanner WCAG báo nhầm code mẫu nằm trong comment JSX
 
@@ -255,7 +255,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | Chạy trên `apps/web/src` báo 2 lỗi giả ở `components/PostCard.tsx` dòng 27–28, chính là comment `{/* Legacy: <div className="post__option" onClick=...> ... Modern: <button> thật ... */}`. |
 | (3) Root cause | Regex chạy trên **văn bản thô**, không phân biệt code với comment. AI viết pattern cho trường hợp "code thật" mà không thử trên codebase thật, nơi comment giải thích legacy rất phổ biến. Đây là giới hạn cố hữu của regex so với AST. |
 | (4) Verified manual fix | Thêm `stripComments()`: thay mọi ký tự trong `/* */`, `{/* */}`, `//` bằng khoảng trắng nhưng **giữ ký tự xuống dòng**, để số dòng báo cáo vẫn đúng. Test mới: comment chứa `<div onClick>` không bị báo, còn `<span onClick>` ở dòng 4 vẫn bị báo đúng dòng. Quét lại `apps/web/src` → 0 vi phạm. |
-| Commit fix | `HASH_21_B2` |
+| Commit fix | `695839e` |
 
 ### Entry #12 — Scanner secret tự báo động chính các file test của nó
 
@@ -268,7 +268,7 @@ it('returns signature', async () => {
 | (2) Faulty AI output | Test ghi `api_secret: '<secret giả>'` vào file `.test.ts`. Khi quét cả repo (`dir: ../..`), tool báo `hardcoded-secret` ngay trong `packages/mcp-audit-server/test/*.test.ts`, khiến repo không bao giờ "clean" được. |
 | (3) Root cause | AI viết test và scanner như hai phần độc lập, không nghĩ tới việc scanner sẽ chạy trên chính repo chứa test. Thêm nữa, secret giả viết nguyên chuỗi trong source còn có thể kích hoạt GitHub secret scanning. |
 | (4) Verified manual fix | (a) Secret giả được **ghép chuỗi lúc chạy** (`['not','a','real',...].join('-')`) và chỉ ghi vào thư mục tạm `mkdtemp`; (b) scanner bỏ qua file `*.test.*` / `*.spec.*`, có test riêng cho hành vi này. Kiểm chứng: `requests/04-env-repo.json` (quét toàn repo) → `"clean":true`. |
-| Commit fix | `HASH_21_B2` |
+| Commit fix | `695839e` |
 
 ### Entry #13 — Regex cắt thẻ JSX tại dấu `>` của arrow function → bỏ sót lỗi
 
@@ -281,4 +281,100 @@ it('returns signature', async () => {
 | (2) Faulty AI output | Pattern `/<button\b([^>]*)>([\s\S]*?)<\/button>/g`. Với lỗi cài có chủ đích `<button onClick={() => alert('close')}><svg /></button>`, phần `[^>]*` dừng ở dấu `>` của `=>`, nên `attrs` = `onClick={() =` và `children` bắt đầu bằng ` alert(...)}`. Children vì vậy "có chữ cái", và lỗi **nút icon thiếu `aria-label` bị bỏ sót**. |
 | (3) Root cause | AI dùng idiom HTML `[^>]*` cho JSX, nhưng thuộc tính JSX là biểu thức JavaScript, có thể chứa `>` (arrow function, so sánh). Test ban đầu chỉ dùng `onClick={close}` (không có `=>`), nên không lộ bug; chỉ phát hiện được khi kiểm chứng bằng lỗi cài có chủ đích giống code thật. |
 | (4) Verified manual fix | Pattern thuộc tính mới cho phép khối `{...}` lồng nhau: ``ATTRS = (?:[^>{}]\|\{(?:[^{}]\|\{[^{}]*\})*\})*``, dùng chung cho `<button>` và `<div onClick>`. Test mới với `onMouseEnter={() => hover()} onClick={() => like()}` và `onClick={() => close({ force: true })}` → đủ 3 vi phạm, đúng dòng. Kiểm chứng: `npm test` 18/18; lỗi cài có chủ đích → `"violationCount":3`. |
-| Commit fix | Commit `fix(mcp): verify Exercise 2.1 ...` (cùng commit với entry này) |
+| Commit fix | `c1a9d4e` (cùng commit với entry này) |
+
+### Entry #14 — `require.resolve('@playwright/mcp/cli.js')` bị chặn bởi `exports`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — Package resolution hallucination |
+| (1) Prompt issued | "Khởi động Playwright MCP bằng `node <cli.js>` (không dùng `npx`) để chạy được trên Windows." |
+| (2) Faulty AI output | `const playwrightCli = require.resolve('@playwright/mcp/cli.js');` → khi chạy test: `Error: Package subpath './cli.js' is not defined by "exports" in node_modules/@playwright/mcp/package.json`. Bản đầu cho DevTools MCP cũng hardcode đường dẫn nội bộ `chrome-devtools-mcp/out/Default/gen/src/bin/...`. |
+| (3) Root cause | AI coi đường dẫn file trong package là "public API". Từ khi Node hỗ trợ trường `exports`, package chỉ cho import những subpath được khai báo (`@playwright/mcp` chỉ export `.` và `./package.json`). Đường dẫn nội bộ còn có thể đổi giữa các phiên bản. |
+| (4) Verified manual fix | Thêm `resolveBin(pkg, bin)`: resolve `${pkg}/package.json` (luôn được export), đọc trường `bin`, rồi ghép đường dẫn. Dùng cho cả `@playwright/mcp` (`playwright-mcp`) và `chrome-devtools-mcp`. Kiểm chứng: test tích hợp kết nối được Playwright MCP và gọi `browser_snapshot` → pass. |
+| Commit fix | `8b90030` |
+
+```diff
+- const playwrightCli = require.resolve('@playwright/mcp/cli.js');
++ const playwrightCli = resolveBin('@playwright/mcp', 'playwright-mcp');
+```
+
+### Entry #15 — Giả định môi trường desktop: Chrome không chạy được bằng root trong container/CI
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — Environment assumption |
+| (1) Prompt issued | "Viết test tích hợp: agent dùng Playwright MCP mở trang và gọi `browser_snapshot`." |
+| (2) Faulty AI output | Spawn Playwright MCP với `--headless --isolated`, không xét môi trường. Trong container chạy bằng root, tool trả `isError: true`: `Running as root without --no-sandbox is not supported`, và test fail. |
+| (3) Root cause | AI viết theo môi trường dev desktop (user thường, có sandbox). Container và một số CI chạy bằng root, nên Chrome từ chối khởi động nếu còn sandbox. Ngược lại, tắt sandbox mặc định ở mọi nơi lại làm giảm bảo mật trên máy dev, khi agent đọc nội dung web không tin cậy. |
+| (4) Verified manual fix | Chỉ thêm `--no-sandbox` khi `MCP_BROWSER_NO_SANDBOX=true` (đặt riêng trong container/CI); máy dev mặc định giữ sandbox. Ghi vào `.env.example`. Kiểm chứng: container + cờ → test pass; Windows (không cờ) → test pass. |
+| Commit fix | `8b90030` |
+
+### Entry #16 — CLI crash `ERR_USE_AFTER_CLOSE` khi stdin là pipe
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — I/O handling (happy-path only) |
+| (1) Prompt issued | "Viết CLI cho agent: với mỗi yêu cầu duyệt applyPatch, hỏi người dùng (y/N)." |
+| (2) Faulty AI output | `const rl = createInterface({ input: stdin, output: stdout }); ... await rl.question('Duyệt patch này? (y/N) ')`. Khi chạy `printf 'n\n…' \| npm run qa`, các dòng trả lời tới TRƯỚC câu hỏi, readline tiêu thụ chúng và gặp EOF rồi tự đóng; tới lúc hỏi thì crash `ERR_USE_AFTER_CLOSE: readline was closed`. Tái hiện độc lập: `rl.question` trên `Readable.from(['n\ny\n'])` → `ERR_USE_AFTER_CLOSE`. |
+| (3) Root cause | AI chỉ nghĩ tới tình huống người gõ tay trong terminal (TTY), nơi câu trả lời luôn tới SAU câu hỏi. `rl.question()` không xếp hàng các dòng tới trước, nên chạy tự động (pipe, CI, script) đều hỏng. AI không viết test cho đường nhập liệu này. |
+| (4) Verified manual fix | `src/cli.ts`: `createLineAsker` dùng async iterator của readline (các dòng tới trước được xếp hàng); hết input thì trả `''`, tức mặc định là TỪ CHỐI (an toàn). Test `test/cli.test.ts`: (1) hai dòng tới trước câu hỏi vẫn đọc đúng thứ tự `n`, `y`; (2) EOF → `''`, không crash. Chạy thật `printf 'n\n…' \| npm run qa` hoạt động (docs/evidence/exercise-2.2-qa-run.md). |
+| Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
+
+### Entry #17 — Gemini đề xuất patch làm hỏng JSX, `applyPatch` không chặn
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — Unsafe autonomous code edit |
+| (1) Prompt issued | QA_INSTRUCTIONS bản đầu: "For each fixable accessibility finding, propose ONE minimal applyPatch call (exact search/replace)." + file cài lỗi `ShareButton.tsx` có `<div className="share" onClick={onShare}>…</div>`. |
+| (2) Faulty AI output | Gemini gọi `applyPatch` với `search: <div className="share" onClick={onShare}>` → `replace: <button type="button" className="share" onClick={onShare}>`, tức chỉ thay thẻ mở và để nguyên `</div>`. Nếu được duyệt, file sẽ sai cú pháp JSX. Tool `applyPatch` bản đầu chỉ kiểm tra "search xuất hiện đúng 1 lần", nên sẽ ghi file hỏng xuống đĩa. |
+| (3) Root cause | (a) LLM sửa theo "dòng" chứ không theo cây cú pháp; yêu cầu "minimal patch" càng đẩy nó tới việc chỉ thay một dòng. (b) Phía mình (AI viết tool) giả định "người duyệt sẽ tự phát hiện", tức là đặt toàn bộ an toàn lên con người, trong khi diff một dòng trông rất hợp lý. |
+| (4) Verified manual fix | `previewPatch()` chạy `ts.transpileModule` trên nội dung SAU patch; có lỗi cú pháp thì `Refused: patch would break ...` và KHÔNG ghi file; thông báo lỗi hướng dẫn model gửi lại cả phần tử. Instructions đổi thành "search/replace must contain the WHOLE JSX element". Test: patch chỉ thay thẻ mở → bị từ chối, file giữ nguyên; patch cả phần tử → được ghi. Bug-first: tắt guard → test fail. |
+| Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
+
+### Entry #18 — Gemini mô tả patch bằng JSON trong báo cáo thay vì gọi tool; không có bằng chứng tool đã gọi
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — Tool-use failure / missing observability |
+| (1) Prompt issued | Như Entry #17. |
+| (2) Faulty AI output | Lần chạy đầu: agent gọi `check_env_leaks`, `audit_wcag_buttons`, tìm đúng lỗi `clickable-non-button`, nhưng kết thúc (`finish=stop`) bằng cách viết patch dạng JSON trong báo cáo, KHÔNG gọi `applyPatch`, nên không có yêu cầu duyệt nào. Ngoài ra CLI không in tool đã gọi, nên không chứng minh được agent có dùng `browser_snapshot`. |
+| (3) Root cause | Chữ "propose" trong instructions bị model hiểu là "viết đề xuất" thay vì "gọi tool". Phía CLI (AI viết) chỉ in kết quả cuối, không có log từng bước, nên không kiểm chứng được hành vi agent; đây là lỗ hổng observability. |
+| (4) Verified manual fix | Instructions: "CALL the applyPatch tool (do not just describe the patch in text)". `run.ts` thêm `onStepEnd` in `[qa-agent] step N: <tool names>`. Kiểm chứng: log trong docs/evidence/exercise-2.2-qa-run.md cho thấy các bước gọi `browser_snapshot` và `applyPatch`. |
+| Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
+
+### Entry #19 — Dùng `result.response.messages` (chỉ bước cuối) làm lịch sử hội thoại → `AI_MissingToolResultsError`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — SDK API drift / sai ngữ nghĩa API |
+| (1) Prompt issued | "Viết vòng lặp CLI: gọi agent.generate, nếu có yêu cầu duyệt thì hỏi người dùng rồi gửi tool-approval-response và gọi tiếp." |
+| (2) Faulty AI output | `messages.push(...result.response.messages);`. Chạy thật: duyệt `y` ở vòng 1 → vòng 2 đề xuất lại → duyệt `y` → crash `AI_MissingToolResultsError: Tool result is missing for tool call call_…`. Tái hiện bằng model giả: một lần chạy 3 bước thì `response.messages.length = 1` nhưng `responseMessages.length = 5`. |
+| (3) Root cause | Ở các bản AI SDK cũ, `response.messages` gom mọi bước; ở AI SDK v7 nó chỉ là message của BƯỚC CUỐI, còn toàn bộ (gồm cả kết quả tool chạy sau khi được duyệt, nằm trong `initialResponseMessages`) nằm ở `result.responseMessages`. AI dùng ngữ nghĩa của API cũ. Test cũ chỉ có 1 bước và 1 vòng duyệt nên không lộ. |
+| (4) Verified manual fix | `messages.push(...result.responseMessages)`. Test hồi quy "multi-round approvals" (2 vòng duyệt, 2 file) → pass. Bug-first: đổi lại `response.messages` → test fail với `AI_MissingToolResultsError`. Chạy thật vòng duyệt không còn crash (docs/evidence). |
+| Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |
+
+### Entry #20 — Gemini gửi đường dẫn tính từ gốc repo / bịa đường dẫn cho `applyPatch`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP |
+| Nhóm lỗi (Slide 29) | Khác — Hallucinated path / ambiguous tool contract |
+| (1) Prompt issued | Prompt CLI chỉ đưa đường dẫn tuyệt đối của frontend src; tool mô tả `file` là "relative to the patch root". |
+| (2) Faulty AI output | Lần duyệt: `file: apps/web/src/__qa_demo__/ShareButton.tsx` (tính từ gốc repo, bị ghép thêm vào PATCH_ROOT → file không tồn tại). Lần từ chối: `file: components/ShareButton.tsx` (bịa). Tool lỗi nhưng CLI không in lỗi, nên agent đề xuất lại y nguyên. |
+| (3) Root cause | Hợp đồng tool mơ hồ: "patch root" không được nêu rõ là thư mục nào trong prompt; model đoán theo cấu trúc repo thường gặp. Thông báo lỗi ENOENT thô không giúp model tự sửa, và không có log để con người thấy. |
+| (4) Verified manual fix | Prompt + instructions: "`file` RELATIVE to the frontend src directory, reuse the exact `file` value from audit_wcag_buttons". `previewPatch` bắt ENOENT → `Refused: file not found ... must be relative to the patch root (<đường dẫn>)`. CLI in mọi kết quả/lỗi tool (✓/✗/⊘). Test "applyPatch path errors" pass. Chạy thật: xem docs/evidence. |
+| Commit fix | Commit `fix(agent): ...` của Exercise 2.2 (cùng commit với entry này) |

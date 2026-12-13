@@ -13,8 +13,8 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 | 1.1 | Replacing Legacy GridFS with Presigned Storage | `docs/`, `apps/web` | ✅ Hoàn thành (3 commit) |
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | `apps/api` | ✅ Hoàn thành (3 commit) |
 | 2.1 | Custom MCP Server (v2 SDK) | `packages/mcp-audit-server` | ✅ Hoàn thành (3 commit) |
-| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ⏳ Đang làm |
-| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | Chưa |
+| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | `packages/qa-agent` | ✅ Hoàn thành (3 commit) |
+| 3.1 | AGENTS.md Standard & Verification CI Gates | `AGENTS.md`, `.github/workflows` | ⏳ Tiếp theo |
 | 3.2 | Job-Winning Web Developer Skills in 2026 | `docs/` | Chưa |
 
 ---
@@ -214,22 +214,22 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 
 ---
 
-## Exercise 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP ⏳
+## Exercise 2.2 — ToolLoopAgent, Playwright MCP & DevTools MCP ✅
 
 **Mục tiêu:** Xây agent QA tự động (Vercel AI SDK `ToolLoopAgent` + Gemini) dùng 3 MCP server làm "tay mắt": MCP server tự viết (2.1) để quét code, **Playwright MCP** đọc accessibility tree của trang đang chạy, **Chrome DevTools MCP** (tuỳ chọn) đo LCP/INP và console/network. Agent được **giới hạn cứng số bước** và **không được tự ghi file** khi chưa có người duyệt.
 
 ### Phân rã task (WBS)
 
-| ID | Task | Yêu cầu slide (Slide 14, 20, 27, 29 #3) | File dự kiến | Cách kiểm chứng |
-|---|---|---|---|---|
-| T1 | Khởi tạo `packages/qa-agent`: `ai` (ToolLoopAgent), `@ai-sdk/google`, `@ai-sdk/mcp`, `@playwright/mcp`, `chrome-devtools-mcp`, Zod; env validate (`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`, `TARGET_URL`, `PATCH_ROOT`) | Modern Gemini Integration | `package.json`, `src/env.ts`, `.env.example` | Thiếu key → báo lỗi rõ ràng |
-| T2 | MCP client nối 3 server qua stdio bằng `node <bin>` (không `npx`, chạy được trên Windows); **least privilege**: chỉ lấy tool đọc/quan sát của Playwright (`browser_navigate`, `browser_snapshot`, `browser_console_messages`, `browser_network_requests`, `browser_close`) và DevTools (`navigate_page`, `list_console_messages`, `list_network_requests`, `performance_*`) | Playwright MCP Server, Chrome DevTools MCP Server | `src/mcpClients.ts` | Test: agent **không** có `browser_click`, `browser_evaluate`, `browser_run_code_unsafe` |
-| T3 | Tool mutating `applyPatch` (search/replace chính xác 1 lần), **sandbox**: chỉ file `.tsx/.jsx/.ts/.css` trong `PATCH_ROOT`; chặn `../../apps/api/.env` | Autonomous Self-Healing (repair patch for human review) | `src/tools/applyPatch.ts` | Test path traversal bị từ chối |
-| T4 | `new ToolLoopAgent({ model, instructions, tools, stopWhen: isStepCount(15), toolApproval: { applyPatch: 'user-approval' } })` | Bounded Agent Loop, Human-in-the-Loop Safeguards | `src/qaAgent.ts` | Test: model giả gọi tool mãi → dừng đúng 15 bước |
-| T5 | CLI `npm run qa`: chạy agent; với mỗi `tool-approval-request` hiển thị file, lý do, diff → hỏi `(y/N)`; gửi `tool-approval-response`; tối đa 5 vòng duyệt | toolApproval gate | `src/run.ts`, `src/approvals.ts` | Chạy thật: chọn N → file không đổi; chọn y → file đổi |
-| T6 | Test với `MockLanguageModelV4`: dừng khi chờ duyệt, ghi file chỉ khi approve, giữ nguyên khi deny, chặn ở 15 bước; **bug-first**: tháo `toolApproval` / đổi giới hạn bước thì test phải fail | Verification discipline | `test/qaAgent.test.ts`, `test/helpers.ts` | `npm test` pass |
-| T7 | Test tích hợp thật: nối audit server + Playwright MCP, mở trang mẫu có `<div onclick>`, `browser_snapshot` → thấy `button "Thích"` nhưng `Share` chỉ là `generic` (không phải button) | Deterministic UI/WCAG verification via accessibility tree | `test/mcp.integration.test.ts` | `npm test` pass |
-| T8 | Chạy thật với Gemini trên app `apps/web` đang chạy: nhận báo cáo, cài 1 lỗi `<div onClick>` để agent đề xuất patch, thử từ chối rồi chấp nhận | Agentic QA loop end-to-end | — | Checklist ở commit 3 |
+| ID | Task | Yêu cầu slide (Slide 14, 20, 27, 29 #3) | File | Cách kiểm chứng | KQ |
+|---|---|---|---|---|---|
+| T1 | Khởi tạo `packages/qa-agent`: `ai` (ToolLoopAgent), `@ai-sdk/google`, `@ai-sdk/mcp`, `@playwright/mcp`, `chrome-devtools-mcp`, Zod; env validate (`GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL`, `TARGET_URL`, `PATCH_ROOT`) | Modern Gemini Integration | `package.json`, `src/env.ts`, `.env.example` | Thiếu key → báo lỗi rõ ràng | ✅ |
+| T2 | MCP client nối 3 server qua stdio bằng `node <bin>` (không `npx`, chạy được trên Windows); **least privilege**: chỉ lấy tool đọc/quan sát của Playwright (`browser_navigate`, `browser_snapshot`, `browser_console_messages`, `browser_network_requests`, `browser_close`) và DevTools (`navigate_page`, `list_console_messages`, `list_network_requests`, `performance_*`) | Playwright MCP Server, Chrome DevTools MCP Server | `src/mcpClients.ts` | Test: agent **không** có `browser_click`, `browser_evaluate`, `browser_run_code_unsafe` | ✅ |
+| T3 | Tool mutating `applyPatch` (search/replace chính xác 1 lần), **sandbox**: chỉ file `.tsx/.jsx/.ts/.css` trong `PATCH_ROOT`; chặn `../../apps/api/.env` + guard cú pháp bằng TypeScript compiler (AI_FAILURE_AUDIT #17) | Autonomous Self-Healing (repair patch for human review) | `src/tools/applyPatch.ts` | Test path traversal bị từ chối | ✅ |
+| T4 | `new ToolLoopAgent({ model, instructions, tools, stopWhen: isStepCount(15), toolApproval: { applyPatch: 'user-approval' } })` | Bounded Agent Loop, Human-in-the-Loop Safeguards | `src/qaAgent.ts` | Test: model giả gọi tool mãi → dừng đúng 15 bước | ✅ |
+| T5 | CLI `npm run qa`: chạy agent; với mỗi `tool-approval-request` hiển thị file, lý do, diff → hỏi `(y/N)`; gửi `tool-approval-response`; tối đa 5 vòng duyệt; stdin xếp hàng dòng, EOF = từ chối (#16); log tool từng bước (#18); giữ toàn bộ lịch sử qua các vòng duyệt, đường dẫn tính từ frontend src (#16, #18, #19, #20) | toolApproval gate | `src/run.ts`, `src/approvals.ts`, `src/cli.ts`, `src/transcript.ts` | Chạy thật: chọn N → file không đổi; chọn y → file đổi | ✅ |
+| T6 | Test với `MockLanguageModelV4`: dừng khi chờ duyệt, ghi file chỉ khi approve, giữ nguyên khi deny, chặn ở 15 bước; **bug-first**: tháo `toolApproval` / đổi giới hạn bước thì test phải fail | Verification discipline | `test/qaAgent.test.ts`, `test/helpers.ts` | `npm test` 15/15 | ✅ |
+| T7 | Test tích hợp thật: nối audit server + Playwright MCP, mở trang mẫu có `<div onclick>`, `browser_snapshot` → thấy `button "Thích"` nhưng `Share` chỉ là `generic` (không phải button) | Deterministic UI/WCAG verification via accessibility tree | `test/mcp.integration.test.ts` | `npm test` pass | ✅ |
+| T8 | Chạy thật với Gemini trên app `apps/web` đang chạy: nhận báo cáo, cài 1 lỗi `<div onClick>` để agent đề xuất patch, thử từ chối rồi chấp nhận | Agentic QA loop end-to-end | — | docs/evidence/exercise-2.2-qa-run.md | ✅ |
 
 ### Kế hoạch commit (3)
 
@@ -237,7 +237,7 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 |---|---|---|
 | 1 | — | Bản phân rã này |
 | 2 | T1–T7 | Toàn bộ `packages/qa-agent` + test |
-| 3 | T8 | Chạy thật với Gemini, AI_FAILURE_AUDIT, đánh dấu ✅ |
+| 3 | fix + T8 | Sửa 5 lỗi phát hiện khi chạy thật (#16–#20), chạy thật với Gemini, AI_FAILURE_AUDIT #14–#20, đánh dấu ✅ |
 
 ### Rủi ro & quyết định
 
@@ -245,16 +245,21 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 |---|---|
 | AI hay sinh `maxSteps` (cũ) và không có approval (Slide 29 #3) | Dùng `stopWhen: isStepCount(15)` + `toolApproval`; test bug-first chứng minh cả hai |
 | Agent bị prompt injection từ nội dung trang web → gọi tool nguy hiểm | Không cấp tool click/type/evaluate/run_code; tool ghi file duy nhất bị gate bởi người; sandbox thư mục |
-| `npx` không spawn được trên Windows khi không có shell | Gọi `process.execPath` + đường dẫn bin đọc từ `package.json` |
-| Chrome từ chối chạy bằng root trong container/CI | Cờ `MCP_BROWSER_NO_SANDBOX=true` chỉ bật trong môi trường đó; máy dev giữ sandbox |
+| `npx` không spawn được trên Windows khi không có shell | Gọi `process.execPath` + đường dẫn bin đọc từ `package.json` (AI_FAILURE_AUDIT #14) |
+| Chrome từ chối chạy bằng root trong container/CI | Cờ `MCP_BROWSER_NO_SANDBOX=true` chỉ bật trong môi trường đó; máy dev giữ sandbox (AI_FAILURE_AUDIT #15) |
 | Free tier Gemini giới hạn request/phút | Tối đa 15 bước × 5 vòng; model chọn qua `GEMINI_MODEL` (mặc định `gemini-3.5-flash`) |
 | Key Gemini bị lộ | Chỉ nằm trong `packages/qa-agent/.env` (gitignored); `check_env_leaks` quét lại trước khi commit |
+| Patch của LLM làm hỏng cú pháp | Guard TS compiler (`ts.transpileModule`) trước khi ghi (#17) |
+| CLI hỏng khi chạy tự động qua pipe | Line asker xếp hàng dòng, EOF = từ chối (#16) |
+| Lịch sử hội thoại mất do `response.messages` chỉ có bước cuối | Dùng `result.responseMessages`; test hồi quy 2 vòng duyệt (#19) |
+| Model gửi sai đường dẫn file | Prompt nêu rõ đường dẫn tính từ frontend src; lỗi `file not found` có hướng dẫn; CLI in kết quả tool (#20) |
 
 **Tiêu chí hoàn thành:**
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` pass ở `packages/qa-agent`
-- [ ] `stopWhen: isStepCount(15)` và `toolApproval: { applyPatch: 'user-approval' }` có trong code và được test chứng minh
-- [ ] Agent không có tool click/type/evaluate/run_code của browser
-- [ ] `applyPatch` từ chối file ngoài `PATCH_ROOT` và file không phải source
-- [ ] Chạy thật: Gemini gọi audit tools + `browser_snapshot`, ra báo cáo tiếng Việt
-- [ ] Chạy thật: từ chối patch → file không đổi; chấp nhận → file đổi đúng
-- [ ] Không có Gemini key trong git
+- [x] `npm run typecheck`, `npm run lint`, `npm test` (15/15, gồm test tích hợp cần Google Chrome) pass ở `packages/qa-agent`
+- [x] `stopWhen: isStepCount(15)` và `toolApproval: { applyPatch: 'user-approval' }` có trong code và được test chứng minh
+- [x] Agent không có tool click/type/evaluate/run_code của browser
+- [x] `applyPatch` từ chối file ngoài `PATCH_ROOT` và file không phải source
+- [x] `applyPatch` từ chối patch làm hỏng cú pháp
+- [x] Chạy thật: Gemini gọi audit tools + `browser_snapshot`, ra báo cáo tiếng Việt (`gemini-3.5-flash-lite`, docs/evidence)
+- [x] Chạy thật: từ chối patch → file không đổi; chấp nhận → file đổi đúng (lần 2b; lần 2a patch sai bị guard chặn, file giữ nguyên — docs/evidence)
+- [x] Không có Gemini key trong git

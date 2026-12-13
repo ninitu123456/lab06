@@ -15,10 +15,9 @@ lab06/
 ├── apps/
 │   ├── web/                # React 19 + TypeScript strict + Vite
 │   └── api/                # Express 5 + Mongoose 8 + Cloudinary signer + Pusher
-├── packages/
-│   └── mcp-audit-server/   # Custom MCP Server v2 (check_env_leaks, audit_wcag_buttons)
-└── tests/
-    └── e2e/                # Playwright
+└── packages/
+    ├── mcp-audit-server/   # Custom MCP Server v2 (check_env_leaks, audit_wcag_buttons)
+    └── qa-agent/           # ToolLoopAgent (Gemini) + Playwright/DevTools MCP, applyPatch có duyệt tay
 ```
 
 ## Chạy local
@@ -60,11 +59,43 @@ curl.exe -s -X POST http://127.0.0.1:3333/mcp -H "Content-Type: application/json
 | `check_env_leaks` | Quét secret hardcode, private key, service account, `VITE_*SECRET`, URL Heroku, `.env` chưa gitignore | `readOnlyHint: true` |
 | `audit_wcag_buttons` | Quét `<div/span onClick>`, `<button>` thiếu `type`, nút icon thiếu `aria-label` | `readOnlyHint: true` |
 
-Kiểm chứng (mỗi package): `npm run typecheck` · `npm run lint` · `npm test`
+## QA Agent (Exercise 2.2)
+
+Yêu cầu thêm: Google Chrome (Playwright MCP và test tích hợp dùng Chrome), API key Gemini.
+
+```powershell
+cd packages\qa-agent
+npm install
+Copy-Item .env.example .env   # rồi điền GOOGLE_GENERATIVE_AI_API_KEY
+npm run qa                    # cần apps/web đang chạy tại TARGET_URL (mặc định http://localhost:5173)
+```
+
+| Cơ chế an toàn | Cách làm |
+|---|---|
+| Giới hạn số bước | `stopWhen: isStepCount(15)` |
+| Duyệt tay trước khi ghi file | `toolApproval: { applyPatch: 'user-approval' }`; CLI in file, lý do, diff rồi hỏi `(y/N)`; hết input (EOF) = từ chối |
+| Sandbox thư mục | Chỉ sửa file `.tsx/.jsx/.ts/.css` trong `PATCH_ROOT` (mặc định `apps/web/src`) |
+| Chặn patch hỏng cú pháp | ts.transpileModule trước khi ghi |
+| Least privilege cho browser | Chỉ tool đọc/quan sát (`browser_navigate`, `browser_snapshot`, ...); không có click/type/evaluate |
+| Quan sát được hành vi agent | In `[qa-agent] step N: <tool>` và kết quả từng tool (✓/✗/⊘) |
+
+Bật Chrome DevTools MCP bằng `ENABLE_DEVTOOLS_MCP=true`. Bằng chứng chạy thật: [docs/evidence/exercise-2.2-qa-run.md](docs/evidence/exercise-2.2-qa-run.md).
+
+## Kiểm chứng
+
+Trong mỗi package: `npm run typecheck` · `npm run lint` · `npm test` (riêng `apps/web` thêm `npm run build`).
+
+| Package | Số test |
+|---|---|
+| `apps/web` | 10 |
+| `apps/api` | 16 |
+| `packages/mcp-audit-server` | 18 |
+| `packages/qa-agent` | 15 (gồm test tích hợp cần Google Chrome) |
 
 ## Tài liệu kiến trúc
 
 - [Exercise 1.1 — GridFS → Cloudinary Signed Direct Upload](docs/exercise-1.1-storage-architecture.md)
+- [Exercise 2.2 — Bằng chứng chạy thật QA Agent với Gemini](docs/evidence/exercise-2.2-qa-run.md)
 
 ## Tiến độ
 
@@ -75,6 +106,6 @@ Kiểm chứng (mỗi package): `npm run typecheck` · `npm run lint` · `npm te
 | 1.1 | Replacing Legacy GridFS with Presigned Storage | ✅ Hoàn thành |
 | 1.2 | Express 5 Signing API & Multer v2.5 Security | ✅ Hoàn thành |
 | 2.1 | Custom MCP Server (v2 SDK) | ✅ Hoàn thành |
-| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | ⏳ Tiếp theo |
-| 3.1 | AGENTS.md Standard & Verification CI Gates | Chưa |
+| 2.2 | ToolLoopAgent, Playwright MCP & DevTools MCP | ✅ Hoàn thành |
+| 3.1 | AGENTS.md Standard & Verification CI Gates | ⏳ Tiếp theo |
 | 3.2 | Job-Winning Web Developer Skills in 2026 | Chưa |
