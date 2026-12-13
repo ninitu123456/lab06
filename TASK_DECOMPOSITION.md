@@ -263,3 +263,50 @@ Từ Exercise 1.2: commit 1 luôn là bản phân rã (kế hoạch), commit cu�
 - [x] Chạy thật: Gemini gọi audit tools + `browser_snapshot`, ra báo cáo tiếng Việt (`gemini-3.5-flash-lite`, docs/evidence)
 - [x] Chạy thật: từ chối patch → file không đổi; chấp nhận → file đổi đúng (lần 2b; lần 2a patch sai bị guard chặn, file giữ nguyên — docs/evidence)
 - [x] Không có Gemini key trong git
+
+
+---
+
+## Exercise 3.1 — AGENTS.md Standard & Verification CI Gates ⏳
+
+**Mục tiêu:** Chống "Verification Tax / Instability Tax" (DORA 2026): mọi thay đổi, dù do người hay AI viết, đều phải qua cổng kiểm chứng tự động trước khi merge, và mọi AI agent làm việc trong repo đều đọc cùng một bộ luật `AGENTS.md` (chuẩn Linux Foundation AAIF, có phân cấp theo package).
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu slide (Slide 15, 27, 32, 33) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Viết lại `AGENTS.md` gốc theo cấu trúc AAIF: tổng quan, setup, lệnh build/test, code style, testing, security, boundaries (cấm), PR guidelines | Structured Project Contract | `AGENTS.md` | Đủ các mục; lệnh trong file chạy được |
+| T2 | `AGENTS.md` con cho 4 package (luật cục bộ, ưu tiên hơn file gốc) | Monorepo Scoping Hierarchy | `apps/web/AGENTS.md`, `apps/api/AGENTS.md`, `packages/*/AGENTS.md` | Mỗi package có file riêng, không mâu thuẫn file gốc |
+| T3 | Playwright E2E cho `apps/web`: feed render từ API mock, nút Thích/Xác minh dùng bàn phím (`aria-pressed`), dialog đăng nhập có nhãn + lỗi Zod + Esc, 0 lỗi console; cô lập mạng (mock `/api/v2/posts`, chặn CDN và Pusher) | Playwright E2E Suite | `apps/web/playwright.config.ts`, `apps/web/e2e/*.e2e.ts` | `npm run test:e2e` pass |
+| T4 | axe-core quét WCAG 2.2 A/AA trên trang chủ và khi mở dialog | WCAG 2.2 AA enforcement | `apps/web/e2e/a11y.e2e.ts` | 0 vi phạm |
+| T5 | Lệnh `scan` trong `mcp-audit-server` dùng lại scanner của 2.1 làm cổng CI (secret + WCAG), thoát mã 1 khi có phát hiện | Security boundaries, dogfooding | `packages/mcp-audit-server/src/scan.ts` | Code sạch → exit 0; lỗi cài → exit 1 |
+| T6 | GitHub Actions `ci.yml`: job `quality` (matrix 4 package: `tsc --noEmit`, ESLint, Vitest; web thêm build), job `e2e` (Playwright + axe), job `governance` (scan, cấm pattern legacy, cấm `.env` bị track, đủ file governance); `permissions: contents: read`, `concurrency` | Automated GitHub Actions Quality Gates | `.github/workflows/ci.yml` | Push → tất cả job xanh |
+| T7 | Chứng minh cổng chặn thật: PR có lỗi cài sẵn (`<div onClick>`, lỗi type, test sai) → CI đỏ đúng job | Instability Tax prevention | — | Ảnh chụp / link run đỏ |
+| T8 | Bật branch protection cho `main`: bắt buộc PR + 6 status check xanh | Merging requires verifiable passing pipelines | GitHub Settings | Thử merge PR đỏ → bị chặn |
+
+### Kế hoạch commit (3)
+
+| Commit | Task | Nội dung |
+|---|---|---|
+| 1 | — | Bản phân rã này |
+| 2 | T1–T6 | AGENTS.md (gốc + 4 con), E2E + axe, lệnh scan, `ci.yml` |
+| 3 | T7–T8 | Kiểm chứng trên GitHub, AI_FAILURE_AUDIT, đánh dấu ✅ |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Vitest chạy nhầm file Playwright | File E2E đặt tên `*.e2e.ts`, Playwright `testMatch: '**/*.e2e.ts'` |
+| E2E phụ thuộc mạng thật (API, Cloudinary, Pusher) → flaky | Fixture `auto` cô lập mạng cho MỌI test; chặn Pusher cả WebSocket lẫn HTTP fallback |
+| App cần biến `VITE_*` để khởi động trong CI | Dùng giá trị giả (placeholder) trong `playwright.config.ts` và step build; không có secret thật nào trong CI |
+| Test tích hợp của `qa-agent` cần Chrome và audit server | Runner `ubuntu-latest` có sẵn Chrome; cài thêm deps của `mcp-audit-server` trong job `qa-agent` |
+| Workflow bị lạm quyền | `permissions: contents: read`, không dùng secret nào |
+| Chrome chạy bằng root trong container | Cờ `E2E_NO_SANDBOX=true` chỉ bật khi cần (máy dev/CI giữ sandbox) |
+
+**Tiêu chí hoàn thành:**
+- [ ] `AGENTS.md` gốc đủ mục AAIF + 4 file `AGENTS.md` con
+- [ ] `apps/web`: `npm run test:e2e` pass (5 test, gồm axe 0 vi phạm)
+- [ ] `npm run scan` của `mcp-audit-server`: repo sạch → exit 0
+- [ ] GitHub Actions: 6 job xanh trên `main`
+- [ ] PR có lỗi cài sẵn → CI đỏ đúng job, không merge được
+- [ ] Branch protection bật cho `main`
