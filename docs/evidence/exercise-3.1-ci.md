@@ -50,8 +50,18 @@ Không gặp lỗi Chrome sandbox ở `packages/qa-agent` (job xanh cả trên N
 Run của PR #1 (mục 2) chạy `ci.yml` đã đổi sang Node 24: `quality (apps/api)` **qua** `npm ci` và chỉ đỏ ở bước typecheck
 do lỗi cài sẵn; `mcp-audit-server`, `qa-agent`, `e2e` xanh trên Node 24.
 
-> ⚠️ **Run xanh 6/6 trên `main` chờ push:** bản sửa `ci.yml` nằm trong commit docs/ci của Exercise 3.1 (owner tự commit/push).
-> Sau khi push, kiểm tra: `gh run list --workflow "CI Quality Gates" --branch main --limit 1` → cần 6 job `success`.
+### Run xanh 6/6 trên `main` (commit `31961da`, Node 24)
+
+Run: <https://github.com/ninitu123456/lab06/actions/runs/49070270902> (`conclusion: success`)
+
+| Job | Kết quả | Thời gian |
+|---|---|---|
+| quality (apps/web) | ✅ success | 17s |
+| quality (apps/api) | ✅ success | 18s |
+| quality (packages/mcp-audit-server) | ✅ success | 23s |
+| quality (packages/qa-agent) | ✅ success | 19s |
+| e2e (Playwright + axe WCAG 2.2 AA) | ✅ success | 41s |
+| governance (secrets, WCAG, legacy patterns) | ✅ success | 10s |
 
 ## 2. Chứng minh cổng chặn (T7)
 
