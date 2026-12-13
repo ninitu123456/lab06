@@ -229,3 +229,56 @@ it('returns signature', async () => {
 - await mongoose.connect(env.MONGODB_URI);
 + await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
 ```
+
+
+### Entry #10 — Test kỷ luật stdio quá yếu: stdout bị ghi rác mà test vẫn xanh
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.1 — Custom MCP Server (v2 SDK) |
+| Nhóm lỗi (Slide 29) | #5 — Loose API Mocking / test không bắt được bug |
+| (1) Prompt issued | "Viết test chứng minh MCP stdio server chỉ ghi JSON-RPC ra stdout, log ra stderr." |
+| (2) Faulty AI output | Test chỉ kết nối `StdioClientTransport` rồi gọi `listTools()`. Khi cố tình thêm `process.stdout.write('DEBUG scanning...\n')` vào `src/stdio.ts`, test **vẫn pass**. |
+| (3) Root cause | AI kiểm tra **hệ quả gián tiếp** ("client vẫn chạy được") thay vì **bất biến cần chứng minh** ("stdout không có gì ngoài JSON-RPC"). Bộ đọc của SDK bỏ qua dòng không phải JSON, nên rác trên stdout không làm client lỗi trong tình huống test, nhưng sẽ làm hỏng host khắt khe hơn. Test như vậy là "test xanh giả". |
+| (4) Verified manual fix | Thêm test spawn process con, chờ dòng `stdio transport ready` trên **stderr**, rồi assert `stdout === ''`. Kiểm chứng bug-first: cài lại dòng `process.stdout.write('DEBUG...')` → test **fail** với `expected 'DEBUG scanning...\n' to be ''`; gỡ ra → pass. Thêm ESLint `no-console` (chỉ cho `console.error`). |
+| Commit fix | `HASH_21_B2` |
+
+### Entry #11 — Scanner WCAG báo nhầm code mẫu nằm trong comment JSX
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.1 — Custom MCP Server (v2 SDK) |
+| Nhóm lỗi (Slide 29) | Khác — Static analysis false positive |
+| (1) Prompt issued | "Viết scanner regex tìm `<div onClick>` và `<button>` thiếu `type` trong file .tsx." |
+| (2) Faulty AI output | Chạy trên `apps/web/src` báo 2 lỗi giả ở `components/PostCard.tsx` dòng 27–28, chính là comment `{/* Legacy: <div className="post__option" onClick=...> ... Modern: <button> thật ... */}`. |
+| (3) Root cause | Regex chạy trên **văn bản thô**, không phân biệt code với comment. AI viết pattern cho trường hợp "code thật" mà không thử trên codebase thật, nơi comment giải thích legacy rất phổ biến. Đây là giới hạn cố hữu của regex so với AST. |
+| (4) Verified manual fix | Thêm `stripComments()`: thay mọi ký tự trong `/* */`, `{/* */}`, `//` bằng khoảng trắng nhưng **giữ ký tự xuống dòng**, để số dòng báo cáo vẫn đúng. Test mới: comment chứa `<div onClick>` không bị báo, còn `<span onClick>` ở dòng 4 vẫn bị báo đúng dòng. Quét lại `apps/web/src` → 0 vi phạm. |
+| Commit fix | `HASH_21_B2` |
+
+### Entry #12 — Scanner secret tự báo động chính các file test của nó
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.1 — Custom MCP Server (v2 SDK) |
+| Nhóm lỗi (Slide 29) | Khác — Static analysis false positive |
+| (1) Prompt issued | "Thêm test cho `check_env_leaks` với secret giả." |
+| (2) Faulty AI output | Test ghi `api_secret: '<secret giả>'` vào file `.test.ts`. Khi quét cả repo (`dir: ../..`), tool báo `hardcoded-secret` ngay trong `packages/mcp-audit-server/test/*.test.ts`, khiến repo không bao giờ "clean" được. |
+| (3) Root cause | AI viết test và scanner như hai phần độc lập, không nghĩ tới việc scanner sẽ chạy trên chính repo chứa test. Thêm nữa, secret giả viết nguyên chuỗi trong source còn có thể kích hoạt GitHub secret scanning. |
+| (4) Verified manual fix | (a) Secret giả được **ghép chuỗi lúc chạy** (`['not','a','real',...].join('-')`) và chỉ ghi vào thư mục tạm `mkdtemp`; (b) scanner bỏ qua file `*.test.*` / `*.spec.*`, có test riêng cho hành vi này. Kiểm chứng: `requests/04-env-repo.json` (quét toàn repo) → `"clean":true`. |
+| Commit fix | `HASH_21_B2` |
+
+### Entry #13 — Regex cắt thẻ JSX tại dấu `>` của arrow function → bỏ sót lỗi
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-13 |
+| Exercise | 2.1 — Custom MCP Server (v2 SDK) |
+| Nhóm lỗi (Slide 29) | Khác — Static analysis false negative |
+| (1) Prompt issued | Cùng prompt với Entry #11. |
+| (2) Faulty AI output | Pattern `/<button\b([^>]*)>([\s\S]*?)<\/button>/g`. Với lỗi cài có chủ đích `<button onClick={() => alert('close')}><svg /></button>`, phần `[^>]*` dừng ở dấu `>` của `=>`, nên `attrs` = `onClick={() =` và `children` bắt đầu bằng ` alert(...)}`. Children vì vậy "có chữ cái", và lỗi **nút icon thiếu `aria-label` bị bỏ sót**. |
+| (3) Root cause | AI dùng idiom HTML `[^>]*` cho JSX, nhưng thuộc tính JSX là biểu thức JavaScript, có thể chứa `>` (arrow function, so sánh). Test ban đầu chỉ dùng `onClick={close}` (không có `=>`), nên không lộ bug; chỉ phát hiện được khi kiểm chứng bằng lỗi cài có chủ đích giống code thật. |
+| (4) Verified manual fix | Pattern thuộc tính mới cho phép khối `{...}` lồng nhau: ``ATTRS = (?:[^>{}]\|\{(?:[^{}]\|\{[^{}]*\})*\})*``, dùng chung cho `<button>` và `<div onClick>`. Test mới với `onMouseEnter={() => hover()} onClick={() => like()}` và `onClick={() => close({ force: true })}` → đủ 3 vi phạm, đúng dòng. Kiểm chứng: `npm test` 18/18; lỗi cài có chủ đích → `"violationCount":3`. |
+| Commit fix | Commit `fix(mcp): verify Exercise 2.1 ...` (cùng commit với entry này) |

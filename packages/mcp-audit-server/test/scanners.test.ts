@@ -94,3 +94,15 @@ describe('scanEnvLeaks — test files', () => {
     expect(await scanEnvLeaks(dir)).toEqual([]);
   });
 });
+
+describe('auditJsxSource — arrow functions in attributes', () => {
+  it('does not cut the tag at the ">" of an inline arrow function', () => {
+    const src = [
+      '<div className="like" onMouseEnter={() => hover()} onClick={() => like()}>',
+      "  <button onClick={() => close({ force: true })}><svg /></button>",
+      '</div>',
+    ].join('\n');
+    const kinds = auditJsxSource(src, 'Planted.tsx').map((f) => `${f.line}:${f.kind}`).sort();
+    expect(kinds).toEqual(['1:clickable-non-button', '2:button-missing-type', '2:button-no-accessible-name']);
+  });
+});

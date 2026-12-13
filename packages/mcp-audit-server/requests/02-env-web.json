@@ -1,0 +1,1 @@
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "check_env_leaks", "arguments": { "dir": "../../apps/web" } } }

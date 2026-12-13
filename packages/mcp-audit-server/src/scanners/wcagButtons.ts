@@ -12,6 +12,12 @@ export interface WcagFinding {
   rule: string; // tiêu chí WCAG 2.2 liên quan
 }
 
+// Thuộc tính JSX có thể chứa {...} lồng nhau với "=>" bên trong (onClick={() => go()}),
+// nên KHÔNG được dùng [^>]* — dấu ">" của arrow function sẽ cắt thẻ sai chỗ.
+const ATTRS = String.raw`(?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*`;
+const CLICKABLE_NON_BUTTON = new RegExp(String.raw`<(div|span|li|img|p|section)\b(${ATTRS})>`, 'g');
+const BUTTON_ELEMENT = new RegExp(String.raw`<button\b(${ATTRS})>([\s\S]*?)<\/button>`, 'g');
+
 const lineOf = (source: string, index: number): number => source.slice(0, index).split('\n').length;
 const short = (text: string): string => text.replace(/\s+/g, ' ').trim().slice(0, 100);
 
@@ -32,7 +38,8 @@ export function auditJsxSource(rawSource: string, file: string): WcagFinding[] {
   const source = stripComments(rawSource);
 
   // (1) <div|span|li|img|p onClick> -> không focus/Enter/Space được bằng bàn phím.
-  for (const match of source.matchAll(/<(div|span|li|img|p|section)\b[^>]*?\bonClick\s*=/g)) {
+  for (const match of source.matchAll(CLICKABLE_NON_BUTTON)) {
+    if (!/\bonClick\s*=/.test(match[2] ?? '')) continue;
     findings.push({
       file,
       line: lineOf(source, match.index),
@@ -43,7 +50,7 @@ export function auditJsxSource(rawSource: string, file: string): WcagFinding[] {
   }
 
   // (2) + (3) Kiểm tra từng <button>...</button>.
-  for (const match of source.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+  for (const match of source.matchAll(BUTTON_ELEMENT)) {
     const attrs = match[1] ?? '';
     const children = match[2] ?? '';
     const line = lineOf(source, match.index);
