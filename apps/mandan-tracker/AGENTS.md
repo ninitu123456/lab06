@@ -3,6 +3,7 @@
 ## Commands
 - `npm run dev` (http://localhost:5174)
 - `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run preview` (http://localhost:4174)
+- `npm run test:e2e` — Playwright + axe trên bản build (`vite preview` :4174, Sentry tắt) · `npm run lighthouse` — LHCI ≥ 0.95
 
 ## Local rules
 - Mount bằng `createRoot` (có guard `#root`); React 19, TypeScript strict.

@@ -54,6 +54,11 @@ body {
   gap: 1.75rem;
 }
 
+/* Flex item mặc định min-width: auto -> cho phép co hẹp hơn nội dung (bảng cuộn bên trong). */
+.site-main > * {
+  min-width: 0;
+}
+
 .site-footer {
   padding: 1rem 1.5rem 2rem;
   text-align: center;
@@ -161,7 +166,7 @@ h1 {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -222,11 +227,19 @@ h1 {
   margin: 0;
   padding: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 /* ===== Match table ===== */
 .table-scroll {
+  /*
+   * position: relative = khung định vị cho các .visually-hidden (position: absolute) trong bảng.
+   * Thiếu nó, các span đó định vị theo CẢ TRANG, thoát khỏi overflow-x của khung cuộn
+   * và kéo giãn trang trên điện thoại (WCAG 1.4.10 Reflow).
+   */
+  position: relative;
+  max-width: 100%;
   overflow-x: auto;
   border-radius: 12px;
   border: 1px solid #d4d4d8;
