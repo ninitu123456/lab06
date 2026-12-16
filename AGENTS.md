@@ -37,6 +37,7 @@ Homework có thêm lệnh riêng:
 
 Bonus có thêm lệnh riêng:
 - `apps/api` (A2): `npm run db:up` (Docker) rồi `npm run test:integration` khi sửa repository, migration, change stream hoặc rate limit. CI có job `integration` tương ứng.
+- `apps/web` (A4): `npm run lighthouse` khi đổi màu, theme hoặc thêm thư viện. E2E đã gồm axe ở cả hai theme, touch target, bàn phím và INP.
 
 CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ được merge khi mọi job xanh.
 

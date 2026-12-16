@@ -12,6 +12,14 @@ const E2E_ENV = {
 
 const PORT = 4173;
 
+const browser = {
+  ...devices['Desktop Chrome'],
+  // E2E_CHANNEL=chrome: dùng Chrome đã cài sẵn thay vì tải Chromium của Playwright.
+  ...(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {}),
+  // Chỉ dùng khi chạy Chrome bằng root trong container (giống MCP_BROWSER_NO_SANDBOX ở qa-agent).
+  ...(process.env.E2E_NO_SANDBOX === 'true' ? { launchOptions: { args: ['--no-sandbox'] } } : {}),
+};
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts', // KHÔNG dùng *.spec.ts / *.test.ts để Vitest không chạy nhầm
@@ -24,16 +32,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // E2E_CHANNEL=chrome: dùng Chrome đã cài sẵn thay vì tải Chromium của Playwright.
-        ...(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {}),
-        // Chỉ dùng khi chạy Chrome bằng root trong container (giống MCP_BROWSER_NO_SANDBOX ở qa-agent).
-        ...(process.env.E2E_NO_SANDBOX === 'true' ? { launchOptions: { args: ['--no-sandbox'] } } : {}),
-      },
-    },
+    { name: 'chromium', testIgnore: '**/inp.e2e.ts', use: browser },
+    // Đo thời gian thật: chạy sau cùng và từng test một. Chạy chung với các test khác thì số đo là của máy đang bận.
+    { name: 'inp', testMatch: '**/inp.e2e.ts', dependencies: ['chromium'], fullyParallel: false, use: browser },
   ],
   webServer: {
     // --bypass-lock: Vite chỉ cho 1 dev server/project; máy dev thường đang mở sẵn `npm run dev` (5173).

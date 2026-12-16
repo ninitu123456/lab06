@@ -20,3 +20,4 @@
 - Mọi phần tử bấm được tối thiểu 44x44 px, không gỡ `outline`. Nút đang chạy dùng `aria-disabled`, không dùng `disabled` (mất focus). Hộp thoại mới phải có trong `e2e/keyboard.e2e.ts`.
 - Chữ do AI stream về luôn đi qua `createFrameBatcher`, không `setState` mỗi token. State của phần stream nằm trong component nhỏ nhất (`CaptionSuggestion`) để bảng tin không render theo.
 - Nội dung AI viết chỉ thay chữ của người dùng sau khi họ bấm đồng ý. Kết nối đứt giữa chừng thì bỏ phần dở.
+- `npm run lighthouse`: build rồi chấm ở cả hai theme bằng dữ liệu mẫu. Trang đo INP nằm ở `e2e/inp/`, không được import vào `src/`.
