@@ -1,10 +1,10 @@
 import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import type { FeedPost } from '../lib/feed';
-import { requestUploadSignature, UploadError, uploadToCloudinary } from '../lib/mediaUpload';
+import { UploadError } from '../lib/mediaUpload';
+import { sendPost, type SendPhase } from '../lib/sendPost';
 import { nextSubmission, type Submission } from '../lib/submission';
-import { CreatePostSchema } from '../types/media';
-import { ALLOWED_MEDIA_TYPES, ComposerSchema, PostSchema, type Post } from '../types/post';
+import { ALLOWED_MEDIA_TYPES, ComposerSchema, type Post } from '../types/post';
 
 interface PostComposerProps {
   user: User;
@@ -13,7 +13,7 @@ interface PostComposerProps {
   onCreated: (post: Post) => void;
 }
 
-type Phase = 'idle' | 'signing' | 'uploading' | 'saving';
+type Phase = 'idle' | SendPhase;
 
 const PHASE_LABEL: Record<Phase, string> = {
   idle: 'Đăng bài',
@@ -83,33 +83,20 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
       });
 
       try {
-        const idToken = await user.getIdToken();
-
-        // BƯỚC 1 — Xin chữ ký ngắn hạn (chỉ gửi metadata).
-        setPhase('signing');
-        const signed = await requestUploadSignature(media, idToken, controller.signal);
-
-        // BƯỚC 2 — Upload binary thẳng lên Cloudinary, không đi qua RAM của Express.
-        setPhase('uploading');
-        const uploaded = await uploadToCloudinary(media, signed, setProgress, controller.signal);
-
-        // BƯỚC 3 — Lưu metadata nhẹ (caption + CDN URL + clientRequestId) vào MongoDB qua Express.
-        setPhase('saving');
-        const payload = CreatePostSchema.parse({ caption, mediaUrl: uploaded.secure_url, clientRequestId });
-        const res = await fetch('/api/v2/posts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-          body: JSON.stringify(payload),
+        // Xin chữ ký → upload thẳng Cloudinary → lưu bài; mỗi bước có timeout nên card tạm không bao giờ kẹt.
+        const created = await sendPost({
+          clientRequestId,
+          caption,
+          media,
+          getIdToken: () => user.getIdToken(),
           signal: controller.signal,
+          onPhase: setPhase,
+          onProgress: setProgress,
         });
-        if (!res.ok) throw new UploadError(`Lưu bài thất bại (HTTP ${res.status})`, res.status);
-
-        const created = PostSchema.safeParse(await res.json());
-        if (!created.success) throw new UploadError('Phản hồi API không đúng PostSchema');
 
         // Cập nhật sau await phải bọc lại trong startTransition để đi cùng lúc với việc gỡ card tạm.
         submissionRef.current = null;
-        startTransition(() => onCreated(created.data));
+        startTransition(() => onCreated(created));
         form.reset();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Đăng bài thất bại');
@@ -162,7 +149,7 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
 
       <div className="actions">
         {busy && (
-          <button type="button" onClick={() => abortRef.current?.abort()}>
+          <button type="button" onClick={() => abortRef.current?.abort(new UploadError('Đã huỷ đăng bài', null, 'aborted'))}>
             Huỷ
           </button>
         )}

@@ -6,15 +6,30 @@ import {
   type SignResponse,
 } from '../types/media';
 
+/**
+ * Nguyên nhân thất bại. Chỉ `network` (chưa chắc tới được server) là đáng để app tự gửi lại;
+ * các loại còn lại phải báo cho người dùng.
+ */
+export type UploadErrorKind = 'network' | 'timeout' | 'aborted' | 'http' | 'invalid';
+
 /** Lỗi có mã HTTP để UI phân biệt 400 / 401 / 5xx. */
 export class UploadError extends Error {
   readonly status: number | null;
+  readonly kind: UploadErrorKind;
 
-  constructor(message: string, status: number | null = null) {
+  constructor(message: string, status: number | null = null, kind?: UploadErrorKind) {
     super(message);
     this.name = 'UploadError';
     this.status = status;
+    this.kind = kind ?? (status === null ? 'invalid' : 'http');
   }
+}
+
+/** Lý do huỷ do app đặt (timeout, người dùng huỷ) đi theo signal; không có thì coi là người dùng huỷ. */
+function abortError(signal?: AbortSignal): UploadError {
+  return signal?.reason instanceof UploadError
+    ? signal.reason
+    : new UploadError('Đã huỷ upload', null, 'aborted');
 }
 
 /**
@@ -87,12 +102,12 @@ export function uploadToCloudinary(
       }
     };
 
-    xhr.onerror = () => reject(new UploadError('Lỗi mạng khi upload'));
-    xhr.onabort = () => reject(new UploadError('Đã huỷ upload'));
+    xhr.onerror = () => reject(new UploadError('Lỗi mạng khi upload', null, 'network'));
+    xhr.onabort = () => reject(abortError(signal));
 
     if (signal) {
       if (signal.aborted) {
-        reject(new UploadError('Đã huỷ upload'));
+        reject(abortError(signal));
         return;
       }
       signal.addEventListener('abort', () => xhr.abort(), { once: true });
