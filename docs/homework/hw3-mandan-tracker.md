@@ -18,7 +18,7 @@ Các file bằng chứng nằm trong [docs/evidence/hw3-mandan-tracker/](../evid
 | WCAG 2.2 AA | Nhãn chữ đi kèm màu, `aria-current`, `<caption>`, `<dialog>` gốc | [axe.txt](../evidence/hw3-mandan-tracker/axe.txt): 0 vi phạm trên trang, trong dialog và ở 360px |
 | Lighthouse ≥ 95 | [lighthouserc.json](../../apps/mandan-tracker/lighthouserc.json) | [lighthouse-summary.txt](../evidence/hw3-mandan-tracker/lighthouse-summary.txt), [lighthouse-median.html](../evidence/hw3-mandan-tracker/lighthouse-median.html) |
 | Sentry: lỗi và Web Vitals | [sentry.ts](../../apps/mandan-tracker/src/lib/sentry.ts), [main.tsx](../../apps/mandan-tracker/src/main.tsx) | [sentry-web-vitals.txt](../evidence/hw3-mandan-tracker/sentry-web-vitals.txt): LCP, INP, CLS trong gói tin SDK gửi |
-| CI/CD, deploy Vercel | [mandan-tracker.yml](../../.github/workflows/mandan-tracker.yml), [vercel.json](../../apps/mandan-tracker/vercel.json) | [GitHub Actions](https://github.com/ninitu123456/lab06/actions/workflows/mandan-tracker.yml) |
+| CI/CD, deploy Vercel | [mandan-tracker.yml](../../.github/workflows/mandan-tracker.yml), [vercel.json](../../apps/mandan-tracker/vercel.json) | [04-github-actions.png](../evidence/hw3-mandan-tracker/04-github-actions.png), [06-live-desktop.png](../evidence/hw3-mandan-tracker/06-live-desktop.png), [GitHub Actions](https://github.com/ninitu123456/lab06/actions/workflows/mandan-tracker.yml) |
 
 ## Quyết định
 

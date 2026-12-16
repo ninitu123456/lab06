@@ -112,6 +112,7 @@ Chạy ngày 2026-12-16. Ảnh tạo bằng [apps/web/evidence/hw1.evidence.ts](
 | [01-feed-stories.png](hw1-media-social/01-feed-stories.png) | Feed và dải story |
 | [02-story-viewer-keyboard.png](hw1-media-social/02-story-viewer-keyboard.png) | Story viewer mở bằng Enter, chuyển story bằng phím → |
 | [03-optimistic-card.png](hw1-media-social/03-optimistic-card.png) | Card tạm "Đang đăng…" và thanh tiến độ |
+| [05-mongodb-indexes.png](hw1-media-social/05-mongodb-indexes.png) | Index của `posts` và `stories` trên MongoDB thật ở máy, tạo từ model của app: unique `clientRequestId`, TTL `expiresAt` |
 | [axe-results.txt](hw1-media-social/axe-results.txt) | axe: 0 vi phạm trên 3 màn hình |
 | [vitest-api.txt](hw1-media-social/vitest-api.txt), [vitest-web.txt](hw1-media-social/vitest-web.txt) | 34 test API, 37 test web |
 | [e2e-web.txt](hw1-media-social/e2e-web.txt) | 13 test Playwright |
@@ -142,3 +143,8 @@ Chạy ngày 2026-12-16 trên bản build production ở máy. Ảnh và log axe
 | [lighthouse-summary.txt](hw3-mandan-tracker/lighthouse-summary.txt), [HTML](hw3-mandan-tracker/lighthouse-median.html), [JSON](hw3-mandan-tracker/lighthouse-median.json) | Lighthouse 3 lần chạy, 100 ở cả 4 hạng mục |
 | [sentry-web-vitals.txt](hw3-mandan-tracker/sentry-web-vitals.txt) | LCP, INP, CLS trong gói tin Sentry (DSN giả, request bị chặn trong trình duyệt) |
 | [static-checks.txt](hw3-mandan-tracker/static-checks.txt) | typecheck, lint, build, `npm audit` |
+| [04-github-actions.png](hw3-mandan-tracker/04-github-actions.png) | [Run 49805283879](https://github.com/ninitu123456/lab06/actions/runs/49805283879) trên commit `d69aaad`: 4 job xanh, đã deploy |
+| [05-lighthouse-ci.png](hw3-mandan-tracker/05-lighthouse-ci.png) | Báo cáo Lighthouse của run trên: 100 ở cả 4 hạng mục |
+| [06-live-desktop.png](hw3-mandan-tracker/06-live-desktop.png), [07-live-mobile-360.png](hw3-mandan-tracker/07-live-mobile-360.png) | Trang production https://lab06-two.vercel.app/ sau khi deploy |
+| [08-live-headers-csp.png](hw3-mandan-tracker/08-live-headers-csp.png), [.txt](hw3-mandan-tracker/08-live-headers-csp.txt) | Header của production, gồm CSP (output của `curl -I`) |
+| [09-live-sentry-test.png](hw3-mandan-tracker/09-live-sentry-test.png) | Màn hình báo lỗi trên production sau khi bấm nút `/?sentry-test` |

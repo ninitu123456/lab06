@@ -65,5 +65,6 @@ Chạy ngoài thư mục OneDrive. OneDrive đổi file đã đồng bộ thành
 ## Giới hạn
 
 - Ảnh 01–03 và E2E dùng Firebase, Cloudinary, Pusher giả. Trong ảnh 03, tiến độ đứng ở 0% vì request upload bị giữ lại để chụp; phần trăm tăng dần được kiểm tra bằng unit test.
-- Ảnh chạy với dịch vụ thật được chụp tay, đặt tên `04-real-post.png` và `05-mongodb-indexes.png`.
+- Chưa có ảnh đăng bài với Firebase, Cloudinary và Pusher thật.
+- [05-mongodb-indexes.png](../evidence/hw1-media-social/05-mongodb-indexes.png) lấy từ MongoDB thật ở máy, index do model của app tạo ra.
 - Nút Thích và Xác minh chỉ lưu trạng thái trên trình duyệt, giống code mẫu Slide 30.
