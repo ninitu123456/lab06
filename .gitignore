@@ -5,6 +5,8 @@ node_modules/
 dist/
 dist-ssr/
 *.tsbuildinfo
+# Prisma Client, sinh lại bằng `npm ci` (postinstall)
+apps/api/src/generated/
 
 # Environment / secrets (Lab 6 contract: zero leaked secrets)
 .env

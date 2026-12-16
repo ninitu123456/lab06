@@ -1,0 +1,36 @@
+# Hạ tầng dữ liệu cho máy dev (Bonus A2). MongoDB không nằm ở đây: app dùng MongoDB đã cài trên máy.
+#   docker compose up -d --wait
+# Tài khoản dưới đây chỉ dùng cho dev, cổng chỉ mở ở 127.0.0.1. KHÔNG dùng lại cho môi trường thật.
+name: lab06
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lab06
+      POSTGRES_PASSWORD: lab06_dev_only
+      POSTGRES_DB: lab06
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lab06 -d lab06']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # Chỉ chứa bộ đếm rate limit, mất khi khởi động lại cũng không sao -> không ghi xuống đĩa.
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '127.0.0.1:6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

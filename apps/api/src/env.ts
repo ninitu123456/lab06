@@ -1,10 +1,23 @@
 import { z } from 'zod';
 
 // Secret của server: KHÔNG có tiền tố VITE_, không bao giờ vào bundle client.
+const optionalUrl = (...schemes: string[]) =>
+  z.preprocess(
+    // `DATABASE_URL=` để trống trong .env nghĩa là không dùng, không phải cấu hình sai.
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .refine((url) => schemes.some((scheme) => url.startsWith(scheme)), { error: 'unexpected URL scheme' })
+      .optional(),
+  );
+
 const ServerEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   MONGODB_URI: z.string().startsWith('mongodb'),
+  // Bonus A2. Thiếu một trong hai thì tính năng tương ứng tắt (có log), các route HW1 vẫn chạy.
+  DATABASE_URL: optionalUrl('postgresql://', 'postgres://'),
+  REDIS_URL: optionalUrl('redis://', 'rediss://'),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
 
   FIREBASE_PROJECT_ID: z.string().min(1),

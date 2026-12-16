@@ -1,0 +1,13 @@
+// PostgreSQL giữ dữ liệu quan hệ: người dùng, phân quyền, nhật ký kiểm duyệt (Bonus A2).
+// Bài viết và story vẫn ở MongoDB (src/models).
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
