@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const packageDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,6 +30,8 @@ it('keeps stdout pure JSON-RPC, even when a tool fails', async () => {
       send({ id: 2, method: 'tools/list' });
       send({ id: 3, method: 'tools/call', params: { name: 'scan_env_secrets', arguments: { dir: '../../..' } } });
     });
+    // stdout và stderr là hai pipe riêng: response có thể tới trước dòng log của chính nó.
+    await vi.waitFor(() => expect(stderr).toContain('scan_env_secrets failed'), { timeout: 5_000 });
   } finally {
     child.removeAllListeners('exit');
     child.kill();
@@ -39,5 +41,4 @@ it('keeps stdout pure JSON-RPC, even when a tool fails', async () => {
   expect(messages.every((message) => message.jsonrpc === '2.0')).toBe(true);
   expect(messages.map((message) => message.id).sort()).toEqual([1, 2, 3]);
   expect(stderr).toContain('[a11y-dev-agent] stdio transport ready');
-  expect(stderr).toContain('scan_env_secrets failed');
 }, 30_000);

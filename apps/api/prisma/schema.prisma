@@ -52,3 +52,37 @@ model UserRole {
   @@index([grantedBy])
   @@map("user_roles")
 }
+
+/// Nhật ký kiểm duyệt CHỈ GHI THÊM: trigger trong migration chặn UPDATE, DELETE và TRUNCATE.
+/// Một lần kiểm duyệt là 2 dòng cùng correlation_id: `requested`, rồi `completed` hoặc `failed`.
+model ModerationAuditLog {
+  id              BigInt           @id @default(autoincrement())
+  correlationId   String           @map("correlation_id") @db.Uuid
+  /// _id của document MongoDB: khác database nên không thể là khoá ngoại.
+  targetId        String           @map("target_id") @db.VarChar(64)
+  targetType      String           @map("target_type") @db.VarChar(20)
+  action          ModerationAction
+  outcome         AuditOutcome
+  /// Firebase uid ghi thẳng, không dùng khoá ngoại: xoá tài khoản không được làm mất hay kẹt nhật ký.
+  actorUid        String           @map("actor_uid") @db.VarChar(128)
+  reason          String?          @db.VarChar(300)
+  actionTimestamp DateTime         @default(now()) @map("action_timestamp") @db.Timestamptz(3)
+
+  @@unique([correlationId, outcome])
+  @@index([targetId, actionTimestamp])
+  @@map("moderation_audit_log")
+}
+
+enum ModerationAction {
+  verify
+
+  @@map("moderation_action")
+}
+
+enum AuditOutcome {
+  requested
+  completed
+  failed
+
+  @@map("audit_outcome")
+}
