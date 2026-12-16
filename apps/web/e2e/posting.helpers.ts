@@ -102,6 +102,8 @@ interface CreateBody {
 interface CreateOptions {
   /** Các lần gọi (bắt đầu từ 1) mà server ĐÃ lưu nhưng client nhận 500. */
   failAfterSave?: number[];
+  /** Các lần gọi mà server ĐÃ lưu nhưng response không bao giờ tới (kết nối TCP rớt giữa chừng). */
+  hangAfterSave?: number[];
   responseGate?: Promise<void>;
   onSaved?: (record: object) => void;
 }
@@ -117,6 +119,7 @@ export async function mockCreate(page: Page, kind: 'posts' | 'stories', options:
     }
     const body = route.request().postDataJSON() as CreateBody;
     bodies.push(body);
+    const call = bodies.length;
     const existing = saved.get(body.clientRequestId);
     const record = existing ?? {
       ...body,
@@ -131,11 +134,16 @@ export async function mockCreate(page: Page, kind: 'posts' | 'stories', options:
       options.onSaved?.(record);
     }
     await options.responseGate;
-    if (options.failAfterSave?.includes(bodies.length)) {
+    if (options.hangAfterSave?.includes(call)) return; // không fulfill, không abort
+    if (options.failAfterSave?.includes(call)) {
       await route.fulfill({ status: 500, json: { error: 'Internal Server Error' } });
       return;
     }
-    await route.fulfill({ status: existing ? 200 : 201, json: record });
+    await route.fulfill({
+      status: existing ? 200 : 201,
+      json: record,
+      headers: existing ? { 'Idempotent-Replayed': 'true' } : {},
+    });
   });
   return { saved, bodies };
 }

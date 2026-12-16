@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
-import { IMAGE_FILE, mockCreate, mockFirebaseAuth, mockPusher, mockUpload, signIn } from './posting.helpers';
+import { expect, isolateNetwork, POSTS, test } from './fixtures';
+import {
+  createGate,
+  IMAGE_FILE,
+  mockCreate,
+  mockFirebaseAuth,
+  mockPusher,
+  mockUpload,
+  signIn,
+} from './posting.helpers';
+import { SAVE_TIMEOUT_MS } from '../src/lib/sendPost';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const CAPTION = 'Bằng chứng lúc mất mạng';
@@ -120,5 +129,87 @@ test.describe('Offline queue UI (Bonus A1)', () => {
     await expect(form.locator('button[type="submit"]')).toBeFocused();
     expect(bodies[1]!.clientRequestId).toBe(bodies[0]!.clientRequestId);
     expect(saved.size).toBe(1);
+  });
+});
+
+test.describe('Flaky network and double submit (Bonus A1, Slide 36)', () => {
+  test('a double click sends one request and creates one post', async ({ page, consoleErrors }) => {
+    const response = createGate();
+    await mockFirebaseAuth(page);
+    await mockUpload(page);
+    const { saved, bodies } = await mockCreate(page, 'posts', { responseGate: response.wait });
+    await page.goto('/');
+    await signIn(page);
+    const form = composer(page);
+    await form.getByLabel('Mô tả').fill(CAPTION);
+    await form.getByLabel(/^Ảnh/).setInputFiles(IMAGE_FILE);
+    const submit = form.locator('button[type="submit"]');
+    await submit.dblclick();
+    await submit.click({ force: true }); // thêm một lần khi request đầu còn đang chạy
+
+    await expect.poll(() => bodies.length).toBe(1);
+    await expect(card(page)).toHaveCount(1);
+    response.open();
+    await expect(submit).toHaveText('Đăng bài');
+    await expect(page.getByRole('article')).toHaveCount(POSTS.length + 1);
+    expect(bodies).toHaveLength(1);
+    expect(saved.size).toBe(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('a lost response times out: the card is rolled back, the banner explains it, retry does not duplicate', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await mockFirebaseAuth(page);
+    await mockUpload(page);
+    const { saved, bodies } = await mockCreate(page, 'posts', { hangAfterSave: [1] });
+    await page.goto('/');
+    await signIn(page);
+    await fillAndSubmit(page);
+    const form = composer(page);
+    await expect.poll(() => bodies.length).toBe(1);
+    await expect(page.getByText('Đang đăng…')).toBeVisible();
+
+    await page.clock.fastForward(SAVE_TIMEOUT_MS);
+    await expect(form.getByRole('alert')).toContainText('Lưu bài quá 15 giây không phản hồi');
+    await expect(card(page)).toHaveCount(0);
+    await expect(form.getByLabel('Mô tả')).toHaveValue(CAPTION); // nội dung không bị mất
+
+    await form.getByRole('button', { name: `Thử lại: ${CAPTION}` }).click();
+    await expect.poll(() => bodies.length).toBe(2);
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await expect(form.locator('button[type="submit"]')).toHaveText('Đăng bài');
+    await expect(card(page)).toHaveCount(1);
+    expect(bodies[1]!.clientRequestId).toBe(bodies[0]!.clientRequestId);
+    expect(saved.size).toBe(1); // server trả lại bài đã lưu, không tạo bài thứ hai
+  });
+
+  test('two tabs opening with the same queued post send it once', async ({ page, context }) => {
+    await mockFirebaseAuth(page);
+    await mockUpload(page);
+    const first = await mockCreate(page, 'posts');
+    await page.goto('/');
+    await signIn(page);
+    await context.setOffline(true);
+    await fillAndSubmit(page);
+    await expect(page.getByText('Đang chờ đồng bộ')).toBeVisible();
+    await page.goto('about:blank');
+    await context.setOffline(false);
+
+    // Hai tab chung IndexedDB và phiên đăng nhập, mỗi tab một server giả: đếm được tab nào gửi.
+    const other = await context.newPage();
+    await isolateNetwork(other);
+    await mockFirebaseAuth(other);
+    await mockUpload(other);
+    const second = await mockCreate(other, 'posts');
+    await Promise.all([page.goto('/'), other.goto('/')]);
+    await expect(page.getByText(/^Xin chào/)).toBeVisible();
+    await expect(other.getByText(/^Xin chào/)).toBeVisible();
+
+    await expect.poll(() => first.bodies.length + second.bodies.length).toBe(1);
+    await expect(page.getByText('Đang chờ đồng bộ')).toHaveCount(0);
+    await expect(other.getByText('Đang chờ đồng bộ')).toHaveCount(0);
+    expect(first.bodies.length + second.bodies.length).toBe(1);
   });
 });

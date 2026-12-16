@@ -41,7 +41,7 @@ export const STORIES = [
 ];
 
 /** Cô lập test khỏi mạng thật: mock REST API, chặn ảnh CDN, chặn Pusher (cả WebSocket lẫn HTTP fallback). */
-async function isolateNetwork(page: Page) {
+export async function isolateNetwork(page: Page) {
   await page.route('**/api/v2/posts', (route) => route.fulfill({ json: POSTS }));
   await page.route('**/api/v2/stories', (route) => route.fulfill({ json: STORIES }));
   await page.route('https://res.cloudinary.com/**', (route) => route.fulfill({ status: 204 }));
