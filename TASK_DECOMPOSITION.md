@@ -358,3 +358,63 @@ Bằng chứng: [docs/evidence/3.1-ci-gates/exercise-3.1-ci.md](docs/evidence/3.
 - [x] Bảng tổng quan 8/8 exercise ✅
 
 Tài liệu: [docs/exercise-3.2-career-skills.md](docs/exercise-3.2-career-skills.md) · Ảnh bằng chứng: [docs/evidence/README.md](docs/evidence/README.md)
+
+
+
+---
+
+# HOMEWORK (mỗi bài đúng 10 commit)
+
+| Bài | Thư mục | Slide |
+|---|---|---|
+| HW1 — Media Social Platform | mở rộng `apps/web`, `apps/api` | 19, 30 |
+| HW2 — Custom Web-Dev MCP Server & QA Agent | `packages/a11y-dev-agent` | 31 |
+| HW3 — Man Dan FC Streak Tracker, CI/CD & Observability | `apps/mandan-tracker` | 32 |
+
+Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commit 10 của mỗi bài (kiểm chứng + bằng chứng + `AI_FAILURE_AUDIT`) làm sau khi xong phần code của cả 3 bài.
+
+---
+
+## Homework 1 — Media Social Platform (Stories, Optimistic UI, Signed Upload)
+
+**Mục tiêu:** Mở rộng feed Lab 6 thành mạng xã hội media đúng contract Slide 30: Story hết hạn sau 24 giờ (TTL index), đăng bài với React 19 `useOptimistic` không bị nhân đôi card khi Pusher đẩy về, chống double-submit bằng `clientRequestId`, chữ ký Cloudinary sống tối đa 1 giờ (`ttl: 3600`), index `{ createdAt: 1 }`, component `EvidencePostCard` đạt WCAG.
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 30) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | `clientRequestId` + unique partial index, POST lặp lại trả bài cũ (200) | Idempotency | `apps/api/src/models/Post.ts`, `repositories/postRepository.ts`, `routes/posts.ts` | Vitest: gửi 2 lần → 1 bài, publish 1 lần |
+| T2 | Index `{ createdAt: 1 }`, `ttl: 3600` trong `/media/sign` | Index + signature TTL | `Post.ts`, `lib/cloudinary.ts` | Vitest: response có `ttl: 3600` |
+| T3 | Story model, TTL index `expiresAt` (24 giờ), routes `/api/v2/stories`, Pusher `stories/inserted` | Ephemeral stories | `models/Story.ts`, `repositories/storyRepository.ts`, `routes/stories.ts` | Vitest: tạo / list / lọc story hết hạn |
+| T4 | Zod contract web: Story, `ttl`, `clientRequestId`; hook `useStories` | Typed contract | `apps/web/src/types/*`, `hooks/useStories.ts` | Vitest parse contract |
+| T5 | `StoriesCarousel` dùng bàn phím được, có `aria-label` | WCAG 2.2 | `components/StoriesCarousel.tsx` | axe 0 vi phạm |
+| T6 | `StoryComposer` (tái dùng pipeline signed upload 3 bước) | Signed direct upload | `components/StoryComposer.tsx` | Đăng story thật |
+| T7 | `useOptimistic` cho bài viết, ghép bằng `clientRequestId` | Optimistic UI không nhân đôi | `components/PostComposer.tsx`, `lib/feed.ts` | Vitest reducer |
+| T8 | `EvidencePostCard` theo contract | Component contract | `components/EvidencePostCard.tsx` | axe + Vitest |
+| T9 | Test bổ sung: Vitest + Playwright E2E stories | Test coverage | `*.test.ts`, `e2e/stories.e2e.ts` | `npm test`, `npm run test:e2e` |
+| T10 | Kiểm chứng thật + bằng chứng + `AI_FAILURE_AUDIT` | Verification | `docs/homework/hw1-*.md`, `docs/evidence/hw1-*/` | Chạy toàn bộ pipeline |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Homework 1 media social platform` | Kế hoạch |
+| 2 | `feat(api): clientRequestId idempotency, createdAt:1 index, 1h signature ttl` | T1, T2 |
+| 3 | `feat(api): ephemeral stories with 24h TTL index and Pusher delta` | T3 |
+| 4 | `feat(web): story/post Zod contracts and useStories hook` | T4 |
+| 5 | `feat(web): accessible StoriesCarousel` | T5 |
+| 6 | `feat(web): StoryComposer with signed direct upload` | T6 |
+| 7 | `feat(web): useOptimistic posts deduplicated by clientRequestId` | T7 |
+| 8 | `feat(web): EvidencePostCard component` | T8 |
+| 9 | `test: Homework 1 unit and E2E coverage` | T9 |
+| 10 | `docs(hw1): verify Homework 1 and record evidence` | T10 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Card optimistic và card thật từ Pusher cùng hiện (nhân đôi) | Client sinh `clientRequestId` (UUID); ẩn card tạm khi bài thật cùng id về qua HTTP hoặc Pusher |
+| Bấm "Đăng" 2 lần / retry mạng tạo 2 bài | Unique partial index `{ authorUid, clientRequestId }`; request lặp lại → 200 trả bài cũ |
+| Test API phải có MongoDB | Repository pattern: route nhận repo qua tham số, test dùng repo in-memory |
+| Story hết hạn nhưng TTL monitor của MongoDB chạy ~60 giây/lần | Query luôn lọc thêm `expiresAt > now` |
+| Chữ ký upload bị dùng lại lâu | Cloudinary từ chối timestamp cũ hơn 1 giờ; API trả `ttl: 3600` để client biết |

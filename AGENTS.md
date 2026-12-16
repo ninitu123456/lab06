@@ -61,6 +61,6 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 
 ## 8. PR & Commit Guidelines
 - Conventional Commits: `feat(web): ...`, `fix(api): ...`, `docs(plan): ...`, `chore(ci): ...`
-- Tối đa 3 commit mỗi exercise (0.1–0.2 theo luật cũ 5 commit); commit 1 = `TASK_DECOMPOSITION`, commit cuối = kiểm chứng.
+- Exercise: tối đa 3 commit (0.1–0.2 theo luật cũ 5 commit; 3.2 dùng 2 commit). Homework: đúng 10 commit mỗi bài. Luôn: commit 1 = `TASK_DECOMPOSITION`, commit cuối = kiểm chứng thật + bằng chứng + `AI_FAILURE_AUDIT`.
 - Mọi lỗi/hallucination của AI phải được ghi vào `AI_FAILURE_AUDIT.md` (4 phần: prompt, output sai, root cause, bản sửa đã kiểm chứng + hash commit).
 - PR mô tả: thay đổi gì, vì sao, đã chạy lệnh kiểm chứng nào, ảnh chụp nếu đổi UI.
