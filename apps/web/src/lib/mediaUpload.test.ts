@@ -9,6 +9,7 @@ const signed: SignResponse = {
   signature: 'a'.repeat(40),
   folder: 'evidence-feed',
   allowedFormats: 'jpg,png,webp',
+  ttl: 3600,
 };
 
 const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'proof.jpg', { type: 'image/jpeg' });
@@ -49,6 +50,11 @@ describe('requestUploadSignature', () => {
       name: 'UploadError',
       status: 401,
     });
+  });
+
+  it('throws when the signature ttl is longer than 1 hour (contract Slide 30)', async () => {
+    vi.stubGlobal('fetch', mockFetch(200, { ...signed, ttl: 7200 }));
+    await expect(requestUploadSignature(jpeg, 'token')).rejects.toBeInstanceOf(UploadError);
   });
 
   it('throws when the server leaks an unexpected payload shape', async () => {

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import Pusher from 'pusher-js';
-import { env } from '../lib/env';
 import { mergePost, mergePosts } from '../lib/feed';
+import { acquirePusher } from '../lib/realtime';
 import { PostListSchema, PostSchema, type Post } from '../types/post';
 
 const FEED_CHANNEL = 'posts';
@@ -38,7 +37,7 @@ export function useSocialFeed(initialPosts: Post[] = []) {
 
   // 2) Real-time DELTA: chỉ merge post mới vào state, KHÔNG refetch cả /posts.
   useEffect(() => {
-    const pusher = new Pusher(env.VITE_PUSHER_KEY, { cluster: env.VITE_PUSHER_CLUSTER });
+    const { pusher, release } = acquirePusher();
     const channel = pusher.subscribe(FEED_CHANNEL);
 
     const handleInserted = (rawDoc: unknown) => {
@@ -53,9 +52,9 @@ export function useSocialFeed(initialPosts: Post[] = []) {
     // Teardown bắt buộc: không để listener/WebSocket rò rỉ khi unmount
     // (StrictMode mount 2 lần trong dev sẽ lộ ngay nếu thiếu bước này).
     return () => {
-      channel.unbind_all();
+      channel.unbind(INSERTED_EVENT, handleInserted);
       pusher.unsubscribe(FEED_CHANNEL);
-      pusher.disconnect();
+      release();
     };
   }, []);
 

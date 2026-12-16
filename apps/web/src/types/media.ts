@@ -17,6 +17,8 @@ export const SignResponseSchema = z.object({
   signature: z.string().regex(/^[a-f0-9]{40,64}$/, { error: 'Chữ ký không hợp lệ' }),
   folder: z.string().min(1),
   allowedFormats: z.string().min(1),
+  // HW1 (Slide 30): thời gian sống của chữ ký, tính bằng giây (tối đa 1 giờ).
+  ttl: z.number().int().positive().max(3600),
 });
 export type SignResponse = z.infer<typeof SignResponseSchema>;
 
@@ -36,5 +38,7 @@ export type CloudinaryUploadResult = z.infer<typeof CloudinaryUploadResultSchema
 export const CreatePostSchema = z.object({
   caption: z.string().trim().min(1).max(500),
   mediaUrl: z.url(),
+  // HW1: chống double-submit (server trả lại bài cũ nếu id đã dùng).
+  clientRequestId: z.uuid().optional(),
 });
 export type CreatePostPayload = z.infer<typeof CreatePostSchema>;

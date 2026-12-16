@@ -8,6 +8,8 @@ export const PostSchema = z.object({
   username: z.string().min(1),
   caption: z.string(),
   mediaUrl: z.url(),
+  // HW1: UUID client sinh khi đăng; server trả lại để client bỏ card optimistic tương ứng.
+  clientRequestId: z.uuid().optional(),
   createdAt: z.iso.datetime(),
 });
 
