@@ -4,8 +4,9 @@ import { createMediaRouter } from './routes/media.js';
 import { createModerationRouter } from './routes/moderation.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
 import { createStoriesRouter, type StoriesDeps } from './routes/stories.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRequireRole } from './middleware/requireRole.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { createSyncUser, withUserSync } from './middleware/syncUser.js';
 import { mongoPostRepository } from './repositories/postRepository.js';
 import { mongoStoryRepository } from './repositories/storyRepository.js';
@@ -32,6 +33,7 @@ export function createApp(deps: AppDeps) {
   const authGuard = deps.userRepo ? withUserSync(deps.authGuard, createSyncUser(deps.userRepo)) : deps.authGuard;
   const app = express();
   app.disable('x-powered-by');
+  app.use(securityHeaders);
   // Chỉ JSON nhỏ đi qua server (metadata); binary đi thẳng lên Cloudinary.
   app.use(express.json({ limit: '10kb' }));
 
@@ -58,6 +60,7 @@ export function createApp(deps: AppDeps) {
     }),
   );
 
+  app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
 }

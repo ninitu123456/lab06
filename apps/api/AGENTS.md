@@ -25,3 +25,6 @@
 - Phân quyền hỏng thì từ chối (503). Rate limit hỏng thì cho qua kèm log.
 - Phát bài mới lên Pusher luôn qua `createDedupedPublisher`, vì route và change stream cùng báo một bài.
 - `DATABASE_URL`, `REDIS_URL` không bắt buộc: tính năng mới phải tắt gọn khi thiếu, không làm hỏng đăng bài.
+
+## Hardening (Bonus A4)
+- `securityHeaders` đứng đầu chuỗi middleware để response lỗi cũng có header. Không đặt route nào trước nó.
