@@ -6,7 +6,7 @@ import { useState } from 'react';
  */
 export function SentryTestButton() {
   const [explode, setExplode] = useState(false);
-  if (explode) throw new Error('Sentry RUM test error from Man Dan FC Streak Tracker');
+  if (explode) throw new Error('Sentry RUM test error from Man Dan FC Crisis Tracker');
 
   return (
     <button type="button" className="button button--danger" onClick={() => setExplode(true)}>

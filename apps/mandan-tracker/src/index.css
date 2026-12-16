@@ -80,6 +80,25 @@ h1 {
   font-size: 1.25rem;
 }
 
+.subsection-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.analysis > * {
+  min-width: 0;
+}
+
+.analysis > .section-title {
+  margin: 0;
+}
+
 .section-hint {
   margin: 0 0 0.5rem;
   color: #52525b;
@@ -129,16 +148,35 @@ h1 {
   border-left-width: 8px;
 }
 
-.hero--W {
+.hero--calm {
   border-left-color: #15803d;
 }
 
-.hero--D {
-  border-left-color: #52525b;
+.hero--warning {
+  border-left-color: #b45309;
 }
 
-.hero--L {
+.hero--crisis {
+  border-color: #fecaca;
   border-left-color: #b91c1c;
+  background: #fef2f2;
+}
+
+.hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hero__top .tag {
+  margin: 0;
+}
+
+.hero__detail {
+  margin: 0.5rem 0 0;
+  color: #3f3f46;
 }
 
 .hero__label {
@@ -279,6 +317,194 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
+/* ===== Standings ===== */
+.tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag--club {
+  background: #27272a;
+  color: #ffffff;
+}
+
+.tag--crisis {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.tag--warning {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.tag--calm {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.standings-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.standings-table__points {
+  font-weight: 700;
+}
+
+.standings-table tr[aria-current='true'] > * {
+  background: #fef2f2;
+  border-top-color: #b91c1c;
+  border-bottom: 1px solid #b91c1c;
+}
+
+.standings-table tr[aria-current='true'] th {
+  font-weight: 700;
+}
+
+.movement {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.movement--up {
+  color: #166534;
+}
+
+.movement--down {
+  color: #991b1b;
+}
+
+.movement--same {
+  color: #52525b;
+}
+
+/* ===== Fan reaction stories ===== */
+.fan-strip {
+  list-style: none;
+  margin: 0;
+  /* Chừa chỗ cho vòng focus, không bị overflow cắt mất. */
+  padding: 6px;
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  /* Khung định vị cho .visually-hidden, cùng lý do với .table-scroll. */
+  position: relative;
+}
+
+.fan-story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 8.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fan-story:hover {
+  border-color: #7f1d1d;
+}
+
+.fan-story__face {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid #52525b;
+  border-radius: 50%;
+  font-size: 1.75rem;
+}
+
+.fan-story__face--angry {
+  border-color: #b91c1c;
+}
+
+.fan-story__face--hopeful {
+  border-color: #15803d;
+}
+
+.fan-story__face--ironic {
+  border-color: #b45309;
+}
+
+.fan-story__author,
+.fan-story__match {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fan-story__author {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.fan-story__match {
+  color: #52525b;
+  font-size: 0.8125rem;
+}
+
+.fan-viewer {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+}
+
+.fan-viewer::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.fan-viewer__body {
+  padding: 1.5rem;
+  border-top: 8px solid #52525b;
+}
+
+.fan-viewer__body--angry {
+  border-top-color: #b91c1c;
+}
+
+.fan-viewer__body--hopeful {
+  border-top-color: #15803d;
+}
+
+.fan-viewer__body--ironic {
+  border-top-color: #b45309;
+}
+
+.fan-viewer__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.fan-viewer__quote {
+  margin: 1rem 0;
+  font-size: 1.25rem;
+}
+
+.fan-viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.fan-viewer__actions .button:last-child {
+  margin-left: auto;
+}
+
 /* ===== Buttons & error fallback (Sentry) ===== */
 .button {
   align-self: flex-start;
@@ -290,6 +516,16 @@ h1 {
   color: #ffffff;
   font: inherit;
   cursor: pointer;
+}
+
+.button--plain {
+  background: #ffffff;
+  color: #7f1d1d;
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .button--danger {

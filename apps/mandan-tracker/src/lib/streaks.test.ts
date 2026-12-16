@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Match } from '../data/schema';
-import { currentRun, currentStreak, form, longestRun, record, resultOf, sortByDate, summarize } from './streaks';
+import {
+  currentLosingStreak,
+  currentRun,
+  currentStreak,
+  form,
+  longestLosingStreak,
+  longestRun,
+  record,
+  resultOf,
+  sortByDate,
+  summarize,
+} from './streaks';
 
 let seq = 0;
 /** Tạo trận từ tỉ số "2-1"; ngày tăng dần theo thứ tự gọi. */
@@ -95,6 +106,39 @@ describe('currentRun', () => {
   });
 });
 
+// Slide 21 & 32: "streak-edge regression tests" cho bộ đếm chuỗi thua.
+describe('losing streak edges', () => {
+  it.each([
+    ['no matches', '', 0],
+    ['every match lost', 'L L L L L', 5],
+    ['a single loss', 'L', 1],
+    ['a draw just ended the streak', 'L L L D', 0],
+    ['a win just ended the streak', 'L L L W', 0],
+    ['losses after a draw count from the draw', 'L L D L L L', 3],
+    ['first loss after a win', 'W W W L', 1],
+    ['never lost', 'W D W', 0],
+  ])('%s', (_name, results, expected) => {
+    expect(currentLosingStreak(season(results))).toBe(expected);
+  });
+
+  it('does not depend on the input order', () => {
+    expect(currentLosingStreak([...season('W L L')].reverse())).toBe(2);
+  });
+
+  it('longest streak is split by a draw and by a win', () => {
+    expect(longestLosingStreak(season('L L D L L L W L'))).toEqual({ length: 3, from: '2026-02-04', to: '2026-02-06' });
+  });
+
+  it('longest streak is 0 without losses or matches', () => {
+    expect(longestLosingStreak([])).toEqual({ length: 0 });
+    expect(longestLosingStreak(season('W D'))).toEqual({ length: 0 });
+  });
+
+  it('prefers the current streak when it equals an older one', () => {
+    expect(longestLosingStreak(season('L L W L L'))).toMatchObject({ from: '2026-02-04', to: '2026-02-05' });
+  });
+});
+
 describe('form', () => {
   it('returns the last 5 results, newest first', () => {
     expect(form(season('L L W D W L W'))).toEqual(['W', 'L', 'W', 'D', 'W']);
@@ -122,14 +166,14 @@ describe('record', () => {
 
 describe('summarize', () => {
   it('combines every metric', () => {
-    const summary = summarize(season('W W L D W W'));
+    const summary = summarize(season('L L L W D L L'));
     expect(summary).toMatchObject({
-      current: { result: 'W', length: 2 },
-      longestWin: { length: 2 },
-      currentUnbeaten: 3,
-      longestUnbeaten: { length: 3 },
-      form: ['W', 'W', 'D', 'L', 'W'],
-      record: { played: 6, won: 4, drawn: 1, lost: 1, points: 13 },
+      current: { result: 'L', length: 2 },
+      currentLosing: 2,
+      longestLosing: { length: 3 },
+      currentWinless: 3,
+      form: ['L', 'L', 'D', 'W', 'L'],
+      record: { played: 7, won: 1, drawn: 1, lost: 5, points: 4 },
     });
   });
 });

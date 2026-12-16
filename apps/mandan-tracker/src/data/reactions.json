@@ -1,0 +1,11 @@
+{
+  "reactions": [
+    { "id": "r-20-1", "matchId": "2026-20", "author": "khandai_b", "mood": "angry", "text": "Thua 0–3 ngay trên sân nhà. Năm trận rồi, ban huấn luyện nói gì đi chứ!" },
+    { "id": "r-20-2", "matchId": "2026-20", "author": "mandan_tu_be", "mood": "hopeful", "text": "Còn hai vòng, kém vùng an toàn 5 điểm. Khó nhưng chưa hết đâu anh em." },
+    { "id": "r-19-1", "matchId": "2026-19", "author": "co_dong_vien_so_9", "mood": "sad", "text": "Cuối cùng cũng ghi được bàn, mà vẫn ra về tay trắng." },
+    { "id": "r-18-1", "matchId": "2026-18", "author": "ghe_nhua_do", "mood": "ironic", "text": "Bị loại khỏi cúp để tập trung trụ hạng. Kế hoạch cả đấy." },
+    { "id": "r-17-1", "matchId": "2026-17", "author": "khandai_b", "mood": "sad", "text": "Đội đầu bảng hơn mình đúng một đẳng cấp. Thua không cãi được." },
+    { "id": "r-16-1", "matchId": "2026-16", "author": "trong_dong_fc", "mood": "angry", "text": "Cả trận không có nổi một cú sút trúng đích!" },
+    { "id": "r-15-1", "matchId": "2026-15", "author": "mandan_tu_be", "mood": "hopeful", "text": "Một điểm trên sân khách, chuỗi thua đã dừng. Đứng dậy từ đây nhé." }
+  ]
+}

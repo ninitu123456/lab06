@@ -8,9 +8,9 @@ interface FormGuideProps {
 export function FormGuide({ form }: FormGuideProps) {
   return (
     <section aria-labelledby="form-title">
-      <h2 id="form-title" className="section-title">
+      <h3 id="form-title" className="subsection-title">
         Phong độ {form.length} trận gần nhất
-      </h2>
+      </h3>
       <p id="form-hint" className="section-hint">
         Mới nhất đứng đầu. T = thắng, H = hoà, B = thua.
       </p>

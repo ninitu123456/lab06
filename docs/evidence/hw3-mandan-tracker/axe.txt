@@ -1,0 +1,4 @@
+axe-core, tags: wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa
+page (desktop 1280px): 0 violations, 26 rules passed, 0 incomplete (none)
+fan story dialog open: 0 violations, 13 rules passed, 0 incomplete (none)
+page (phone 360px): 0 violations, 26 rules passed, 0 incomplete (none)

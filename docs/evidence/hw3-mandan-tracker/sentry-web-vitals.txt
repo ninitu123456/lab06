@@ -1,0 +1,14 @@
+Sentry envelopes intercepted in the browser (fake DSN, nothing left the machine).
+Web Vitals fields found:
+"browser.web_vital.lcp.value":{"value":176,"type":"integer"}
+"browser.web_vital.lcp.element":{"value":"body > div#root > main.site-main > h1","type":"string"}
+"browser.web_vital.lcp.load_time":{"value":0,"type":"integer"}
+"browser.web_vital.lcp.render_time":{"value":176,"type":"integer"}
+"browser.web_vital.lcp.size":{"value":15725,"type":"integer"}
+"browser.web_vital.lcp.resource_load_delay":{"value":0,"type":"integer"}
+"browser.web_vital.lcp.resource_load_duration":{"value":0,"type":"integer"}
+"browser.web_vital.lcp.element_render_delay":{"value":169.79999999701977,"type":"double"}
+"browser.web_vital.inp.value":{"value":32,"type":"integer"}
+"browser.web_vital.inp.target":{"value":"button.fan-story[type=\"button\"] > span.fan-story__face.fan-story__face--angry","type":"string"}
+"browser.web_vital.inp.interaction_type":{"value":"click","type":"string"}
+"browser.web_vital.cls.value":{"value":0,"type":"integer"}

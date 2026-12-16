@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
+    "evidence": "playwright test --config=playwright.evidence.config.ts",
     "lighthouse": "npm run build && lhci autorun"
   },
   "dependencies": {

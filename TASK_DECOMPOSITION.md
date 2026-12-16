@@ -369,7 +369,7 @@ Tài liệu: [docs/exercise-3.2-career-skills.md](docs/exercise-3.2-career-skill
 |---|---|---|
 | HW1 — Media Social Platform | mở rộng `apps/web`, `apps/api` | 19, 30 |
 | HW2 — Custom Web-Dev MCP Server & QA Agent | `packages/a11y-dev-agent` | 31 |
-| HW3 — Man Dan FC Streak Tracker, CI/CD & Observability | `apps/mandan-tracker` | 32 |
+| HW3 — Man Dan FC Crisis & Table Tracker, CI/CD & Observability | `apps/mandan-tracker` | 21, 32 |
 
 Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commit 10 của mỗi bài (kiểm chứng + bằng chứng + `AI_FAILURE_AUDIT`) làm sau khi xong phần code của cả 3 bài.
 
@@ -474,6 +474,8 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 
 ## Homework 3 — Man Dan FC Streak Tracker, CI/CD & Observability (`apps/mandan-tracker`)
 
+> **Đính chính (commit 10):** kế hoạch dưới đây hiểu sai Slide 21. App phải là "Crisis & Table Tracker": chuỗi thua, bảng xếp hạng kèm khoảng cách của đội áp chót, story phản ứng của fan. Đã sửa ở commit 10, xem `AI_FAILURE_AUDIT.md` #38 và [tài liệu HW3](docs/homework/hw3-mandan-tracker.md). Nội dung cũ được giữ để đối chiếu.
+
 **Mục tiêu:** Một app React 19 + Vite nhỏ theo dõi chuỗi trận của Man Dan FC (chuỗi hiện tại, chuỗi thắng dài nhất, chuỗi bất bại, phong độ 5 trận gần nhất), dữ liệu là file JSON trong repo được validate bằng Zod. Kèm theo đủ phần vận hành của Slide 32: CI/CD trên GitHub Actions, Lighthouse ≥ 95 cho cả 4 hạng mục (chặn merge nếu tụt), Sentry RUM (lỗi + Web Vitals + trace, source map upload), và deploy lên Vercel có URL live.
 
 ### Phân rã task (WBS)
@@ -526,3 +528,4 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 |---|---|---|
 | HW1 — Media Social Platform | ✅ Hoàn thành (10 commit) | [docs/homework/hw1-media-social.md](docs/homework/hw1-media-social.md) |
 | HW2 — Custom WebDev MCP Server & QA Agent | ✅ Hoàn thành (10 commit) | [docs/homework/hw2-a11y-dev-agent.md](docs/homework/hw2-a11y-dev-agent.md) |
+| HW3 — Man Dan FC Crisis & Table Tracker | ✅ Hoàn thành (10 commit) | [docs/homework/hw3-mandan-tracker.md](docs/homework/hw3-mandan-tracker.md) |

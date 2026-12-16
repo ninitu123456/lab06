@@ -127,3 +127,18 @@ Chạy ngày 2026-12-16. Đối chiếu từng yêu cầu: [docs/homework/hw2-a1
 | [http-origin-403.txt](hw2-a11y-dev-agent/http-origin-403.txt) | Origin lạ nhận 403, localhost nhận 200, server chỉ nghe 127.0.0.1 |
 | [vitest.txt](hw2-a11y-dev-agent/vitest.txt) | 77 test, gồm test chạy Chromium thật |
 | [static-checks.txt](hw2-a11y-dev-agent/static-checks.txt) | typecheck, lint |
+
+## Homework 3 — Man Dan FC Crisis & Table Tracker
+
+Chạy ngày 2026-12-16 trên bản build production ở máy. Ảnh và log axe, Sentry tạo bằng `npm run evidence` trong `apps/mandan-tracker`. Đối chiếu từng yêu cầu: [docs/homework/hw3-mandan-tracker.md](../homework/hw3-mandan-tracker.md).
+
+| File | Mô tả |
+|---|---|
+| [01-desktop.png](hw3-mandan-tracker/01-desktop.png) | Cả trang trên desktop |
+| [02-fan-story-dialog.png](hw3-mandan-tracker/02-fan-story-dialog.png) | Story phản ứng của fan đang mở |
+| [03-mobile-360.png](hw3-mandan-tracker/03-mobile-360.png) | Cả trang trên điện thoại 360px, không tràn ngang |
+| [axe.txt](hw3-mandan-tracker/axe.txt) | axe: 0 vi phạm trên trang, trong dialog và ở 360px |
+| [vitest.txt](hw3-mandan-tracker/vitest.txt), [e2e.txt](hw3-mandan-tracker/e2e.txt) | 58 test Vitest, 12 test Playwright |
+| [lighthouse-summary.txt](hw3-mandan-tracker/lighthouse-summary.txt), [HTML](hw3-mandan-tracker/lighthouse-median.html), [JSON](hw3-mandan-tracker/lighthouse-median.json) | Lighthouse 3 lần chạy, 100 ở cả 4 hạng mục |
+| [sentry-web-vitals.txt](hw3-mandan-tracker/sentry-web-vitals.txt) | LCP, INP, CLS trong gói tin Sentry (DSN giả, request bị chặn trong trình duyệt) |
+| [static-checks.txt](hw3-mandan-tracker/static-checks.txt) | typecheck, lint, build, `npm audit` |

@@ -534,3 +534,81 @@ it('returns signature', async () => {
 | (3) Root cause | (a) OneDrive đổi file đã đồng bộ thành reparse point và Node báo chúng là symlink; tool không cho thấy số file đã bỏ qua. (b) AI tạo package mới nhưng không thêm vào matrix của `ci.yml`. |
 | (4) Verified manual fix | `entryKind()` so `realpath` để phân biệt symlink thật với file OneDrive; CLI dùng `print()` thay `console.log`; package được thêm vào matrix CI. Kiểm chứng: scanner đọc 159 file trên cùng repo, lint 0 lỗi, 77/77 test pass, có test giữ nguyên việc không đi theo symlink thật. |
 | Commit fix | commit 10 của Homework 2 (cùng commit với entry này; `git log -S "entryKind" --oneline`) |
+
+### Entry #33 — Dùng `sendDefaultPii` đã bị gỡ khỏi Sentry SDK v11
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Khác — Deprecated API |
+| (1) Prompt issued | Ngữ cảnh: task T5 của HW3 trong `TASK_DECOMPOSITION.md` — Sentry RUM "không gửi PII". |
+| (2) Faulty AI output | `Sentry.init({ sendDefaultPii: false })` → `TS2353: 'sendDefaultPii' does not exist in type 'BrowserOptions'`. |
+| (3) Root cause | AI nhớ API của các bản Sentry cũ. Bản v11 thay bằng `dataCollection` và mặc định có thu thập dữ liệu người dùng, nên chỉ xoá dòng báo lỗi thì app vẫn gửi dữ liệu cá nhân. |
+| (4) Verified manual fix | Khai báo `PRIVACY_DATA_COLLECTION` với `userInfo`, `cookies`, `httpHeaders`, `urlQueryParams` đều `false` và `httpBodies: []`. Kiểm chứng: thêm lại `sendDefaultPii` thì `tsc` báo đúng lỗi trên; typecheck hiện 0 lỗi. |
+| Commit fix | `e48d2d9` |
+
+### Entry #34 — Hướng dẫn chỉ đưa khối `scripts` làm `package.json` bị ghi đè
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Khác — Hướng dẫn thiếu ngữ cảnh |
+| (1) Prompt issued | Ngữ cảnh: AI hướng dẫn người dùng thêm script vào `apps/mandan-tracker/package.json`. |
+| (2) Faulty AI output | AI chỉ đưa đoạn `"scripts": { … }` mà không nói rõ là thay một phần. Đoạn này được dán đè lên cả file, npm báo `EJSONPARSE`. |
+| (3) Root cause | AI giả định người đọc sẽ tự ghép đoạn code vào đúng chỗ. Một đoạn JSON tách riêng không phải là file JSON hợp lệ. |
+| (4) Verified manual fix | Khôi phục `package.json` đầy đủ. Từ đó hướng dẫn phải đưa cả file, hoặc ghi rõ dòng cần thay. Kiểm chứng: `npm ci` và mọi script trong `package.json` chạy được. |
+| Commit fix | Lỗi được sửa trước khi commit nên không có commit riêng |
+
+### Entry #35 — Trang tràn ngang ở 360px: lần chẩn đoán đầu tiên sai
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Khác — Accessibility (WCAG 1.4.10 Reflow) |
+| (1) Prompt issued | Ngữ cảnh: E2E "does not overflow horizontally on a 360px phone" fail, yêu cầu AI sửa. |
+| (2) Faulty AI output | AI cho rằng flex item không co được và thêm `.site-main > * { min-width: 0 }`. Test vẫn fail. |
+| (3) Root cause | AI đoán theo nguyên nhân phổ biến, không đo phần tử nào vượt ra ngoài. Thủ phạm là các `<span class="visually-hidden">` trong bảng: chúng có `position: absolute` nhưng khung cuộn không có `position`, nên định vị theo cả trang và thoát khỏi `overflow-x: auto`. |
+| (4) Verified manual fix | `position: relative` cho `.table-scroll`. Dải story mới `.fan-strip` cũng có thuộc tính này. Kiểm chứng: bỏ `position: relative` khỏi hai khung đó thì trang tràn 619px và test fail dù vẫn còn `min-width: 0`; khôi phục thì pass. |
+| Commit fix | `fd5998f` |
+
+### Entry #36 — Thiếu `Sentry.reactErrorHandler` cho `createRoot` của React 19
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Deprecated React Mounting |
+| (1) Prompt issued | Ngữ cảnh: task T5 của HW3 — Sentry RUM cho app React 19. |
+| (2) Faulty AI output | `createRoot(container).render(…)` chỉ bọc `Sentry.ErrorBoundary`, không truyền `onUncaughtError` và `onRecoverableError`. |
+| (3) Root cause | AI dùng cách tích hợp của React 18. Từ React 19, lỗi render được báo qua các callback của `createRoot`, nên lỗi nằm ngoài ErrorBoundary có thể không tới Sentry. |
+| (4) Verified manual fix | `createRoot(container, { onUncaughtError: Sentry.reactErrorHandler(), onRecoverableError: Sentry.reactErrorHandler() })`. Không gắn `onCaughtError` vì ErrorBoundary đã gửi lỗi đó rồi. Kiểm chứng: typecheck đạt, E2E `?sentry-test` vẫn hiện màn hình báo lỗi. |
+| Commit fix | `f4e741d` |
+
+### Entry #37 — Trang production trắng vì cấu hình Sentry sai
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Khác — Thiếu fail-safe |
+| (1) Prompt issued | Ngữ cảnh: task T8, T9 của HW3 — deploy lên Vercel qua GitHub Actions, DSN đặt trong Environment Variables của Vercel. |
+| (2) Faulty AI output | `VITE_SENTRY_DSN` được lưu dạng Secret nên `vercel pull` không lấy được giá trị dùng được. `initSentry()` ném lỗi trước `createRoot`, cả trang trắng. |
+| (3) Root cause | AI để `initSentry()` ném lỗi sớm theo thói quen validate env phía server. Ở trình duyệt, phần giám sát hỏng kéo theo cả app. E2E chạy với DSN rỗng nên không gặp trường hợp DSN sai. |
+| (4) Verified manual fix | `initSentry()` bắt lỗi, ghi `console.error` và trả `false`, app vẫn render. Biến trên Vercel chuyển sang Type = Config vì DSN là giá trị công khai. Kiểm chứng: có regression test "never throws on a misconfigured DSN" trong `sentry.test.ts`. |
+| Commit fix | `4005209` |
+
+### Entry #38 — Hiểu sai đề HW3: làm app theo dõi chuỗi thắng thay vì khủng hoảng
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 3 — Man Dan FC Crisis & Table Tracker |
+| Nhóm lỗi (Slide 29) | Khác — Requirement drift |
+| (1) Prompt issued | Ngữ cảnh: yêu cầu AI phân rã HW3 theo Slide 21 và 32 thành `TASK_DECOMPOSITION.md`. |
+| (2) Faulty AI output | Kế hoạch ghi "theo dõi chuỗi trận (chuỗi hiện tại, chuỗi thắng dài nhất, chuỗi bất bại…)". Chín commit đầu làm đúng kế hoạch này: không có chuỗi thua, bảng xếp hạng, "2nd-from-bottom delta" hay story của fan. Dữ liệu mẫu còn để đội đang thắng 4 trận. |
+| (3) Root cause | Kế hoạch chỉ dẫn Slide 32 (code contract) và bỏ qua đặc tả ở Slide 21. Các test sau đó kiểm tra theo kế hoạch nên CI luôn xanh dù sai đề. |
+| (4) Verified manual fix | Viết lại dữ liệu và UI theo Slide 21: `CrisisHero`, `RelegationDelta`, `StandingsTable`, `FanReactions`. Kiểm chứng: 58 test Vitest và 12 test E2E pass, gồm test chuỗi thua dừng đúng ở trận đầu tiên không thua và test khoảng cách điểm của đội áp chót. |
+| Commit fix | commit 10 của Homework 3 (cùng commit với entry này; `git log -S "RelegationDelta" --oneline`) |

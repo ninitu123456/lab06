@@ -11,9 +11,9 @@ interface MatchTableProps {
 export function MatchTable({ matches }: MatchTableProps) {
   return (
     <section aria-labelledby="history-title">
-      <h2 id="history-title" className="section-title">
+      <h3 id="history-title" className="subsection-title">
         Lịch sử trận đấu
-      </h2>
+      </h3>
       {/* tabIndex + role region: bảng cuộn ngang trên màn hình hẹp vẫn cuộn được bằng bàn phím. */}
       <div className="table-scroll" role="region" aria-labelledby="history-caption" tabIndex={0}>
         <table className="match-table">

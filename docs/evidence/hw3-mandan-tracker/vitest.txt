@@ -1,0 +1,67 @@
+
+ RUN  v5.1.2 lab06/apps/mandan-tracker
+
+ ✓ src/lib/standings.test.ts > rankTable > sorts by points first 2ms
+ ✓ src/lib/standings.test.ts > rankTable > breaks equal points by goal difference, then goals scored, then name 10ms
+ ✓ src/lib/standings.test.ts > rankTable > computes movement, goal difference and the relegation zone without mutating the input 1ms
+ ✓ src/lib/standings.test.ts > rankTable > handles an empty table 0ms
+ ✓ src/lib/standings.test.ts > standingsDelta > second from bottom: gaps to the team above, safety and the bottom 0ms
+ ✓ src/lib/standings.test.ts > standingsDelta > bottom of the table: nothing below 1ms
+ ✓ src/lib/standings.test.ts > standingsDelta > safe team: no gap to safety 1ms
+ ✓ src/lib/standings.test.ts > standingsDelta > leader: no team above 0ms
+ ✓ src/lib/standings.test.ts > standingsDelta > level on points with the team above: gap is 0, goal difference decides 0ms
+ ✓ src/lib/standings.test.ts > standingsDelta > throws a clear error for an unknown team 1ms
+ ✓ src/lib/streaks.test.ts > resultOf > derives W/D/L from the score 2ms
+ ✓ src/lib/streaks.test.ts > sortByDate > sorts oldest first without mutating the input 10ms
+ ✓ src/lib/streaks.test.ts > currentStreak > returns null for no matches 0ms
+ ✓ src/lib/streaks.test.ts > currentStreak > counts the same result backwards from the latest match 1ms
+ ✓ src/lib/streaks.test.ts > currentStreak > a draw breaks a winning streak 0ms
+ ✓ src/lib/streaks.test.ts > currentStreak > does not depend on the input order 0ms
+ ✓ src/lib/streaks.test.ts > longestRun > finds the longest winning run with its dates 0ms
+ ✓ src/lib/streaks.test.ts > longestRun > unbeaten runs include draws 0ms
+ ✓ src/lib/streaks.test.ts > longestRun > is 0 when the condition never holds 0ms
+ ✓ src/lib/streaks.test.ts > longestRun > prefers the most recent run on ties 1ms
+ ✓ src/lib/streaks.test.ts > currentRun > counts the current unbeaten run 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > no matches 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > every match lost 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > a single loss 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > a draw just ended the streak 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > a win just ended the streak 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > losses after a draw count from the draw 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > first loss after a win 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > never lost 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > does not depend on the input order 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > longest streak is split by a draw and by a win 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > longest streak is 0 without losses or matches 0ms
+ ✓ src/lib/streaks.test.ts > losing streak edges > prefers the current streak when it equals an older one 0ms
+ ✓ src/lib/streaks.test.ts > form > returns the last 5 results, newest first 0ms
+ ✓ src/lib/streaks.test.ts > form > returns fewer when fewer matches exist 0ms
+ ✓ src/lib/streaks.test.ts > record > totals W/D/L, goals and points (3 for a win, 1 for a draw) 0ms
+ ✓ src/lib/streaks.test.ts > summarize > combines every metric 0ms
+ ✓ src/lib/format.test.ts > describes table movement in words 3ms
+ ✓ src/lib/format.test.ts > formats goal difference with an explicit sign 0ms
+ ✓ src/lib/format.test.ts > formats ISO dates without shifting the day 1ms
+ ✓ src/data/matches.test.ts > matches.json (real data) > passes the Zod contract 2ms
+ ✓ src/data/matches.test.ts > matches.json (real data) > produces the expected headline numbers 8ms
+ ✓ src/data/matches.test.ts > standings.json (real data) > puts Man Dan FC second from bottom with the expected gaps 0ms
+ ✓ src/data/matches.test.ts > standings.json (real data) > agrees with the league matches in matches.json 0ms
+ ✓ src/data/matches.test.ts > standings.json (real data) > is a possible league table: wins = losses and goals for = goals against 0ms
+ ✓ src/data/matches.test.ts > parseStandingsFile (bad data is rejected) > accepts a valid file 1ms
+ ✓ src/data/matches.test.ts > parseStandingsFile (bad data is rejected) > rejects wrong totals, duplicate teams, bad previous positions and too many relegation spots 1ms
+ ✓ src/data/matches.test.ts > reactions.json > real data has reactions for the latest match 0ms
+ ✓ src/data/matches.test.ts > reactions.json > rejects unknown matches, unknown moods and duplicate ids 1ms
+ ✓ src/data/matches.test.ts > parseMatchesFile (bad data is rejected) > accepts a valid file 0ms
+ ✓ src/data/matches.test.ts > parseMatchesFile (bad data is rejected) > rejects negative goals, bad dates, unknown competitions and duplicate ids 1ms
+ ✓ src/lib/sentry.test.ts > buildSentryOptions > disables Sentry when there is no DSN (dev, E2E, Lighthouse) 3ms
+ ✓ src/lib/sentry.test.ts > buildSentryOptions > enables RUM with tracing, release and environment when a DSN is set 2ms
+ ✓ src/lib/sentry.test.ts > buildSentryOptions > explicitly disables personal data collection (SDK v11 collects it by default) 0ms
+ ✓ src/lib/sentry.test.ts > buildSentryOptions > defaults the trace sample rate to 0.2 0ms
+ ✓ src/lib/sentry.test.ts > buildSentryOptions > rejects an invalid DSN or sample rate instead of silently misbehaving 1ms
+ ✓ src/lib/sentry.test.ts > initSentry (fail-safe) > never throws on a misconfigured DSN — it logs and keeps the app alive (production blank-page regression) 2ms
+ ✓ src/lib/sentry.test.ts > initSentry (fail-safe) > returns false without logging when there is simply no DSN 0ms
+
+ Test Files  5 passed (5)
+      Tests  58 passed (58)
+   Start at  20:02:03
+   Duration  590ms (import 74%, tests 11%, transform 9%, worker 6%)
+

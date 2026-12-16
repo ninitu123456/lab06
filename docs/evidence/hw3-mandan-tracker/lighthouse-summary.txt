@@ -1,0 +1,5 @@
+Lighthouse CI, desktop preset, 3 runs on the production build (local). Gate: median >= 0.95 in all 4 categories.
+run 1: performance 1, accessibility 1, best-practices 1, seo 1, LCP 0.4 s, CLS 0, TBT 0 ms
+run 2: performance 1, accessibility 1, best-practices 1, seo 1, LCP 0.4 s, CLS 0, TBT 0 ms
+run 3 (median): performance 1, accessibility 1, best-practices 1, seo 1, LCP 0.4 s, CLS 0, TBT 0 ms
+assertion failures: 0

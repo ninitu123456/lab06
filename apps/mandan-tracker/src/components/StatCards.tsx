@@ -1,4 +1,4 @@
-import { formatDate } from '../lib/format';
+import { formatDate, formatGoalDifference } from '../lib/format';
 import type { Run, StreakSummary } from '../lib/streaks';
 
 interface StatCardsProps {
@@ -11,28 +11,28 @@ function runDates(run: Run): string | null {
 }
 
 export function StatCards({ summary }: StatCardsProps) {
-  const { longestWin, currentUnbeaten, longestUnbeaten, record } = summary;
+  const { currentLosing, longestLosing, currentWinless, record } = summary;
 
   const cards = [
-    { title: 'Chuỗi thắng dài nhất', value: `${longestWin.length} trận`, detail: runDates(longestWin) },
-    { title: 'Bất bại hiện tại', value: `${currentUnbeaten} trận`, detail: 'Thắng hoặc hoà liên tiếp' },
-    { title: 'Bất bại dài nhất', value: `${longestUnbeaten.length} trận`, detail: runDates(longestUnbeaten) },
+    { title: 'Đang thua liên tiếp', value: `${currentLosing} trận`, detail: 'Tính tới trận gần nhất' },
+    { title: 'Chuỗi thua dài nhất', value: `${longestLosing.length} trận`, detail: runDates(longestLosing) },
+    { title: 'Chưa thắng', value: `${currentWinless} trận`, detail: 'Thua hoặc hoà liên tiếp' },
     {
-      title: 'Thành tích',
-      value: `${record.points} điểm`,
-      detail: `${record.won} thắng – ${record.drawn} hoà – ${record.lost} thua · Hiệu số ${record.goalDifference > 0 ? '+' : ''}${record.goalDifference}`,
+      title: 'Thắng – hoà – thua',
+      value: `${record.won} – ${record.drawn} – ${record.lost}`,
+      detail: `Hiệu số ${formatGoalDifference(record.goalDifference)}`,
     },
   ];
 
   return (
     <section aria-labelledby="stats-title">
-      <h2 id="stats-title" className="section-title">
+      <h3 id="stats-title" className="subsection-title">
         Thống kê chuỗi
-      </h2>
+      </h3>
       <ul className="stat-cards">
         {cards.map((card) => (
           <li key={card.title} className="stat-card">
-            <h3 className="stat-card__title">{card.title}</h3>
+            <h4 className="stat-card__title">{card.title}</h4>
             <p className="stat-card__value">{card.value}</p>
             {card.detail && <p className="stat-card__detail">{card.detail}</p>}
           </li>

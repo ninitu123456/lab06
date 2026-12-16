@@ -1,18 +1,20 @@
-# Man Dan FC — Streak Tracker (Lab 6 · Homework 3)
+# Man Dan FC Crisis & Table Tracker (Lab 6 · Homework 3)
 
 **Live:** https://lab06-two.vercel.app/
 
-Theo dõi chuỗi trận của Man Dan FC: chuỗi hiện tại, chuỗi thắng dài nhất, chuỗi bất bại (hiện tại / dài nhất), phong độ 5 trận và lịch sử trận đấu, lọc theo giải.
+Theo dõi khủng hoảng của Man Dan FC: số trận thua liên tiếp, khoảng cách từ vị trí áp chót tới vùng an toàn, bảng xếp hạng và phản ứng của fan sau trận. Bên dưới là phong độ và lịch sử trận đấu, lọc theo giải. Toàn bộ dữ liệu là hư cấu.
 
 ## Kiến trúc
 
 ```
-src/data/matches.json ──Zod (schema.ts)──► loadMatches.ts ──► lib/streaks.ts (hàm thuần)
-                                                                  │
-                         App.tsx (filter useState + useMemo) ◄────┘
-                           ├─ CompetitionFilter (radio native)
-                           ├─ StreakHero · StatCards · FormGuide (chữ T/H/B, không chỉ màu)
-                           └─ MatchTable (<caption>, scope, vùng cuộn focus được)
+src/data/{matches,standings,reactions}.json ──Zod (schema.ts)──► loadData.ts
+                                                  │
+              lib/streaks.ts · lib/standings.ts (hàm thuần) ──► App.tsx
+                ├─ CrisisHero         chuỗi thua hiện tại, mọi giải
+                ├─ RelegationDelta    vị trí áp chót, khoảng cách điểm
+                ├─ StandingsTable     aria-current + nhãn chữ cho Man Dan FC
+                ├─ FanReactions       dải story + <dialog> gốc, ←/→/Esc
+                └─ Phân tích theo giải: CompetitionFilter → StatCards · FormGuide · MatchTable
 
 main.tsx: initSentry() (fail-safe) → createRoot(onUncaughtError/onRecoverableError = Sentry.reactErrorHandler)
           └─ Sentry.ErrorBoundary → ErrorFallback
@@ -21,7 +23,7 @@ main.tsx: initSentry() (fail-safe) → createRoot(onUncaughtError/onRecoverableE
 | Lớp | Công nghệ | Ghi chú |
 |---|---|---|
 | UI | React 19 + Vite 8 + TypeScript strict | App tĩnh, không gọi API, không font/ảnh ngoài |
-| Dữ liệu | JSON trong repo + Zod 4 | Kết quả W/D/L **tính từ tỉ số**, id phải duy nhất |
+| Dữ liệu | JSON trong repo + Zod 4 | Kết quả W/D/L **tính từ tỉ số**; điểm, hiệu số, thứ hạng **tính từ bảng thô**; id phải duy nhất |
 | Observability | Sentry React SDK v11 | Error + browser tracing (Web Vitals LCP/CLS/INP), `dataCollection` tắt PII, release = commit SHA |
 | Hosting | Vercel (Root Directory `apps/mandan-tracker`) | Security headers + CSP trong `vercel.json`; Vercel KHÔNG tự deploy theo Git |
 
@@ -30,9 +32,10 @@ main.tsx: initSentry() (fail-safe) → createRoot(onUncaughtError/onRecoverableE
 ```powershell
 npm ci
 npm run dev          # http://localhost:5174
-npm test             # Vitest: streak engine, data contract, Sentry options
+npm test             # Vitest: streak, standings, data contract, Sentry options
 npm run test:e2e     # Playwright + axe trên bản build (vite preview :4174)
 npm run lighthouse   # LHCI, assert >= 0.95 cho 4 hạng mục
+npm run evidence     # tạo lại ảnh, axe.txt, sentry-web-vitals.txt trong docs/evidence/hw3-mandan-tracker
 ```
 
 Sentry ở máy: `Copy-Item .env.example .env` rồi điền `VITE_SENTRY_DSN` (để trống = tắt).

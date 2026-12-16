@@ -27,9 +27,11 @@ export interface Record {
 
 export interface StreakSummary {
   current: Streak | null;
-  longestWin: Run;
-  currentUnbeaten: number;
-  longestUnbeaten: Run;
+  /** 0 nếu trận gần nhất không thua. */
+  currentLosing: number;
+  longestLosing: Run;
+  /** Số trận liên tiếp gần nhất không thắng (thua hoặc hoà). */
+  currentWinless: number;
   form: Result[];
   record: Record;
 }
@@ -85,8 +87,18 @@ export function currentRun(matches: readonly Match[], predicate: (result: Result
   return length;
 }
 
-const isWin = (r: Result) => r === 'W';
-const isUnbeaten = (r: Result) => r !== 'L';
+const isLoss = (r: Result) => r === 'L';
+const isWinless = (r: Result) => r !== 'W';
+
+/** Chuỗi thua hiện tại. Trận hoà hoặc thắng gần nhất cắt chuỗi -> 0. */
+export function currentLosingStreak(matches: readonly Match[]): number {
+  return currentRun(matches, isLoss);
+}
+
+/** Chuỗi thua dài nhất kèm ngày đầu / cuối. */
+export function longestLosingStreak(matches: readonly Match[]): Run {
+  return longestRun(matches, isLoss);
+}
 
 /** Phong độ n trận gần nhất, MỚI NHẤT TRƯỚC. */
 export function form(matches: readonly Match[], count = 5): Result[] {
@@ -117,9 +129,9 @@ export function record(matches: readonly Match[]): Record {
 export function summarize(matches: readonly Match[]): StreakSummary {
   return {
     current: currentStreak(matches),
-    longestWin: longestRun(matches, isWin),
-    currentUnbeaten: currentRun(matches, isUnbeaten),
-    longestUnbeaten: longestRun(matches, isUnbeaten),
+    currentLosing: currentLosingStreak(matches),
+    longestLosing: longestLosingStreak(matches),
+    currentWinless: currentRun(matches, isWinless),
     form: form(matches),
     record: record(matches),
   };

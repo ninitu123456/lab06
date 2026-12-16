@@ -1,0 +1,17 @@
+
+Running 12 tests using 6 workers
+
+  ok  2 [chromium] › e2e\tracker.e2e.ts:9:3 › crisis counter and standings › crisis counter shows the current losing streak with a clean console (1.4s)
+  ok  1 [chromium] › e2e\tracker.e2e.ts:21:3 › crisis counter and standings › losing streak ends exactly at the first match that is not a loss (1.5s)
+  ok  5 [chromium] › e2e\tracker.e2e.ts:28:3 › crisis counter and standings › second-from-bottom delta shows position, movement and points gaps (1.5s)
+  ok  4 [chromium] › e2e\tracker.e2e.ts:41:3 › crisis counter and standings › standings mark Man Dan FC with aria-current and text, not colour alone (1.5s)
+  ok  6 [chromium] › e2e\tracker.e2e.ts:59:3 › fan reaction stories › open, navigate and close with the keyboard, focus returns to the story (1.7s)
+  ok  3 [chromium] › e2e\tracker.e2e.ts:79:3 › fan reaction stories › prev/next keep focus at both ends so the arrow keys still work (2.0s)
+  ok  8 [chromium] › e2e\tracker.e2e.ts:116:3 › analysis by competition › form guide is readable without colour (text names for each result) (1.0s)
+  ok  7 [chromium] › e2e\tracker.e2e.ts:98:3 › analysis by competition › filter works with the keyboard only and leaves the crisis counter alone (1.2s)
+  ok 10 [chromium] › e2e\tracker.e2e.ts:137:3 › accessibility and layout › both tables sit in keyboard-focusable scroll regions (1.0s)
+  ok 11 [chromium] › e2e\tracker.e2e.ts:146:3 › accessibility and layout › does not overflow horizontally on a 360px phone (851ms)
+  ok 12 [chromium] › e2e\tracker.e2e.ts:155:1 › ?sentry-test shows the error fallback rendered by Sentry.ErrorBoundary (777ms)
+  ok  9 [chromium] › e2e\tracker.e2e.ts:125:3 › accessibility and layout › no WCAG 2.2 A/AA violations on the page and inside the story dialog (axe-core) (2.3s)
+
+  12 passed (9.2s)
