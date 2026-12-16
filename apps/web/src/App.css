@@ -10,13 +10,21 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #d4d4d8;
-  background: #ffffff;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .logo {
   font-size: 1.25rem;
   margin: 0;
+}
+
+.app-header__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .auth-nav {
@@ -37,17 +45,22 @@ button {
   min-height: 44px;
   min-width: 44px;
   padding: 0.5rem 1rem;
-  border: 1px solid #1d4ed8;
+  border: 1px solid var(--accent-text);
   border-radius: 8px;
-  background: #1d4ed8;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   font: inherit;
   cursor: pointer;
 }
 
 button[type='button'] {
-  background: #ffffff;
-  color: #1d4ed8;
+  background: var(--surface);
+  color: var(--accent-text);
+}
+
+button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 button:disabled,
@@ -59,12 +72,14 @@ button[aria-disabled='true'] {
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #f59e0b;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 .auth-dialog {
   width: min(420px, 92vw);
+  background: var(--surface);
+  color: var(--text);
   border: none;
   border-radius: 12px;
   padding: 1.5rem;
@@ -94,8 +109,10 @@ textarea:focus-visible {
 .field textarea {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #71717a;
+  border: 1px solid var(--border-input);
   border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
   font: inherit;
 }
 
@@ -104,13 +121,13 @@ textarea:focus-visible {
 }
 
 .field input[aria-invalid='true'] {
-  border-color: #b91c1c;
+  border-color: var(--danger);
 }
 
 .field-error,
 .form-error {
   margin: 0;
-  color: #b91c1c;
+  color: var(--danger);
   font-size: 0.875rem;
 }
 
@@ -130,7 +147,7 @@ textarea:focus-visible {
 
 .hint {
   margin: 0;
-  color: #52525b;
+  color: var(--text-muted);
 }
 
 .composer {
@@ -139,8 +156,8 @@ textarea:focus-visible {
   gap: 1rem;
   padding: 1.25rem;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #d4d4d8;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .composer h2,
@@ -157,7 +174,7 @@ textarea:focus-visible {
 
 .post-stream__status {
   margin: 0;
-  color: #52525b;
+  color: var(--text-muted);
   min-height: 1.5em;
 }
 
@@ -176,8 +193,8 @@ textarea:focus-visible {
   gap: 0.75rem;
   padding: 1rem;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #d4d4d8;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .post-card__header {
@@ -193,7 +210,7 @@ textarea:focus-visible {
 }
 
 .post-card__header time {
-  color: #52525b;
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
@@ -202,7 +219,7 @@ textarea:focus-visible {
   max-height: 420px;
   object-fit: cover;
   border-radius: 8px;
-  background: #e4e4e7;
+  background: var(--surface-muted);
 }
 
 .post-card__caption {
@@ -214,16 +231,11 @@ textarea:focus-visible {
   gap: 0.5rem;
 }
 
-.post-card__actions button[aria-pressed='true'] {
-  background: #1d4ed8;
-  color: #ffffff;
-}
-
 /* ===== Exercise 1.1 — Direct upload progress ===== */
 .upload-progress {
   width: 100%;
   height: 12px;
-  accent-color: #1d4ed8;
+  accent-color: var(--accent-text);
 }
 
 /* ===== Homework 1 — Stories ===== */
@@ -240,7 +252,7 @@ textarea:focus-visible {
 
 .stories__status {
   margin: 0;
-  color: #52525b;
+  color: var(--text-muted);
   min-height: 1.5em;
 }
 
@@ -275,8 +287,8 @@ textarea:focus-visible {
   height: 64px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #1d4ed8;
-  background: #e4e4e7;
+  border: 3px solid var(--accent-text);
+  background: var(--surface-muted);
 }
 
 .stories__name {
@@ -285,11 +297,13 @@ textarea:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.875rem;
-  color: #18181b;
+  color: var(--text);
 }
 
 .story-viewer {
   width: min(480px, 92vw);
+  background: var(--surface);
+  color: var(--text);
   border: none;
   border-radius: 12px;
   padding: 1.25rem;
@@ -311,7 +325,7 @@ textarea:focus-visible {
 
 .story-viewer__meta {
   margin: 0.25rem 0 0;
-  color: #52525b;
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
@@ -320,7 +334,7 @@ textarea:focus-visible {
   max-height: 60vh;
   object-fit: contain;
   border-radius: 8px;
-  background: #18181b;
+  background: var(--media-backdrop);
 }
 
 .story-viewer__caption {
@@ -342,7 +356,7 @@ textarea:focus-visible {
 
 .post-stream__pending {
   margin: 0 0 0.25rem;
-  color: #52525b;
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
@@ -358,10 +372,10 @@ textarea:focus-visible {
 .sync-badge {
   margin: 0;
   padding: 0.25rem 0.75rem;
-  border: 1px solid #b45309;
+  border: 1px solid var(--warning);
   border-radius: 999px;
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--warning-surface);
+  color: var(--warning-text);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -382,16 +396,16 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.75rem;
-  border: 1px solid #b91c1c;
+  border: 1px solid var(--danger);
   border-radius: 8px;
-  background: #fef2f2;
+  background: var(--danger-surface);
 }
 
 .failed-posts__message {
   margin: 0;
   flex: 1 1 14rem;
   overflow-wrap: anywhere;
-  color: #991b1b;
+  color: var(--danger-text);
 }
 
 .failed-posts__actions {

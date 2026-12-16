@@ -19,8 +19,7 @@ test.describe('Evidence feed', () => {
 
     await like.focus();
     await page.keyboard.press('Space');
-    const unlike = page.getByRole('button', { name: `Bỏ thích bài của ${POSTS[0]!.username}` });
-    await expect(unlike).toHaveAttribute('aria-pressed', 'true');
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
 
     await page.keyboard.press('Enter');
     await expect(like).toHaveAttribute('aria-pressed', 'false');

@@ -159,9 +159,8 @@ test.describe('0.2 feed delta sync', () => {
     const like = page.getByRole('button', { name: `Thích bài của ${POSTS[0]!.username}` });
     await like.focus();
     await page.keyboard.press('Space');
-    const unlike = page.getByRole('button', { name: `Bỏ thích bài của ${POSTS[0]!.username}` });
-    await expect(unlike).toHaveAttribute('aria-pressed', 'true');
-    await expect(unlike).toBeFocused();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await expect(like).toBeFocused();
     await page.screenshot({ path: target('0.2-feed-delta-sync/02-aria-pressed-toggle.png') });
   });
 

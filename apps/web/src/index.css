@@ -1,8 +1,48 @@
+/*
+ * Design token. Mỗi màu khai báo một lần với hai giá trị: light-dark(<sáng>, <tối>).
+ * Trình duyệt chọn giá trị theo `color-scheme`, nên đổi theme chỉ là đổi color-scheme ở <html>.
+ * Component chỉ dùng token, không viết mã màu. Tương phản của từng cặp được axe kiểm tra ở cả hai theme.
+ */
 :root {
+  color-scheme: light dark; /* chưa chọn gì: theo hệ điều hành */
+
+  --bg: light-dark(#f4f4f5, #09090b);
+  --surface: light-dark(#ffffff, #18181b);
+  --surface-muted: light-dark(#e4e4e7, #27272a);
+  --media-backdrop: light-dark(#18181b, #09090b);
+  --border: light-dark(#d4d4d8, #3f3f46);
+  --border-input: light-dark(#71717a, #a1a1aa);
+
+  --text: light-dark(#18181b, #f4f4f5);
+  --text-muted: light-dark(#52525b, #a1a1aa);
+
+  /* Nút chính: chữ trắng trên nền xanh ở cả hai theme. Chữ và viền xanh trên nền tối phải sáng hơn. */
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --accent-text: light-dark(#1d4ed8, #93c5fd);
+
+  --danger: light-dark(#b91c1c, #fca5a5);
+  --danger-surface: light-dark(#fef2f2, #450a0a);
+  --danger-text: light-dark(#991b1b, #fecaca);
+
+  --warning: light-dark(#b45309, #f59e0b);
+  --warning-surface: light-dark(#fffbeb, #451a03);
+  --warning-text: light-dark(#78350f, #fde68a);
+
+  --focus-ring: #f59e0b;
+
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
-  color: #18181b;
-  background: #f4f4f5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,

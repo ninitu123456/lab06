@@ -47,26 +47,25 @@ export const EvidencePostCard = memo(function EvidencePostCard({ post }: Evidenc
 
       <p className="post-card__caption">{post.caption}</p>
 
+      {/* Tên nút không đổi theo trạng thái: aria-pressed đã nói đang bật hay tắt, và nhãn luôn chứa chữ nhìn thấy (WCAG 2.5.3). */}
       <div className="post-card__actions">
         <button
           type="button"
           aria-pressed={liked}
-          aria-label={liked ? `Bỏ thích bài của ${post.username}` : `Thích bài của ${post.username}`}
+          aria-label={`Thích bài của ${post.username}`}
           disabled={pending}
           onClick={() => setLiked((value) => !value)}
         >
-          {liked ? '♥ Đã thích' : '♡ Thích'}
+          <span aria-hidden="true">{liked ? '♥' : '♡'} </span>Thích
         </button>
         <button
           type="button"
           aria-pressed={verified}
-          aria-label={
-            verified ? `Bỏ xác minh bài của ${post.username}` : `Xác minh bài của ${post.username}`
-          }
+          aria-label={`Xác minh bài của ${post.username}`}
           disabled={pending}
           onClick={() => setVerified((value) => !value)}
         >
-          {verified ? '✔ Đã xác minh' : 'Xác minh'}
+          {verified && <span aria-hidden="true">✔ </span>}Xác minh
         </button>
       </div>
     </article>

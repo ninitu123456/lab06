@@ -4,6 +4,7 @@ import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
 import { StoriesCarousel } from './components/StoriesCarousel';
 import { StoryComposer } from './components/StoryComposer';
+import { ThemeToggle } from './components/ThemeToggle';
 import { useAuth } from './hooks/useAuth';
 import { useOutbox } from './hooks/useOutbox';
 import { useSocialFeed } from './hooks/useSocialFeed';
@@ -33,29 +34,32 @@ export default function App() {
       <header className="app-header">
         <h1 className="logo">S3T Evidence Feed</h1>
 
-        <nav aria-label="Tài khoản" className="auth-nav">
-          {initializing ? (
-            <span aria-live="polite">Đang kiểm tra phiên…</span>
-          ) : user ? (
-            <>
-              <span>
-                Xin chào, <strong>{user.displayName ?? user.email}</strong>
-              </span>
-              <button type="button" onClick={signOut}>
-                Đăng xuất
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={() => openDialog('signin')}>
-                Đăng nhập
-              </button>
-              <button type="button" onClick={() => openDialog('signup')}>
-                Đăng ký
-              </button>
-            </>
-          )}
-        </nav>
+        <div className="app-header__controls">
+          <ThemeToggle />
+          <nav aria-label="Tài khoản" className="auth-nav">
+            {initializing ? (
+              <span aria-live="polite">Đang kiểm tra phiên…</span>
+            ) : user ? (
+              <>
+                <span>
+                  Xin chào, <strong>{user.displayName ?? user.email}</strong>
+                </span>
+                <button type="button" onClick={signOut}>
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => openDialog('signin')}>
+                  Đăng nhập
+                </button>
+                <button type="button" onClick={() => openDialog('signup')}>
+                  Đăng ký
+                </button>
+              </>
+            )}
+          </nav>
+        </div>
       </header>
 
       {/* Thay <center> (HTML4 obsolete) bằng <main> + CSS flex. */}
