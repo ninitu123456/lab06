@@ -18,3 +18,5 @@
 - Chọn ảnh luôn dùng `ImageField`; nhận dạng ảnh bằng `readImageType` (`src/lib/imageFile.ts`), không dùng `file.type`. Bước này chỉ báo lỗi sớm, bước quyết định nằm ở API.
 - Màu chỉ lấy từ token trong `src/index.css` (`light-dark()`), không viết mã màu trong component hay `App.css`. Thêm màn hình mới thì thêm vào `e2e/screens.ts` để axe kiểm tra tương phản ở cả hai theme.
 - Mọi phần tử bấm được tối thiểu 44x44 px, không gỡ `outline`. Nút đang chạy dùng `aria-disabled`, không dùng `disabled` (mất focus). Hộp thoại mới phải có trong `e2e/keyboard.e2e.ts`.
+- Chữ do AI stream về luôn đi qua `createFrameBatcher`, không `setState` mỗi token. State của phần stream nằm trong component nhỏ nhất (`CaptionSuggestion`) để bảng tin không render theo.
+- Nội dung AI viết chỉ thay chữ của người dùng sau khi họ bấm đồng ý. Kết nối đứt giữa chừng thì bỏ phần dở.

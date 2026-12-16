@@ -1,5 +1,6 @@
 import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
+import { CaptionSuggestion } from './CaptionSuggestion';
 import { FailedPosts } from './FailedPosts';
 import { ImageField } from './ImageField';
 import { temporaryPostId, type FeedPost } from '../lib/feed';
@@ -15,6 +16,8 @@ interface PostComposerProps {
   /** Thêm card tạm ngay lập tức (React 19 useOptimistic) — phải gọi trong transition. */
   onOptimistic: (temp: FeedPost) => void;
 }
+
+const MAX_CAPTION = 500; // phải khớp ComposerSchema
 
 type Phase = 'idle' | SendPhase;
 
@@ -38,6 +41,7 @@ export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostCo
   const [sendingId, setSendingId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
   // Lần đăng chưa thành công gần nhất: bấm lại cùng nội dung thì dùng lại clientRequestId.
   const submissionRef = useRef<Submission | null>(null);
 
@@ -74,6 +78,13 @@ export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostCo
       setSendingId(null);
       setPhase('idle');
     });
+  };
+
+  const acceptSuggestion = (text: string) => {
+    const caption = captionRef.current;
+    if (!caption) return;
+    caption.value = text.slice(0, MAX_CAPTION);
+    caption.focus(); // nút "Dùng gợi ý này" biến mất: đưa người dùng tới chữ vừa được điền
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -134,8 +145,14 @@ export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostCo
 
       <div className="field">
         <label htmlFor={captionId}>Mô tả</label>
-        <textarea id={captionId} name="caption" rows={3} maxLength={500} readOnly={busy} />
+        <textarea ref={captionRef} id={captionId} name="caption" rows={3} maxLength={MAX_CAPTION} readOnly={busy} />
       </div>
+      <CaptionSuggestion
+        getDraft={() => captionRef.current?.value ?? ''}
+        getIdToken={() => user.getIdToken()}
+        onAccept={acceptSuggestion}
+        disabled={busy}
+      />
 
       <ImageField label="Ảnh (JPEG/PNG/WebP, tối đa 5MB)" disabled={busy} onCheck={setError} />
 

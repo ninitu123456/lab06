@@ -82,9 +82,10 @@ jobs:
       run:
         working-directory: apps/api
     # Cùng phiên bản với docker-compose.yml. Tài khoản chỉ tồn tại trong máy CI dùng một lần, không phải secret.
+    # Lấy từ bản sao Docker Hub của Google (cùng digest): Docker Hub giới hạn lượt tải theo IP, mà máy CI dùng chung IP.
     services:
       postgres:
-        image: postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: lab06
           POSTGRES_PASSWORD: lab06_dev_only
@@ -94,7 +95,7 @@ jobs:
           --health-cmd "pg_isready -U lab06 -d lab06"
           --health-interval 3s --health-timeout 3s --health-retries 20
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
@@ -115,7 +116,7 @@ jobs:
       # `services:` không truyền được tham số cho mongod, mà change stream bắt buộc phải có --replSet.
       - name: Start MongoDB as a one-node replica set
         run: |
-          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mirror.gcr.io/library/mongo:8 --replSet rs0 --bind_ip_all
           init="try { rs.status().ok } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }
                 if (!db.hello().isWritablePrimary) quit(1)"
           for _ in $(seq 1 30); do

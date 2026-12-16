@@ -52,6 +52,18 @@ export const SCREENS: { name: string; open: (page: Page) => Promise<void> }[] = 
     },
   },
   {
+    name: 'AI caption suggestion ready',
+    open: async (page) => {
+      await page.route('**/api/v2/captions/suggest', (route) =>
+        route.fulfill({ contentType: 'text/plain; charset=utf-8', body: 'Khán đài B lúc mở cổng trước trận chung kết.' }),
+      );
+      await signedIn(page);
+      await page.getByLabel('Mô tả').fill('trận chung kết, khán đài B');
+      await page.getByRole('button', { name: 'Gợi ý mô tả bằng AI' }).click();
+      await expect(page.getByRole('button', { name: 'Dùng gợi ý này' })).toBeVisible();
+    },
+  },
+  {
     name: 'post waiting offline',
     open: async (page) => {
       await signedIn(page);
