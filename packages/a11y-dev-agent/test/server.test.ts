@@ -53,6 +53,12 @@ describe('a11y-dev-agent MCP server', () => {
     expect(result.isError).toBe(true);
   });
 
+  it('scan_env_secrets refuses directories outside the repo root', async () => {
+    const result = await client.callTool({ name: 'scan_env_secrets', arguments: { dir: '../../..' } });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('escapes the repo root');
+  });
+
   it('audit_wcag_route refuses non-local hosts without launching a browser', async () => {
     const result = await client.callTool({ name: 'audit_wcag_route', arguments: { url: 'https://example.com/' } });
     expect(result.isError).toBe(true);

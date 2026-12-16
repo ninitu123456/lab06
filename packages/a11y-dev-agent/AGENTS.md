@@ -2,6 +2,7 @@
 
 ## Commands
 - `npm run start:stdio` — MCP server qua stdio
+- `npm run start:http` — MCP Streamable HTTP tại http://127.0.0.1:3334/mcp (chỉ localhost, Origin lạ -> 403)
 - `npm run typecheck` · `npm run lint` · `npm test`
 
 ## Local rules

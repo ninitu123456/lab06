@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start:stdio": "tsx src/stdio.ts",
+    "start:http": "tsx src/http.ts",
     "browsers": "playwright install chromium",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -13,6 +14,7 @@
   },
   "dependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "diff": "^8.0.2",
     "playwright": "^1.66.0",
