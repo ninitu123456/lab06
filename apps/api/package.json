@@ -16,6 +16,7 @@
     "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
     "db:migrate:dev": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate dev && prisma generate",
     "db:seed": "node --env-file-if-exists=.env --import tsx prisma/seed.ts",
+    "role:grant": "node --env-file-if-exists=.env --import tsx scripts/grantRole.ts",
     "db:studio": "node --env-file-if-exists=.env node_modules/prisma/build/index.js studio"
   },
   "keywords": [],

@@ -2,8 +2,10 @@ import mongoose from 'mongoose';
 import { env } from './env.js';
 import { createApp } from './app.js';
 import { adminAuth } from './lib/firebaseAdmin.js';
+import { createDatabase } from './lib/prisma.js';
 import { pusher } from './lib/pusher.js';
 import { createAuthGuard } from './middleware/auth.js';
+import { createPrismaUserRepository } from './repositories/userRepository.js';
 
 const authGuard = createAuthGuard(async (token) => {
   const decoded = await adminAuth.verifyIdToken(token);
@@ -12,8 +14,12 @@ const authGuard = createAuthGuard(async (token) => {
 
 const cloudinaryPrefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
 
+const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
+if (!database) console.warn('[api] DATABASE_URL is not set: users and moderation are disabled');
+
 const app = createApp({
   authGuard,
+  userRepo: database ? createPrismaUserRepository(database) : undefined,
   resolveUsername: async (uid, fallback) => {
     const record = await adminAuth.getUser(uid);
     return record.displayName ?? fallback ?? 'anonymous';
