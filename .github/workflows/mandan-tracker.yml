@@ -1,0 +1,130 @@
+name: Man Dan FC Tracker CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mandan-tracker/**'
+      - '.github/workflows/mandan-tracker.yml'
+  pull_request:
+    paths:
+      - 'apps/mandan-tracker/**'
+      - '.github/workflows/mandan-tracker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mandan-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  APP_DIR: apps/mandan-tracker
+
+jobs:
+  quality:
+    name: mandan · typecheck, lint, unit, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mandan-tracker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/mandan-tracker/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: mandan · Playwright + axe
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mandan-tracker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/mandan-tracker/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mandan-playwright-report
+          path: apps/mandan-tracker/playwright-report
+          retention-days: 7
+
+  lighthouse:
+    name: mandan · Lighthouse CI (>= 95)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mandan-tracker
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/mandan-tracker/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Assert >= 0.95 cho 4 hạng mục (lighthouserc.json); link report public in ra log để làm bằng chứng.
+      - run: npx lhci autorun --upload.target=temporary-public-storage
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mandan-lighthouse
+          path: apps/mandan-tracker/.lighthouseci
+          retention-days: 14
+          if-no-files-found: ignore
+
+  deploy:
+    name: mandan · deploy to Vercel
+    needs: [quality, e2e, lighthouse]
+    # PR từ fork không có secrets -> bỏ qua deploy thay vì đỏ.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      PROD_FLAG: ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Chạy ở repo root: project Vercel đã đặt Root Directory = apps/mandan-tracker.
+      - name: Pull Vercel project settings + env (VITE_SENTRY_DSN)
+        run: npx --yes vercel@latest pull --yes --environment=$VERCEL_ENV --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Build (uploads hidden source maps to Sentry, then deletes them)
+        run: npx --yes vercel@latest build $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+      - name: Deploy prebuilt output
+        id: deploy
+        run: |
+          url=$(npx --yes vercel@latest deploy --prebuilt $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Deployed to $VERCEL_ENV: $url" >> "$GITHUB_STEP_SUMMARY"
