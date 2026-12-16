@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import type { GitHubReader } from './lib/github.js';
 import { registerAuditPreviewA11y } from './tools/auditPreviewA11y.js';
 import { registerGetPrDiff } from './tools/getPrDiff.js';
+import { registerMeasureWebVitals } from './tools/measureWebVitals.js';
 
 export const SERVER_NAME = 'mcp-pr-reviewer';
 export const SERVER_VERSION = '1.0.0';
@@ -23,5 +24,6 @@ export function createReviewerServer({ github, previewOrigins }: ReviewerDeps): 
   );
   registerGetPrDiff(server, github);
   registerAuditPreviewA11y(server, previewOrigins);
+  registerMeasureWebVitals(server, previewOrigins);
   return server;
 }
