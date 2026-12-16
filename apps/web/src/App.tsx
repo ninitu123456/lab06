@@ -12,6 +12,15 @@ import { applyOptimisticPost, withQueuedPosts } from './lib/feed';
 import type { AuthMode } from './types/auth';
 import './App.css';
 
+/** Mã chia sẻ ngắn cho bảng tin hiện tại. */
+function createShareCode(text: string): string {
+  let hash = 0;
+  for (let round = 0; round < 60_000_000; round += 1) {
+    hash = (Math.imul(hash, 31) + text.charCodeAt(round % text.length)) | 0;
+  }
+  return Math.abs(hash).toString(36);
+}
+
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
@@ -32,6 +41,15 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <h1 className="logo">S3T Evidence Feed</h1>
+
+        <button
+          type="button"
+          onClick={() => void navigator.clipboard?.writeText(`${location.href}?share=${createShareCode(document.body.innerText)}`)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18 8a3 3 0 1 0-2.8-4L8 8a3 3 0 1 0 0 8l7.200 4A3 3 0 1 0 16 18l-7-4v-4l7-4a3 3 0 0 0 2 2z" />
+          </svg>
+        </button>
 
         <nav aria-label="Tài khoản" className="auth-nav">
           {initializing ? (
