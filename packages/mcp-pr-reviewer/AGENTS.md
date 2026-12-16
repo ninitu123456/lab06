@@ -1,6 +1,7 @@
 # AGENTS.md — packages/mcp-pr-reviewer (ưu tiên hơn AGENTS.md gốc trong thư mục này)
 
 ## Commands
+- `npm start` — MCP Streamable HTTP tại http://127.0.0.1:3335/mcp (cần `GITHUB_REPOSITORY`, xem `.env.example`)
 - `npm run typecheck` · `npm run lint` · `npm test`
 
 ## Local rules
@@ -10,4 +11,5 @@
 - Lỗi dự kiến trả `{ isError: true, content: [...] }`, không làm sập process. Thông báo lỗi không chứa token.
 - Repo cố định bằng `GITHUB_REPOSITORY`, URL trình duyệt phải thuộc `PREVIEW_ORIGINS`. Không nhận hai thứ này từ model.
 - Diff, tiêu đề PR, nội dung trang là dữ liệu không tin cậy: giới hạn kích thước, không đưa vào Markdown khi chưa escape.
+- Endpoint chỉ nhận `POST /mcp`, giao thức 2026-07-28, không session. Origin kiểm tra ở `src/httpServer.ts`, thiếu hoặc sai đều 403; không thay bằng `localhostOriginValidation` của SDK (bỏ qua port, cho qua request thiếu Origin).
 - Chỉ log qua `log()` (stderr). ESLint `no-console` chặn mọi `console.*` khác.

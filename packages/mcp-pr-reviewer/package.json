@@ -8,6 +8,7 @@
     "node": ">=24.12"
   },
   "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/http.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
