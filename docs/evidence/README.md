@@ -148,3 +148,16 @@ Chạy ngày 2026-12-16 trên bản build production ở máy. Ảnh và log axe
 | [06-live-desktop.png](hw3-mandan-tracker/06-live-desktop.png), [07-live-mobile-360.png](hw3-mandan-tracker/07-live-mobile-360.png) | Trang production https://lab06-two.vercel.app/ sau khi deploy |
 | [08-live-headers-csp.png](hw3-mandan-tracker/08-live-headers-csp.png), [.txt](hw3-mandan-tracker/08-live-headers-csp.txt) | Header của production, gồm CSP (output của `curl -I`) |
 | [09-live-sentry-test.png](hw3-mandan-tracker/09-live-sentry-test.png) | Màn hình báo lỗi trên production sau khi bấm nút `/?sentry-test` |
+
+## Bonus A1 — Optimistic UI, Idempotency & Offline Queue
+
+Tài liệu: [docs/bonus/a1-offline-queue.md](../bonus/a1-offline-queue.md). Ảnh tạo bằng `npx playwright test -c playwright.evidence.config.ts a1`.
+
+| File | Mô tả |
+|---|---|
+| [01-pending-sync-badge.png](bonus-a1-offline-queue/01-pending-sync-badge.png) | Đăng bài khi offline: card có badge "Đang chờ đồng bộ" và nút Huỷ |
+| [02-synced-after-online.png](bonus-a1-offline-queue/02-synced-after-online.png) | Có mạng trở lại: bài tự gửi, badge biến mất |
+| [03-timeout-failure-banner.png](bonus-a1-offline-queue/03-timeout-failure-banner.png) | Timeout: card bị gỡ khỏi feed, form hiện banner Thử lại / Huỷ |
+| [04-failure-banner-360px.png](bonus-a1-offline-queue/04-failure-banner-360px.png) | Banner trên màn hình 360px, không tràn ngang |
+| [indexeddb-outbox.txt](bonus-a1-offline-queue/indexeddb-outbox.txt) | Nội dung IndexedDB trước và sau khi đồng bộ |
+| [mongodb-concurrent-posts.txt](bonus-a1-offline-queue/mongodb-concurrent-posts.txt) | 10 request song song trên MongoDB thật chỉ tạo 1 document |

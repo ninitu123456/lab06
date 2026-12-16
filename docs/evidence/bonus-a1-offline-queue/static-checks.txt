@@ -1,0 +1,48 @@
+===== web-type (exit 0)
+
+> web@0.0.0 typecheck
+> tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.e2e.json --noEmit
+
+===== web-lint (exit 0)
+
+> web@0.0.0 lint
+> eslint .
+
+===== web-build (exit 0)
+
+> web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 152 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.48 kB │ gzip:   0.32 kB
+dist/assets/index-Pp90i2R2.css    4.72 kB │ gzip:   1.40 kB
+dist/assets/index-D488uHm0.js   513.49 kB │ gzip: 154.98 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 207ms
+===== api-type (exit 0)
+
+> api@1.0.0 typecheck
+> tsc --noEmit
+
+===== api-lint (exit 0)
+
+> api@1.0.0 lint
+> eslint .
+
+===== scan (exit 0)
+
+> mcp-audit-server@1.0.0 scan
+> tsx src/scan.ts --secrets ../.. --wcag ../../apps/web/src
+
+[mcp-audit-server] check_env_leaks ../..: 0 finding(s)
+[mcp-audit-server] audit_wcag_buttons ../../apps/web/src: 0 violation(s)
+[mcp-audit-server] PASS: no findings

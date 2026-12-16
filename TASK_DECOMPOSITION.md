@@ -585,3 +585,11 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Trình duyệt chặn IndexedDB | Chuyển sang hàng đợi trong bộ nhớ: vẫn đăng được, chỉ mất bài chờ khi đóng tab |
 | Tải lại trang khi đang offline | Ngoài phạm vi: app chưa có service worker nên không mở được khi offline; bài chờ vẫn còn và được gửi ở lần mở app kế tiếp |
 | Thêm thư viện | Chỉ thêm `fake-indexeddb` (devDependency); IndexedDB dùng API gốc, không thêm gì vào bundle |
+
+---
+
+## Trạng thái Bonus
+
+| Bài | Trạng thái | Tài liệu |
+|---|---|---|
+| Bonus A1 — Optimistic UI, Idempotency & Offline Queue | ✅ Bonus A1 hoàn tất (10 commit) | [docs/bonus/a1-offline-queue.md](docs/bonus/a1-offline-queue.md) |

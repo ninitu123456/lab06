@@ -1,0 +1,31 @@
+While offline (POST /api/v2/posts sent: 0)
+{
+  "database": "lab06-outbox",
+  "version": 2,
+  "posts": [
+    {
+      "clientRequestId": "534b2d92-f4b7-4e5d-b708-f68a0de428d3",
+      "authorUid": "uid-e2e",
+      "username": "e2e_reporter",
+      "caption": "Bằng chứng chụp lúc mất mạng",
+      "status": "pending",
+      "attempts": 0,
+      "createdAt": "2026-12-16T14:41:01.165Z"
+    }
+  ],
+  "media": [
+    {
+      "clientRequestId": "534b2d92-f4b7-4e5d-b708-f68a0de428d3",
+      "name": "evidence.png",
+      "blob": "Blob(image/png, 70 bytes)"
+    }
+  ]
+}
+
+After the window went online (POST /api/v2/posts sent: 1)
+{
+  "database": "lab06-outbox",
+  "version": 2,
+  "posts": [],
+  "media": []
+}

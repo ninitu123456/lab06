@@ -12,3 +12,4 @@
 - Mongoose 8: `mongoose.connect(uri, { serverSelectionTimeoutMS })`, không flag cũ, không callback. Giữ Mongoose 8 (xem TASK_DECOMPOSITION 1.2).
 - `app.listen(PORT, '127.0.0.1')` — không bind `0.0.0.0`.
 - Test tạo app qua `createApp(deps)` để inject auth giả; không import `src/server.ts` trong test.
+- Request lặp cùng `clientRequestId`: trả document cũ qua `sendReplay` (200 + `Idempotent-Replayed: true`), không ghi DB, không phát Pusher.

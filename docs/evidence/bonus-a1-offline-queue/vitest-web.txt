@@ -1,0 +1,106 @@
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > feed and stories share ONE Pusher connection 47ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > disconnects only after the LAST lease is released 7ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > releasing the same lease twice does not break the counter 6ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > creates a fresh connection after everything was released (StrictMode remount) 2ms
+ ✓ src/lib/submission.test.ts > nextSubmission > keeps the id when the same content is retried 21ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the caption changes 2ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file name changes 1ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file version changes 1ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id after a successful submission (previous is cleared) 3ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > puts a waiting post on top, marked as queued 10ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > never leaves a failed post as a stuck card in the feed 1ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > drops the queued card once the real post is in the feed 0ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > keeps the queued card when another author happens to use the same clientRequestId 1ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > shows the temporary card on top while the post is being created 4ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > hides the temporary card once the real post with the same clientRequestId is in state 2ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > keeps the temporary card when other posts (different clientRequestId) arrive 1ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > inserts f_auto,q_auto and a width limit right after /image/upload/ 4ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves blob: previews of optimistic cards untouched 1ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves non-Cloudinary URLs untouched 1ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > builds one candidate per width 1ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > returns undefined for non-Cloudinary URLs (no srcset attribute) 0ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > returns the validated signature on HTTP 200 52ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > sends only metadata (no binary) with a Bearer token 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws UploadError with status 401 when the token is rejected 3ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the signature ttl is longer than 1 hour (contract Slide 30) 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the server leaks an unexpected payload shape 1ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > rejects disallowed MIME types before any network call 3ms
+ ✓ src/lib/mediaUpload.test.ts > buildCloudinaryFormData > echoes exactly the signed params and never includes an API secret 4ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > reports upload progress in percent and uploads straight to Cloudinary 3ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects with the HTTP status when Cloudinary refuses the signature 1ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects when the user cancels through AbortController 1ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > accepts the shape returned by the API 9ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > rejects a story without expiresAt 1ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > prepends a new story and ignores a duplicate _id (Pusher echo) 1ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > keeps realtime stories first on initial load 1ms
+ ✓ src/lib/stories.test.ts > activeStories > drops stories whose expiresAt is in the past or exactly now 1ms
+ ✓ src/lib/stories.test.ts > activeStories > returns the same array when nothing expired (no extra re-render) 0ms
+ ✓ src/lib/sendPost.test.ts > sendPost > skips signing and uploading when the image is already on the CDN 59ms
+ ✓ src/lib/sendPost.test.ts > sendPost > ends a hanging save with a timeout error and aborts the request 6ms
+ ✓ src/lib/sendPost.test.ts > sendPost > also times out when the token never arrives (a step that ignores AbortSignal) 3ms
+ ✓ src/lib/sendPost.test.ts > sendPost > stops immediately when the user cancels, without waiting for the timeout 2ms
+ ✓ src/lib/sendPost.test.ts > sendPost > reports HTTP 500 with its status 1ms
+ ✓ src/lib/postSync.test.ts > transition > starts a pending post and counts the attempt 4ms
+ ✓ src/lib/postSync.test.ts > transition > ignores start while the post is syncing 1ms
+ ✓ src/lib/postSync.test.ts > transition > ignores start while the post is failed 0ms
+ ✓ src/lib/postSync.test.ts > transition > puts the post back in the queue after a network error 0ms
+ ✓ src/lib/postSync.test.ts > transition > gives up on the network after the last automatic attempt 0ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a timeout error 0ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a http error 0ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a invalid error 0ms
+ ✓ src/lib/postSync.test.ts > transition > remembers the uploaded image so a retry skips the upload 0ms
+ ✓ src/lib/postSync.test.ts > transition > retry resets the attempts and keeps the same clientRequestId 1ms
+ ✓ src/lib/postSync.test.ts > backoffMs > doubles from 2 seconds and never exceeds one minute 0ms
+ ✓ src/lib/postSync.test.ts > toSyncFailure > treats a fetch TypeError as a network loss 0ms
+ ✓ src/lib/postSync.test.ts > toSyncFailure > keeps the kind and message of UploadError 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > sends right away when online and leaves nothing in the queue 18ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > only queues the post while offline, without touching the network 2ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > marks the post failed after a timeout, then retry sends the same clientRequestId 3ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > does not upload the image again when only the save step failed 2ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > two sends of the same post at once share one request 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > discarding aborts the running request and does not bring the post back 57ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > resumes a post whose previous session closed in the middle of sending 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > keeps working when the browser refuses to write to the store 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > stores one row per clientRequestId: writing again updates it 16ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > lists only the posts of the given user, oldest first 8ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > removes a post and reports a missing one as null 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > stores the image with the post, keeps it on later updates and deletes both together 3ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses an image that is larger than 5MB 3ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses an image that is not an allowed type 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses to store an entry that breaks the schema 2ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > stores one row per clientRequestId: writing again updates it 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > lists only the posts of the given user, oldest first 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > removes a post and reports a missing one as null 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > stores the image with the post, keeps it on later updates and deletes both together 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses an image that is larger than 5MB 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses an image that is not an allowed type 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses to store an entry that breaks the schema 0ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > still has the queued post after the database is reopened (page reload) 1ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > upgrades a version 1 database without losing the queued posts 2ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > skips a corrupt row instead of blocking the other queued posts 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > prepends a new post to the top of the feed 2ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > ignores a duplicate _id (optimistic insert + Pusher echo) 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > does not mutate the previous array 0ms
+ ✓ src/lib/feed.test.ts > mergePosts (initial load) > keeps realtime posts first and skips ids already present 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > sends the queued posts in order when the window goes online 75ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a burst of online events still sends each post once 62ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > flushes posts left over from the previous session on startup 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > restores the image after a reload and uploads it only when the network is back 62ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > asks the user when the image of an old queued post is missing 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > two tabs coming online together send the post once 123ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > cleans up a post that another tab was sending, without waiting for the next online event 2ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a Pusher echo settles the post while the HTTP response is still hanging 58ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a late echo clears the failure banner of a post the server did save 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > does not settle on the same clientRequestId from another author 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > does not resend on startup when the initial feed already contains the post 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > retries with a growing delay while the network keeps failing, then stops and asks the user 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > stopping (sign-out) aborts the request, keeps the post queued and ignores later online events 59ms
+
+ Test Files  12 passed (12)
+      Tests  97 passed (97)
+   Start at  21:42:35
+   Duration  1.22s (import 46%, tests 26%, transform 21%, worker 7%)
+

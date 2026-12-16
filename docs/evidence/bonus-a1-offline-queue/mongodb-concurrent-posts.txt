@@ -1,0 +1,6 @@
+MongoDB 9.0.8, temporary database (dropped at the end)
+unique index: [{"key":{"authorUid":1,"clientRequestId":1},"unique":true,"partialFilterExpression":{"clientRequestId":{"$type":"string"}}}]
+10 simultaneous POSTs, one clientRequestId: 1 x 201, 9 x 200
+Idempotent-Replayed: true on 9 responses
+requests rejected by the unique index (E11000) and turned into a replay: 7
+distinct _id in responses: 1, documents in MongoDB: 1, Pusher publishes: 1

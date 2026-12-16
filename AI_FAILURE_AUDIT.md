@@ -612,3 +612,55 @@ it('returns signature', async () => {
 | (3) Root cause | Kế hoạch chỉ dẫn Slide 32 (code contract) và bỏ qua đặc tả ở Slide 21. Các test sau đó kiểm tra theo kế hoạch nên CI luôn xanh dù sai đề. |
 | (4) Verified manual fix | Viết lại dữ liệu và UI theo Slide 21: `CrisisHero`, `RelegationDelta`, `StandingsTable`, `FanReactions`. Kiểm chứng: 58 test Vitest và 12 test E2E pass, gồm test chuỗi thua dừng đúng ở trận đầu tiên không thua và test khoảng cách điểm của đội áp chót. |
 | Commit fix | commit 10 của Homework 3 (cùng commit với entry này; `git log -S "RelegationDelta" --oneline`) |
+
+### Entry #39 — E2E đọc số request trước khi request kịp đi: xanh ở máy, đỏ trên CI
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A1 — Optimistic UI, Idempotency & Offline Queue |
+| Nhóm lỗi (Slide 29) | Khác — Flaky test / race |
+| (1) Prompt issued | Ngữ cảnh: task T4 của Bonus A1, tự gửi lại khi có mạng (`038fc29`). |
+| (2) Faulty AI output | Test HW1 do AI viết: `await expect(cards).toHaveCount(1); … expect(bodies).toHaveLength(2)`. CI run 49818894946 báo `Expected length: 2, Received length: 1`, cả lần chạy lại cũng đỏ. |
+| (3) Root cause | Card optimistic hiện ngay khi bấm nên `toHaveCount(1)` đạt trước khi POST thứ hai rời trình duyệt. Hàng đợi mới ghi IndexedDB trước khi gửi, làm khoảng trễ này dài thêm. |
+| (4) Verified manual fix | Chờ bằng `expect.poll(() => bodies.length).toBe(2)` và chờ chữ "Đang đăng…" biến mất. Trước khi sửa đã đo 30 lần: 1 lần tái hiện đúng lỗi CI và POST tới sau 10ms, không lần nào mất request. Sau khi sửa, chạy lặp 8 lần cả bộ E2E: 168/168 xanh, CI xanh. |
+| Commit fix | `ab58a03` |
+
+### Entry #40 — Bài kẹt ở `pending` khi tab khác đang giữ khoá
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A1 — Optimistic UI, Idempotency & Offline Queue |
+| Nhóm lỗi (Slide 29) | Khác — Race condition |
+| (1) Prompt issued | Ngữ cảnh: task T4 của Bonus A1, dùng Web Locks để hai tab không gửi trùng. |
+| (2) Faulty AI output | `lock(…).then((outcome) => outcome ?? 'queued')`: không lấy được khoá thì trả về 'queued' rồi thôi. |
+| (3) Root cause | AI chỉ xét trường hợp tab kia gửi xong, không xét tab này biết điều đó bằng cách nào. Không có lịch kiểm tra lại nên card "Đang chờ đồng bộ" ở lại tới lần `online` hoặc tải lại trang kế tiếp. |
+| (4) Verified manual fix | Không lấy được khoá thì gọi `scheduleRetry`; lần sau thấy bài đã rời store thì chỉ dọn card. Kiểm chứng: test "cleans up a post that another tab was sending" đỏ với code cũ, xanh sau khi sửa. |
+| Commit fix | `ab58a03` |
+
+### Entry #41 — Repository in-memory không giữ được ràng buộc unique khi request chạy song song
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A1 — Optimistic UI, Idempotency & Offline Queue |
+| Nhóm lỗi (Slide 29) | Loose API Mocking |
+| (1) Prompt issued | Ngữ cảnh: task T7 của Bonus A1, test nhiều request đồng thời bằng `Promise.all`. |
+| (2) Faulty AI output | Code HW1: `if (data.clientRequestId && (await this.findByClientRequestId(…))) throw …; posts.push(record)`. Test mới nhận `[201, 201]` thay vì `[200, 201]`. |
+| (3) Root cause | Có `await` giữa bước kiểm tra và bước ghi nên hai request cùng thấy "chưa có". Comment ghi "giữ đúng ràng buộc unique như MongoDB" nhưng chưa test nào chạy song song thật. |
+| (4) Verified manual fix | Kiểm tra và ghi trong cùng một nhịp đồng bộ, ở cả repo bài viết và story. Route không có lỗi: trên MongoDB thật, 10 request song song tạo 1 document, 7 request bị unique index chặn rồi trả lại bài cũ. |
+| Commit fix | `e8ef0ad` |
+
+### Entry #42 — Test hai tab luôn xanh vì tab thứ hai không có gì để gửi
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A1 — Optimistic UI, Idempotency & Offline Queue |
+| Nhóm lỗi (Slide 29) | Khác — Test không chứng minh được gì |
+| (1) Prompt issued | Ngữ cảnh: task T8 của Bonus A1, E2E cho trường hợp hai tab cùng có mạng trở lại. |
+| (2) Faulty AI output | Bản đầu mở tab thứ hai TRƯỚC khi đăng bài offline ở tab thứ nhất, rồi kiểm tra tổng số bài là 1. Test xanh ngay lần đầu. |
+| (3) Root cause | Tab chỉ đọc IndexedDB lúc khởi động, nên tab thứ hai không biết có bài chờ. Test xanh kể cả khi không có khoá. |
+| (4) Verified manual fix | Cho cả hai tab cùng mở lên khi đã có bài chờ. Kiểm chứng: 15/15 xanh khi có khoá; gỡ khoá thì 6/15 lần đỏ với `Received: 2`. |
+| Commit fix | Viết lại trước khi commit; bản đúng nằm ở `7da8770` |

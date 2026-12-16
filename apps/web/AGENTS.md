@@ -13,3 +13,5 @@
 - Component tương tác: `<button type="button">` + `aria-pressed` / `aria-label`; form dùng `onSubmit` + Zod.
 - Unit test: `src/**/*.test.ts` (Vitest). E2E: `e2e/*.e2e.ts` (Playwright) — KHÔNG đặt tên `*.spec.ts`.
 - E2E không được gọi mạng thật: dùng fixture `test` từ `e2e/fixtures.ts`.
+- Đăng bài luôn đi qua hàng đợi `src/lib/outboxEngine.ts` (Bonus A1), không gọi thẳng `sendPost` từ component. Gửi lại phải giữ nguyên `clientRequestId`.
+- Đổi cấu trúc IndexedDB: tăng `OUTBOX_DB_VERSION` và thêm một bước mới trong `upgrade()`; không sửa bước cũ, vì máy người dùng có thể còn bài đang chờ.
