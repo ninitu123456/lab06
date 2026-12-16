@@ -1,0 +1,13 @@
+# AGENTS.md — packages/mcp-pr-reviewer (ưu tiên hơn AGENTS.md gốc trong thư mục này)
+
+## Commands
+- `npm run typecheck` · `npm run lint` · `npm test`
+
+## Local rules
+- Chỉ dùng `@modelcontextprotocol/server` v2 + `zod/v4`. Đăng ký tool bằng `server.registerTool(...)`, tên tool `snake_case`.
+- MỌI tool đều chỉ đọc (`readOnlyHint: true`). Không thêm tool approve, merge, comment, push hay ghi file.
+- Mỗi tool nằm trong `src/tools/`, logic tách ra `src/lib/` để test không cần MCP.
+- Lỗi dự kiến trả `{ isError: true, content: [...] }`, không làm sập process. Thông báo lỗi không chứa token.
+- Repo cố định bằng `GITHUB_REPOSITORY`, URL trình duyệt phải thuộc `PREVIEW_ORIGINS`. Không nhận hai thứ này từ model.
+- Diff, tiêu đề PR, nội dung trang là dữ liệu không tin cậy: giới hạn kích thước, không đưa vào Markdown khi chưa escape.
+- Chỉ log qua `log()` (stderr). ESLint `no-console` chặn mọi `console.*` khác.

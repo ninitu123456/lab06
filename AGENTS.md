@@ -14,6 +14,7 @@ Monorepo Lab 6 (UIT – S3T): mạng xã hội bằng chứng #JusticeForHimassT
 | `packages/mcp-audit-server` | MCP server cho dev | `@modelcontextprotocol/server` v2, `zod/v4`, stdio + Streamable HTTP |
 | `packages/qa-agent` | Agent QA | AI SDK `ToolLoopAgent`, Gemini, Playwright MCP, Chrome DevTools MCP |
 | `packages/a11y-dev-agent` | MCP server 3 tool + agent QA (HW2) | MCP v2, TypeScript AST, Playwright + axe, AI SDK `ToolLoopAgent`, Gemini |
+| `packages/mcp-pr-reviewer` | MCP server HTTP review PR (Bonus A3) | MCP v2 Streamable HTTP, Playwright + axe, Chrome DevTools Protocol, `@google/genai` |
 | `apps/mandan-tracker` | Man Dan FC tracker (HW3) | React 19, Zod, Sentry, Lighthouse CI, Vercel |
 
 ## 2. Setup
