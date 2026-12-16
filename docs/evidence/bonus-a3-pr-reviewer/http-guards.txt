@@ -1,0 +1,32 @@
+# Origin hợp lệ, giao thức 2026-07-28
+{"result":{"tools":[{"name":"get_pr_diff","title":"Read the diff of a pull request","description":"Returns the changed files of a pull request in the configured repository. Each patch line starts with its line number in the new version. Lockfiles, binaries, generated and sensitive files are listed in \"skipped\" without their content. Large patches are cut (\"truncated\"). Read-only.","inputSchema":{"type":"object","$schema":"https://json-schema.org/draft/2020-12/schema","properties":{"pull_number":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991,"description":"Pull request number, e.g. 12"}},"required":["pull_number"]},"annotations":{"readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":true},"outputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"pull_number":{"type":"integer","minimum":-900719 …
+-> HTTP 200
+
+# Không có Origin
+{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Forbidden: Origin is not allowed"}}
+-> HTTP 403
+
+# Origin lạ
+{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Forbidden: Origin is not allowed"}}
+-> HTTP 403
+
+# Đúng host, sai port
+{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Forbidden: Origin is not allowed"}}
+-> HTTP 403
+
+# MCP-Protocol-Version cũ, không khớp với body
+{"jsonrpc":"2.0","error":{"code":-32020,"message":"Bad Request: the request headers and body disagree: the body envelope names protocol version 2026-07-28 but the MCP-Protocol-Version header names 2025-06-18","data":{"mismatch":{"header":"2025-06-18","body":"the body envelope names protocol version 2026-07-28 but the MCP-Protocol-Version header names 2025-06-18"}}},"id":1}
+-> HTTP 400
+
+# Mcp-Method không khớp với body
+{"jsonrpc":"2.0","error":{"code":-32020,"message":"Bad Request: the request headers and body disagree: the body names method tools/list but the Mcp-Method header names tools/call","data":{"mismatch":{"header":"tools/call","body":"the body names method tools/list but the Mcp-Method header names tools/call"}}},"id":1}
+-> HTTP 400
+
+# GET
+{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Method not allowed"}}
+-> HTTP 405
+
+# Body 70 KB
+{"jsonrpc":"2.0","error":{"code":-32000,"message":"Payload Too Large: Request body must not exceed 65536 bytes"},"id":null}
+-> HTTP 413
+

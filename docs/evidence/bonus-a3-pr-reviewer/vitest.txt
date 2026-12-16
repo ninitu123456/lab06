@@ -1,0 +1,118 @@
+
+ RUN  v5.1.2 <repo>/packages/mcp-pr-reviewer
+
+ ✓ test/config.test.ts > loadServerConfig > has safe local defaults 9ms
+ ✓ test/config.test.ts > loadServerConfig > parses a comma separated origin list 2ms
+ ✓ test/config.test.ts > loadServerConfig > rejects * as an origin 3ms
+ ✓ test/config.test.ts > loadServerConfig > rejects null as an origin 1ms
+ ✓ test/config.test.ts > loadServerConfig > rejects http://127.0.0.1:4173/path as an origin 1ms
+ ✓ test/config.test.ts > loadServerConfig > rejects file:///etc as an origin 1ms
+ ✓ test/config.test.ts > loadServerConfig > rejects , as an origin 1ms
+ ✓ test/config.test.ts > loadServerConfig > requires one fixed repository 1ms
+ ✓ test/config.test.ts > loadServerConfig > never prints a rejected value 2ms
+ ✓ test/config.test.ts > reviewer configuration > treats empty optional variables as not configured 3ms
+ ✓ test/config.test.ts > reviewer configuration > cannot publish a comment without a token 2ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > runs on pull_request only, so forks get no secrets 46ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > gives each job the least privilege, and never write access to the code 1ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > runs pull request code only in the job that holds no secret and no token 8ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > does not leave the token behind in the checkout 1ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > hands the Gemini key to the review step alone 1ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > skips the comment for forks 0ms
+ ✓ test/workflow.test.ts > pr-review.yml guardrails > never pastes pull request text into a shell script 0ms
+ ✓ test/prDiff.test.ts > numberPatchLines > numbers the lines of the new version and leaves removed lines unnumbered 4ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names apps/api/.env without sending its content (sensitive) 1ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names .env.production without sending its content (sensitive) 1ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names certs/server.pem without sending its content (sensitive) 0ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names firebase-service-account.json without sending its content (sensitive) 0ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names apps/web/package-lock.json without sending its content (lockfile) 0ms
+ ✓ test/prDiff.test.ts > buildPrDiff > names apps/web/dist/index.js without sending its content (generated) 1ms
+ ✓ test/prDiff.test.ts > buildPrDiff > skips files GitHub sends without a patch, and keeps .env.example 1ms
+ ✓ test/prDiff.test.ts > buildPrDiff > cuts a huge patch at a line end and says so 2ms
+ ✓ test/prDiff.test.ts > buildPrDiff > spends the total budget on code before documents and lists what did not fit 15ms
+ ✓ test/http.test.ts > POST /mcp > serves a well-formed stateless request without a session 156ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > creates one comment, then keeps updating that same comment 161ms
+ ✓ test/http.test.ts > POST /mcp > works with the official client over Streamable HTTP 117ms
+ ✓ test/http.test.ts > Origin guard > 403 for another site, before any MCP server exists 11ms
+ ✓ test/http.test.ts > Origin guard > 403 for the right host on another port, before any MCP server exists 5ms
+ ✓ test/http.test.ts > Origin guard > 403 for the right host with another scheme, before any MCP server exists 12ms
+ ✓ test/http.test.ts > Origin guard > 403 for an allowed origin used as a prefix, before any MCP server exists 21ms
+ ✓ test/http.test.ts > Origin guard > 403 for a sandboxed iframe, before any MCP server exists 6ms
+ ✓ test/http.test.ts > Origin guard > 403 for no Origin header at all, before any MCP server exists 5ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > never edits a comment of somebody else that carries the marker 64ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > finds its comment on a later page 95ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > only touches comments of the pull request 38ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > refuses to publish anything else 11ms
+ ✓ test/stickyComment.test.ts > publishStickyComment > refuses to publish anything else 4ms
+ ✓ test/http.test.ts > Origin guard > 403 when a rebound DNS name reaches the loopback address 43ms
+ ✓ test/http.test.ts > protocol checks > 400 for an unknown protocol version 77ms
+ ✓ test/http.test.ts > protocol checks > 400 for a version header that contradicts the body 17ms
+ ✓ test/run.test.ts > runReview > reports measured regressions when no Gemini key is configured 13ms
+ ✓ test/server.test.ts > introduces itself and tells clients that tool output is data 65ms
+ ✓ test/server.test.ts > exposes only read-only snake_case tools 29ms
+ ✓ test/http.test.ts > protocol checks > 400 for a missing version header 45ms
+ ✓ test/http.test.ts > protocol checks > 400 for an Mcp-Method header that contradicts the body 45ms
+ ✓ test/http.test.ts > protocol checks > 400 for a missing Mcp-Method header 8ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > reads the pull request with GET requests only, always from the configured repository 381ms
+ ✓ test/http.test.ts > protocol checks > 400 for a body that is not JSON 8ms
+ ✓ test/http.test.ts > protocol checks > 413 for an oversized body 15ms
+ ✓ test/http.test.ts > protocol checks > 405 for anything but POST, 404 outside /mcp 18ms
+ ✓ test/toolbox.test.ts > turns the MCP tools into snake_case Gemini declarations over Streamable HTTP 270ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > follows pagination but stops at 300 files 111ms
+ ✓ test/gemini.test.ts > reviewWithGemini > runs the tools the model asks for and returns its validated review 235ms
+ ✓ test/toolbox.test.ts > asks the server once for repeated calls and returns tool errors as data 181ms
+ ✓ test/toolbox.test.ts > is refused when its Origin is not on the allow list 12ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > turns HTTP 401 into a readable error without the token 129ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > turns HTTP 404 into a readable error without the token 45ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > turns HTTP 500 into a readable error without the token 28ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > reports an answer with the wrong shape instead of passing it on 30ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > refuses 7/../../other as a pull request number without calling GitHub 7ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > refuses -1 as a pull request number without calling GitHub 5ms
+ ✓ test/getPrDiff.test.ts > get_pr_diff > refuses 1.5 as a pull request number without calling GitHub 5ms
+ ✓ test/gemini.test.ts > reviewWithGemini > does not let pull request text close the data block 124ms
+ ✓ test/gemini.test.ts > reviewWithGemini > gives the model the measured issues as data 23ms
+ ✓ test/gemini.test.ts > reviewWithGemini > sends an invalid review back so the model can correct it 33ms
+ ✓ test/gemini.test.ts > reviewWithGemini > stops at the step limit, offering only submit_review on the last step 25ms
+ ✓ test/gemini.test.ts > reviewWithGemini > asks again when the model answers with text only 14ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > calls a rule a regression only when the pull request adds elements that break it 2ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > names the WCAG criterion the way people write it 0ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > never claims a regression without a base build to compare with 0ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > ignores the noise of CI machines 0ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > reports a real slowdown, more severe once it passes the good threshold 0ms
+ ✓ test/measurements.test.ts > findMeasuredIssues > skips metrics the page could not produce 0ms
+ ✓ test/reviewTable.test.ts > renderReview > lists regressions first, shows before and after, and asks for a human 3ms
+ ✓ test/reviewTable.test.ts > renderReview > lets the model explain a measured issue but not downgrade or duplicate it 1ms
+ ✓ test/reviewTable.test.ts > renderReview > drops a file name that is not part of the pull request 0ms
+ ✓ test/reviewTable.test.ts > renderReview > is still a useful table without the model, and says what is missing 0ms
+ ✓ test/reviewTable.test.ts > untrusted text in Markdown > cannot create links, images, HTML, mentions, headings or table cells 0ms
+ ✓ test/reviewTable.test.ts > untrusted text in Markdown > removes characters that hide or reverse text 0ms
+ ✓ test/reviewTable.test.ts > untrusted text in Markdown > cannot break out of a code span 0ms
+ ✓ test/previewAudit.test.ts > audit_preview_a11y in real Chromium > finds planted defects with axe and in the accessibility tree 1740ms
+ ✓ test/previewAudit.test.ts > audit_preview_a11y in real Chromium > reports nothing for an accessible page and includes its snapshot 1023ms
+ ✓ test/previewAudit.test.ts > audit_preview_a11y in real Chromium > is not stopped by a dialog 1103ms
+ ✓ test/previewAudit.test.ts > audit_preview_a11y in real Chromium > keeps page code away from every other address 1012ms
+ ✓ test/previewAudit.test.ts > audit_preview_a11y in real Chromium > reports a missing page as an error, not as an accessible page 197ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > accepts any path of an allowed preview 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses http://127.0.0.1:4174/ 1ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses https://127.0.0.1:4173/ 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses http://127.0.0.1:4173.evil.example/ 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses http://127.0.0.1:4173@evil.example/ 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses http://evil.example@127.0.0.1:4173/ 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses http://169.254.169.254/latest/meta-data 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses file:///etc/passwd 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses javascript:alert(1) 0ms
+ ✓ test/previewAudit.test.ts > assertPreviewUrl > refuses not a url 0ms
+ ✓ test/previewAudit.test.ts > findUnnamedControls > separates named from unnamed controls 0ms
+ ✓ test/run.test.ts > runReview > still publishes the measurements when Gemini fails, without its error text 6402ms
+ ✓ test/run.test.ts > runReview > does not call anything a regression when the base preview is broken 1ms
+ ✓ test/run.test.ts > runReview > fails instead of publishing a clean review when http://127.0.0.1:4173/ is broken 1ms
+ ✓ test/run.test.ts > runReview > fails instead of publishing a clean review when get_pr_diff is broken 0ms
+ ✓ test/webVitals.test.ts > measure_web_vitals in real Chromium > measures a slow click handler as INP and names the button 8881ms
+ ✓ test/webVitals.test.ts > measure_web_vitals in real Chromium > measures LCP, and layout shift when content is pushed down 2843ms
+ ✓ test/webVitals.test.ts > measure_web_vitals in real Chromium > closes a dialog so the next buttons can be clicked too 4456ms
+ ✓ test/webVitals.test.ts > measure_web_vitals in real Chromium > keeps measuring the page when a button tries to leave it 3542ms
+
+ Test Files  14 passed (14)
+      Tests  109 passed (109)
+   Start at  03:03:54
+   Duration  21.73s (tests 64%, import 34%, transform 2%)
+

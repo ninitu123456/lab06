@@ -177,3 +177,16 @@ Tài liệu: [docs/bonus/a2-polyglot-db.md](../bonus/a2-polyglot-db.md). Chạy 
 | [06-github-actions.png](bonus-a2-polyglot-db/06-github-actions.png) | [Run 49878439838](https://github.com/ninitu123456/lab06/actions/runs/49878439838) trên commit `3316c9c`: 8 job xanh, có job `integration` |
 | [vitest-api.txt](bonus-a2-polyglot-db/vitest-api.txt), [vitest-integration.txt](bonus-a2-polyglot-db/vitest-integration.txt) | 70 unit test, 30 integration test |
 | [static-checks.txt](bonus-a2-polyglot-db/static-checks.txt) | typecheck, lint, quét secret |
+
+## Bonus A3 — Streamable HTTP MCP PR Reviewer
+
+Tài liệu: [docs/bonus/a3-pr-reviewer.md](../bonus/a3-pr-reviewer.md). Lấy từ [PR #2](https://github.com/ninitu123456/lab06/pull/2) trên GitHub, khi chưa có `GEMINI_API_KEY`: bảng chỉ có phần đo.
+
+| File | Mô tả |
+|---|---|
+| [01-bot-comment-updated.png](bonus-a3-pr-reviewer/01-bot-comment-updated.png) | Comment của bot sau lần chạy thứ hai, có nhãn "edited" |
+| [02-run-1-summary.png](bonus-a3-pr-reviewer/02-run-1-summary.png) | Workflow PR Review: preview → review → comment |
+| [review-run-1.md](bonus-a3-pr-reviewer/review-run-1.md), [review-run-2.md](bonus-a3-pr-reviewer/review-run-2.md) | Nội dung review của hai lần chạy: 2 regression, rồi 1 sau khi sửa tên nút |
+| [http-guards.txt](bonus-a3-pr-reviewer/http-guards.txt) | Request thật tới `POST /mcp`: 200, 403, 400, 405, 413 |
+| [vitest.txt](bonus-a3-pr-reviewer/vitest.txt) | 109 test, gồm test chạy Chromium thật |
+| [static-checks.txt](bonus-a3-pr-reviewer/static-checks.txt) | typecheck, lint, quét secret |

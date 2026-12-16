@@ -594,6 +594,7 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 |---|---|---|
 | Bonus A1 — Optimistic UI, Idempotency & Offline Queue | ✅ Bonus A1 hoàn tất (10 commit) | [docs/bonus/a1-offline-queue.md](docs/bonus/a1-offline-queue.md) |
 | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge | ✅ Bonus A2 hoàn tất (10 commit) | [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md) |
+| Bonus A3 — Streamable HTTP MCP PR Reviewer | ✅ Bonus A3 hoàn tất (10 commit). Chờ secret `GEMINI_API_KEY` để chạy với Gemini thật | [docs/bonus/a3-pr-reviewer.md](docs/bonus/a3-pr-reviewer.md) |
 
 ---
 
@@ -710,3 +711,5 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | SDK cho qua request không có header `Origin` | Slide yêu cầu chặn cả trường hợp thiếu, nên kiểm tra Origin tự viết và đứng trước SDK |
 | Số đo trên máy CI dao động | Đo nhiều lần, lấy trung vị; chỉ báo regression khi vượt ngưỡng cả tuyệt đối lẫn tương đối |
 | Bot spam comment | Tìm comment cũ bằng dấu ẩn và tác giả là bot, sửa lại comment đó |
+
+**Trạng thái:** ✅ Bonus A3 hoàn tất ngày 2026-12-17 (10 commit). Còn chờ secret `GEMINI_API_KEY` để chạy bước Gemini thật. Tài liệu: [docs/bonus/a3-pr-reviewer.md](docs/bonus/a3-pr-reviewer.md).

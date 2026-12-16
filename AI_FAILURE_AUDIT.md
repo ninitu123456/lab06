@@ -768,3 +768,81 @@ it('returns signature', async () => {
 | (3) Root cause | Python chỉ cho ký tự ASCII trong `b"…"`. Lệnh sau không phụ thuộc vào kết quả của script trước. |
 | (4) Verified manual fix | Dùng chuỗi thường kèm `encoding="utf-8"` và chạy lại. Typecheck, lint, test đều xanh trước khi commit. |
 | Commit fix | Sửa trước khi commit; bản đúng nằm ở `78fe695` |
+
+### Entry #51 — `refine` của Zod vẫn chạy khi bước kiểm tra trước đã thất bại
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | Khác — API hiểu sai |
+| (1) Prompt issued | Ngữ cảnh: task T1 của Bonus A3, đọc danh sách Origin từ biến môi trường. |
+| (2) Faulty AI output | `z.url().refine((value) => new URL(value).origin === value)`. Giá trị `*` cho ra lỗi `Invalid URL` thay vì tên biến bị sai. |
+| (3) Root cause | AI nghĩ `z.url()` thất bại thì dừng. Zod 4 vẫn chạy các `refine` phía sau để gom đủ lỗi, nên `new URL()` ném exception ra ngoài. |
+| (4) Verified manual fix | Một hàm `isHttpOrigin` duy nhất, dùng `URL.canParse` trước. Test kiểm tra thông báo có tên biến cho 5 giá trị sai. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `662c94e` |
+
+### Entry #52 — Test gọi `tools/list` trên server chưa có tool nào
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | MCP Spec Drift |
+| (1) Prompt issued | Ngữ cảnh: task T2 của Bonus A3, test endpoint `POST /mcp`. |
+| (2) Faulty AI output | Test mong đợi HTTP 200 cho `tools/list`, nhận 404. |
+| (3) Root cause | Server chỉ khai báo năng lực `tools` khi đã đăng ký ít nhất một tool. Giao thức 2026-07-28 trả "không có method này" bằng HTTP 404, không phải 200 kèm lỗi như bản cũ. |
+| (4) Verified manual fix | Test dùng `server/discover`, method mà server nào cũng có. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `878214c` |
+
+### Entry #53 — Bấm nút chuyển trang làm mất toàn bộ số đo
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | Khác — Browser automation |
+| (1) Prompt issued | Ngữ cảnh: task T5 của Bonus A3, đo INP bằng cách bấm các nút trên trang. |
+| (2) Faulty AI output | `if (page.url() !== startUrl) break;` rồi đọc số đo. Test trang có nút chuyển hướng báo `Execution context was destroyed`. |
+| (3) Root cause | Kiểm tra URL không kịp: lệnh đọc số đo chạy đúng lúc trang đang được thay. Kể cả kịp thì số đo của trang cũ cũng đã mất. |
+| (4) Verified manual fix | Chặn điều hướng của trang chính trong lúc bấm. Trang đứng yên, cú bấm vẫn được tính. Sau đó thêm phím Esc để đóng hộp thoại che các nút còn lại. |
+| Commit fix | `1fa2026`, `02d49ec` |
+
+### Entry #54 — Lặp lại lỗi `vite:command-lock` đã ghi ở Entry #25
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | Khác — Tooling / lặp lại lỗi cũ |
+| (1) Prompt issued | Ngữ cảnh: task T8 của Bonus A3, chạy hai bản preview cùng lúc để so trước và sau. |
+| (2) Faulty AI output | Hai lệnh `vite preview` không có `--bypass-lock`. Bản thứ hai không khởi động: `Found another Vite preview process for this project`. |
+| (3) Root cause | Lỗi này đã nằm trong nhật ký nhưng AI không tra lại trước khi viết lệnh mới. |
+| (4) Verified manual fix | Thêm `--bypass-lock` và ghi lý do ngay trong workflow. Phát hiện nhờ chạy thử cả luồng ở máy trước khi push. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `02d49ec` |
+
+### Entry #55 — Báo "không thấy regression" khi chưa hề so sánh
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | Khác — Kết luận sai |
+| (1) Prompt issued | Ngữ cảnh: task T7 của Bonus A3, tiêu đề của comment review. |
+| (2) Faulty AI output | Không đo được bản gốc thì số regression là 0, và tiêu đề ghi "không thấy regression". |
+| (3) Root cause | AI coi "không tìm thấy" và "chưa kiểm tra" là một. Người đọc lướt tiêu đề sẽ tin là PR an toàn. |
+| (4) Verified manual fix | Tiêu đề thành "chưa so sánh được với bản gốc". Test `does not call anything a regression when the base preview is broken` kiểm tra cả hai chiều. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `d0036dc` |
+
+### Entry #56 — Các lỗi nhỏ bị typecheck và ESLint chặn
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A3 — Streamable HTTP MCP PR Reviewer |
+| Nhóm lỗi (Slide 29) | Khác — Static checks |
+| (1) Prompt issued | Ngữ cảnh: task T6, T7 của Bonus A3. |
+| (2) Faulty AI output | Biến `_omitted` không dùng khi bỏ khoá `$schema` (ESLint). Đọc object bằng khoá `string` trong `run.test.ts` (TS7053). `toMatchObject({ GITHUB_TOKEN: undefined })` đòi khoá phải tồn tại. |
+| (3) Root cause | Thói quen từ dự án có cấu hình lỏng hơn: quy tắc ở đây chỉ bỏ qua tham số, không bỏ qua biến bắt đầu bằng `_`. |
+| (4) Verified manual fix | Hàm `toParameters` lọc khoá, kiểu `Record<string, Snapshot>`, và `toBeUndefined()`. Không tắt quy tắc nào. |
+| Commit fix | Sửa trước khi commit |
