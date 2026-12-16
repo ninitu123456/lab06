@@ -1,0 +1,17 @@
+import { defineConfig } from 'vitest/config';
+import unit from './vitest.config.js';
+
+// Test chạm database thật (PostgreSQL, Redis, MongoDB). Tách khỏi `npm test` để unit test vẫn chạy không cần gì.
+// Cần `npm run db:up` trước. Giá trị mặc định khớp docker-compose.yml.
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['test/integration/**/*.itest.ts'],
+    globalSetup: ['test/integration/globalSetup.ts'],
+    fileParallelism: false, // các file dùng chung một database test
+    env: {
+      ...unit.test?.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://lab06:lab06_dev_only@127.0.0.1:5432/lab06_test',
+    },
+  },
+});

@@ -4,6 +4,6 @@ import { defineConfig } from 'prisma/config';
 // `prisma generate` không cần database nên không bắt buộc có DATABASE_URL (CI, máy mới clone).
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
   datasource: { url: process.env.DATABASE_URL ?? '' },
 });

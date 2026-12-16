@@ -11,3 +11,44 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// Bản ghi nội bộ của một tài khoản Firebase. Đăng nhập vẫn do Firebase; PostgreSQL giữ phân quyền.
+model User {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firebaseUid String   @unique @map("firebase_uid") @db.VarChar(128)
+  email       String?  @db.VarChar(320)
+  displayName String?  @map("display_name") @db.VarChar(200)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  roles        UserRole[] @relation("UserRoleHolder")
+  grantedRoles UserRole[] @relation("UserRoleGranter")
+
+  @@map("users")
+}
+
+model Role {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(50)
+  description String     @db.VarChar(200)
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+/// Bảng nối nhiều-nhiều. Khoá chính (user_id, role_id) vừa chống gán trùng vừa là index cho user_id.
+model UserRole {
+  userId    String   @map("user_id") @db.Uuid
+  roleId    Int      @map("role_id")
+  grantedBy String?  @map("granted_by") @db.Uuid
+  grantedAt DateTime @default(now()) @map("granted_at") @db.Timestamptz(3)
+
+  user    User  @relation("UserRoleHolder", fields: [userId], references: [id], onDelete: Cascade)
+  role    Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  granter User? @relation("UserRoleGranter", fields: [grantedBy], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@index([grantedBy])
+  @@map("user_roles")
+}
