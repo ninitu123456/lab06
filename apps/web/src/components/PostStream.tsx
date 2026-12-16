@@ -1,6 +1,6 @@
 import type { FeedStatus } from '../hooks/useSocialFeed';
 import type { FeedPost } from '../lib/feed';
-import { PostCard } from './PostCard';
+import { EvidencePostCard } from './EvidencePostCard';
 
 interface PostStreamProps {
   posts: FeedPost[];
@@ -22,9 +22,9 @@ export function PostStream({ posts, status }: PostStreamProps) {
       <ul className="post-stream__list">
         {posts.map((post) => (
           // key ổn định, duy nhất: _id từ MongoDB, hoặc "optimistic-<clientRequestId>" cho card tạm.
-          <li key={post._id} className={post.pending ? 'post-stream__item--pending' : undefined} aria-busy={post.pending || undefined}>
+          <li key={post._id} className={post.pending ? 'post-stream__item--pending' : undefined}>
             {post.pending && <p className="post-stream__pending">Đang đăng…</p>}
-            <PostCard post={post} />
+            <EvidencePostCard post={post} />
           </li>
         ))}
       </ul>
