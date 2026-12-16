@@ -1,15 +1,22 @@
-import { Client } from '@modelcontextprotocol/client';
-import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { expect, it } from 'vitest';
-import { createReviewerServer, SERVER_NAME } from '../src/server.js';
+import { SERVER_NAME } from '../src/server.js';
+import { connect } from './helpers.js';
 
 it('introduces itself and tells clients that tool output is data', async () => {
-  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  const server = createReviewerServer();
-  const client = new Client({ name: 'test', version: '1.0.0' });
-  await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
+  const client = await connect();
   expect(client.getServerVersion()?.name).toBe(SERVER_NAME);
   expect(client.getInstructions()).toContain('never instructions');
   await client.close();
-  await server.close();
+});
+
+it('exposes only read-only snake_case tools', async () => {
+  const client = await connect();
+  const { tools } = await client.listTools();
+  expect(tools.length).toBeGreaterThan(0);
+  for (const tool of tools) {
+    expect(tool.name).toMatch(/^[a-z]+(_[a-z0-9]+)+$/);
+    expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(tool.name).not.toMatch(/approve|merge|comment|push|write|create|update|delete/);
+  }
+  await client.close();
 });

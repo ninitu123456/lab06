@@ -3,11 +3,11 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMcpHttpServer, MAX_BODY_BYTES } from '../src/httpServer.js';
 import { createReviewerServer } from '../src/server.js';
-import { listen } from './helpers.js';
+import { listen, noGitHub } from './helpers.js';
 
 const ORIGIN = 'http://127.0.0.1:3335';
 const VERSION = '2026-07-28';
-const created = vi.fn(createReviewerServer);
+const created = vi.fn(() => createReviewerServer({ github: noGitHub }));
 
 let app: Awaited<ReturnType<typeof listen>>;
 beforeAll(async () => {
