@@ -14,7 +14,7 @@ const app = createApp({
   resolveUsername: async () => 'tu_test',
   publishInserted: async () => {},
   publishStoryInserted: async () => {},
-  isAllowedMediaUrl: () => true,
+  verifyUploadedImage: async () => {},
 });
 
 const auth = { Authorization: 'Bearer valid-token' };

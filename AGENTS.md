@@ -15,6 +15,7 @@ Monorepo Lab 6 (UIT – S3T): mạng xã hội bằng chứng #JusticeForHimassT
 | `packages/qa-agent` | Agent QA | AI SDK `ToolLoopAgent`, Gemini, Playwright MCP, Chrome DevTools MCP |
 | `packages/a11y-dev-agent` | MCP server 3 tool + agent QA (HW2) | MCP v2, TypeScript AST, Playwright + axe, AI SDK `ToolLoopAgent`, Gemini |
 | `packages/mcp-pr-reviewer` | MCP server HTTP review PR (Bonus A3) | MCP v2 Streamable HTTP, Playwright + axe, Chrome DevTools Protocol, `@google/genai` |
+| `packages/image-signature` | Nhận biết ảnh từ byte đầu file (Bonus A4) | TypeScript thuần, dùng chung bởi `apps/web` và `apps/api` |
 | `apps/mandan-tracker` | Man Dan FC tracker (HW3) | React 19, Zod, Sentry, Lighthouse CI, Vercel |
 
 ## 2. Setup
@@ -55,6 +56,7 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 ## 6. Security
 - Secret chỉ nằm ở `.env` của server (`apps/api`, `packages/qa-agent`) hoặc ngoài repo (`C:/secrets/`). Biến `VITE_*` chỉ chứa giá trị public.
 - Binary KHÔNG BAO GIỜ đi qua Express: xin chữ ký → upload thẳng Cloudinary → gửi JSON `{ caption, mediaUrl }`.
+- Không tin đuôi file hay MIME do client khai báo: nhận dạng ảnh bằng `packages/image-signature`. API kiểm tra lại với Cloudinary trước khi lưu bài hoặc story.
 - Server/MCP HTTP chỉ bind `127.0.0.1`; MCP HTTP kiểm tra Host/Origin (403).
 - Agent loop phải có `stopWhen: isStepCount(n)`; tool ghi/sửa phải có `toolApproval: 'user-approval'`.
 - `packages/a11y-dev-agent`: `propose_a11y_patch` là tool duy nhất được ghi file. `scan_env_secrets` chỉ báo TÊN file `.env*` chưa được gitignore, không bao giờ mở file. Key Gemini không được truyền xuống tiến trình MCP con.

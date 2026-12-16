@@ -10,7 +10,8 @@ export interface StoriesDeps {
   authGuard: RequestHandler;
   resolveUsername: (uid: string, fallback?: string) => Promise<string>;
   publishStoryInserted: (story: unknown) => Promise<void>;
-  isAllowedMediaUrl: (url: string) => boolean;
+  /** Ném HttpError nếu URL không phải ảnh hợp lệ đã nằm trên Cloudinary của app. */
+  verifyUploadedImage: (url: string) => Promise<void>;
   storyRepo: StoryRepository;
   /** Đồng hồ inject được để test story hết hạn mà không phải chờ 24 giờ. */
   now: () => Date;
@@ -20,7 +21,7 @@ export function createStoriesRouter({
   authGuard,
   resolveUsername,
   publishStoryInserted,
-  isAllowedMediaUrl,
+  verifyUploadedImage,
   storyRepo,
   now,
 }: StoriesDeps) {
@@ -34,10 +35,6 @@ export function createStoriesRouter({
   // POST /api/v2/stories — JSON { mediaUrl, caption?, clientRequestId? }; ảnh đã lên Cloudinary qua /media/sign.
   router.post('/', authGuard, async (req, res) => {
     const { mediaUrl, caption, clientRequestId } = CreateStorySchema.parse(req.body);
-    if (!isAllowedMediaUrl(mediaUrl)) {
-      res.status(400).json({ error: 'mediaUrl must come from our Cloudinary folder' });
-      return;
-    }
 
     const user = req.user!;
     if (clientRequestId) {
@@ -48,6 +45,7 @@ export function createStoriesRouter({
       }
     }
 
+    await verifyUploadedImage(mediaUrl); // sau bước idempotency: gửi lại bài cũ không tốn thêm lượt gọi Cloudinary
     const username = await resolveUsername(user.uid, user.name ?? user.email);
     const expiresAt = new Date(now().getTime() + STORY_TTL_MS);
     try {

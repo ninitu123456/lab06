@@ -1,11 +1,12 @@
 import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { FailedPosts } from './FailedPosts';
+import { ImageField } from './ImageField';
 import { temporaryPostId, type FeedPost } from '../lib/feed';
 import type { Draft, OutboxEngine, QueuedPost, SendCallbacks, SendOutcome } from '../lib/outboxEngine';
 import type { SendPhase } from '../lib/sendPost';
 import { nextSubmission, type Submission } from '../lib/submission';
-import { ALLOWED_MEDIA_TYPES, ComposerSchema } from '../types/post';
+import { ComposerSchema } from '../types/post';
 
 interface PostComposerProps {
   user: User;
@@ -27,7 +28,6 @@ const PHASE_LABEL: Record<Phase, string> = {
 export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostComposerProps) {
   const baseId = useId();
   const captionId = `${baseId}-caption`;
-  const mediaId = `${baseId}-media`;
   const errorId = `${baseId}-error`;
   const progressId = `${baseId}-progress`;
 
@@ -137,16 +137,7 @@ export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostCo
         <textarea id={captionId} name="caption" rows={3} maxLength={500} readOnly={busy} />
       </div>
 
-      <div className="field">
-        <label htmlFor={mediaId}>Ảnh (JPEG/PNG/WebP, tối đa 5MB)</label>
-        <input
-          id={mediaId}
-          name="media"
-          type="file"
-          accept={ALLOWED_MEDIA_TYPES.join(',')}
-          disabled={busy}
-        />
-      </div>
+      <ImageField label="Ảnh (JPEG/PNG/WebP, tối đa 5MB)" disabled={busy} onCheck={setError} />
 
       {phase === 'uploading' && (
         <div className="field">

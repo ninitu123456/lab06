@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NOT_AN_IMAGE } from './imageFile';
 import { buildCloudinaryFormData, requestUploadSignature, UploadError, uploadToCloudinary } from './mediaUpload';
 import type { SignResponse } from '../types/media';
 
@@ -76,6 +77,22 @@ describe('requestUploadSignature', () => {
     const exe = new File(['MZ'], 'virus.exe', { type: 'application/x-msdownload' });
     await expect(requestUploadSignature(exe, 'token')).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an executable renamed to .jpg before any network call', async () => {
+    const fetchMock = mockFetch(200, signed);
+    vi.stubGlobal('fetch', fetchMock);
+    const exe = new File(['MZ\x90\x00'], 'anh.jpg', { type: 'image/jpeg' });
+    await expect(requestUploadSignature(exe, 'token')).rejects.toMatchObject({ kind: 'invalid', message: NOT_AN_IMAGE });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks for a signature with the real type when the extension is wrong', async () => {
+    const fetchMock = mockFetch(200, signed);
+    vi.stubGlobal('fetch', fetchMock);
+    await requestUploadSignature(new File([await jpeg.arrayBuffer()], 'anh.png', { type: 'image/png' }), 'token');
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ mimeType: 'image/jpeg' });
   });
 });
 

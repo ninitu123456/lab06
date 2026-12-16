@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
+import { createImageVerifier, createPublicIdParser } from '../src/lib/uploadedImage.js';
 import { createAuthGuard } from '../src/middleware/auth.js';
 import { STORY_TTL_MS } from '../src/models/Story.js';
 import { createInMemoryStoryRepository } from '../src/repositories/storyRepository.js';
@@ -27,7 +28,11 @@ function setup() {
     resolveUsername: async (_uid, fallback) => fallback ?? 'anon',
     publishInserted: async () => {},
     publishStoryInserted,
-    isAllowedMediaUrl: (url) => url.startsWith('https://res.cloudinary.com/test-cloud/'),
+    verifyUploadedImage: createImageVerifier(createPublicIdParser('test-cloud', 'evidence-feed'), async () => ({
+      resource_type: 'image',
+      format: 'jpg',
+      bytes: 1_000,
+    })),
     storyRepo: createInMemoryStoryRepository(clock),
     now: clock,
   });

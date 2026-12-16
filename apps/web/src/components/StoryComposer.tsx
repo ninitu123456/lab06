@@ -1,8 +1,8 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
+import { ImageField } from './ImageField';
 import { requestUploadSignature, UploadError, uploadToCloudinary } from '../lib/mediaUpload';
 import { nextSubmission, type Submission } from '../lib/submission';
-import { ALLOWED_MEDIA_TYPES } from '../types/post';
 import { CreateStorySchema, StoryComposerSchema, StorySchema, type Story } from '../types/story';
 
 interface StoryComposerProps {
@@ -23,7 +23,6 @@ const PHASE_LABEL: Record<Phase, string> = {
 export function StoryComposer({ user, onCreated }: StoryComposerProps) {
   const baseId = useId();
   const captionId = `${baseId}-caption`;
-  const mediaId = `${baseId}-media`;
   const hintId = `${baseId}-hint`;
   const errorId = `${baseId}-error`;
   const progressId = `${baseId}-progress`;
@@ -116,16 +115,7 @@ export function StoryComposer({ user, onCreated }: StoryComposerProps) {
         Story tự biến mất sau 24 giờ.
       </p>
 
-      <div className="field">
-        <label htmlFor={mediaId}>Ảnh story (JPEG/PNG/WebP, tối đa 5MB)</label>
-        <input
-          id={mediaId}
-          name="media"
-          type="file"
-          accept={ALLOWED_MEDIA_TYPES.join(',')}
-          disabled={busy}
-        />
-      </div>
+      <ImageField label="Ảnh story (JPEG/PNG/WebP, tối đa 5MB)" disabled={busy} onCheck={setError} />
 
       <div className="field">
         <label htmlFor={captionId}>Chú thích (không bắt buộc)</label>

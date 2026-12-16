@@ -20,7 +20,7 @@ function setup() {
     resolveUsername: async (_uid, fallback) => fallback ?? 'anon',
     publishInserted,
     publishStoryInserted: async () => {},
-    isAllowedMediaUrl: () => true,
+    verifyUploadedImage: async () => {},
     postRepo: createInMemoryPostRepository(),
   });
   return { app, publishInserted };

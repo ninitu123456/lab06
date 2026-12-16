@@ -1,11 +1,13 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
 import { createApp } from './app.js';
+import { lookupImage } from './lib/cloudinary.js';
 import { adminAuth } from './lib/firebaseAdmin.js';
 import { createDatabase } from './lib/prisma.js';
 import { createRedisRateLimiter } from './lib/rateLimiter.js';
 import { createRedis } from './lib/redis.js';
 import { pusher } from './lib/pusher.js';
+import { createImageVerifier, createPublicIdParser } from './lib/uploadedImage.js';
 import { createAuthGuard } from './middleware/auth.js';
 import { supportsChangeStreams, watchPosts } from './realtime/changeStream.js';
 import { createDedupedPublisher } from './realtime/dedupedPublisher.js';
@@ -18,8 +20,6 @@ const authGuard = createAuthGuard(async (token) => {
   const decoded = await adminAuth.verifyIdToken(token);
   return { uid: decoded.uid, email: decoded.email, name: decoded.name as string | undefined };
 });
-
-const cloudinaryPrefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
 
 const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
 if (!database) console.warn('[api] DATABASE_URL is not set: users and moderation are disabled');
@@ -53,8 +53,10 @@ const app = createApp({
   publishStoryInserted: async (story) => {
     await pusher.trigger('stories', 'inserted', story);
   },
-  isAllowedMediaUrl: (url) =>
-    url.startsWith(cloudinaryPrefix) && url.includes(`/${env.CLOUDINARY_FOLDER}/`),
+  verifyUploadedImage: createImageVerifier(
+    createPublicIdParser(env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_FOLDER),
+    (publicId) => lookupImage(publicId),
+  ),
 });
 
 // Mongoose 8: không còn useNewUrlParser / useUnifiedTopology, không callback.

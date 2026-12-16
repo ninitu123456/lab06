@@ -18,7 +18,7 @@ function setup() {
     resolveUsername: async () => 'tu_test',
     publishInserted: pusherDown,
     publishStoryInserted: pusherDown,
-    isAllowedMediaUrl: () => true,
+    verifyUploadedImage: async () => {},
     postRepo: createInMemoryPostRepository(),
     storyRepo: createInMemoryStoryRepository(),
   });

@@ -25,7 +25,7 @@ async function setup({ configured = true } = {}) {
     resolveUsername: async () => 'x',
     publishInserted: async () => {},
     publishStoryInserted: async () => {},
-    isAllowedMediaUrl: () => true,
+    verifyUploadedImage: async () => {},
     postRepo: posts,
     ...(configured ? { userRepo: users, moderation } : {}),
   });

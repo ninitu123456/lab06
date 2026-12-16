@@ -43,7 +43,7 @@ function setup(parties: number) {
     resolveUsername: async () => 'tu_test',
     publishInserted: publish,
     publishStoryInserted: publish,
-    isAllowedMediaUrl: () => true,
+    verifyUploadedImage: async () => {},
     postRepo: parties > 1 ? holdFirstLookups(createInMemoryPostRepository(), parties) : createInMemoryPostRepository(),
     storyRepo: parties > 1 ? holdFirstLookups(createInMemoryStoryRepository(), parties) : createInMemoryStoryRepository(),
   });

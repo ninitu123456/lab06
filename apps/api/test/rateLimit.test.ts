@@ -13,7 +13,7 @@ const appWith = (signLimiter: RateLimiter) =>
     resolveUsername: async () => 'tu_test',
     publishInserted: async () => {},
     publishStoryInserted: async () => {},
-    isAllowedMediaUrl: () => true,
+    verifyUploadedImage: async () => {},
     signLimiter,
   });
 

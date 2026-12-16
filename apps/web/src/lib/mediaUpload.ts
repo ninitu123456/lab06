@@ -1,3 +1,4 @@
+import { NOT_AN_IMAGE, readImageType } from './imageFile';
 import {
   CloudinaryUploadResultSchema,
   SignRequestSchema,
@@ -41,7 +42,10 @@ export async function requestUploadSignature(
   idToken: string,
   signal?: AbortSignal,
 ): Promise<SignResponse> {
-  const body = SignRequestSchema.parse({ mimeType: file.type, size: file.size });
+  // Đứng trước mọi lời gọi mạng: file giả ảnh không được cấp chữ ký. Gửi loại thật, không gửi file.type.
+  const mimeType = await readImageType(file);
+  if (!mimeType) throw new UploadError(NOT_AN_IMAGE);
+  const body = SignRequestSchema.parse({ mimeType, size: file.size });
 
   const res = await fetch('/api/v2/media/sign', {
     method: 'POST',

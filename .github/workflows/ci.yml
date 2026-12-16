@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [apps/web, apps/api, packages/mcp-audit-server, packages/qa-agent, packages/a11y-dev-agent, packages/mcp-pr-reviewer]
+        package: [apps/web, apps/api, packages/mcp-audit-server, packages/qa-agent, packages/a11y-dev-agent, packages/mcp-pr-reviewer, packages/image-signature]
     defaults:
       run:
         working-directory: ${{ matrix.package }}
@@ -183,6 +183,7 @@ jobs:
                    apps/web/AGENTS.md apps/api/AGENTS.md \
                    packages/mcp-audit-server/AGENTS.md packages/qa-agent/AGENTS.md \
                    packages/a11y-dev-agent/AGENTS.md packages/mcp-pr-reviewer/AGENTS.md \
+                   packages/image-signature/AGENTS.md \
                    apps/mandan-tracker/AGENTS.md; do
             test -s "$f" || { echo "::error file=$f::missing governance file"; exit 1; }
           done

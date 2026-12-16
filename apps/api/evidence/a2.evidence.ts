@@ -47,7 +47,7 @@ const app = createApp({
   resolveUsername: async (_uid, fallback) => fallback ?? 'anonymous',
   publishInserted,
   publishStoryInserted: async () => {},
-  isAllowedMediaUrl: () => true,
+  verifyUploadedImage: async () => {},
 });
 
 let stream: PostChangeStream;
