@@ -25,7 +25,7 @@ export const PRIVACY_DATA_COLLECTION = {
 
 /**
  * Hàm thuần: env -> options cho Sentry.init, hoặc null nếu không có DSN (tắt hẳn Sentry).
- * Env sai (ví dụ sample rate = 5) -> ném lỗi sớm thay vì âm thầm gửi 100% trace.
+ * Env sai (ví dụ DSN dán kèm dấu ngoặc kép, sample rate = 5) -> ném lỗi rõ ràng.
  */
 export function buildSentryOptions(source: Record<string, unknown>): SentryOptions | null {
   const parsed = SentryEnvSchema.safeParse(source);
@@ -48,10 +48,19 @@ export function buildSentryOptions(source: Record<string, unknown>): SentryOptio
   };
 }
 
-/** Gọi 1 lần trước khi render. Trả về true nếu Sentry đã bật. */
-export function initSentry(): boolean {
-  const options = buildSentryOptions(import.meta.env);
-  if (!options) return false;
-  Sentry.init(options);
-  return true;
+/**
+ * Gọi 1 lần trước khi render. Trả về true nếu Sentry đã bật.
+ * FAIL-SAFE: cấu hình giám sát sai chỉ được TẮT giám sát, không bao giờ được làm trắng trang
+ * (sự cố production: VITE_SENTRY_DSN lưu sai trên Vercel -> ném lỗi trước createRoot).
+ */
+export function initSentry(source: Record<string, unknown> = import.meta.env): boolean {
+  try {
+    const options = buildSentryOptions(source);
+    if (!options) return false;
+    Sentry.init(options);
+    return true;
+  } catch (error) {
+    console.error('[sentry] disabled because of invalid configuration:', error instanceof Error ? error.message : error);
+    return false;
+  }
 }

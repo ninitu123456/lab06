@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { buildSentryOptions } from './sentry';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildSentryOptions, initSentry } from './sentry';
 
 const DSN = 'https://publickey@o123.ingest.sentry.io/456';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('buildSentryOptions', () => {
   it('disables Sentry when there is no DSN (dev, E2E, Lighthouse)', () => {
@@ -39,5 +43,25 @@ describe('buildSentryOptions', () => {
     expect(() => buildSentryOptions({ VITE_SENTRY_DSN: DSN, VITE_SENTRY_TRACES_SAMPLE_RATE: '5' })).toThrow(
       'VITE_SENTRY_TRACES_SAMPLE_RATE',
     );
+  });
+});
+
+describe('initSentry (fail-safe)', () => {
+  it('never throws on a misconfigured DSN — it logs and keeps the app alive (production blank-page regression)', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pastedFromSnippet = `"${DSN}",`;
+
+    expect(() => initSentry({ VITE_SENTRY_DSN: pastedFromSnippet })).not.toThrow();
+    expect(initSentry({ VITE_SENTRY_DSN: pastedFromSnippet })).toBe(false);
+    expect(consoleError).toHaveBeenCalledWith(
+      '[sentry] disabled because of invalid configuration:',
+      expect.stringContaining('VITE_SENTRY_DSN'),
+    );
+  });
+
+  it('returns false without logging when there is simply no DSN', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(initSentry({})).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });
