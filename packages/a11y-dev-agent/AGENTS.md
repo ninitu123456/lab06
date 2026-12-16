@@ -3,6 +3,7 @@
 ## Commands
 - `npm run start:stdio` — MCP server qua stdio
 - `npm run start:http` — MCP Streamable HTTP tại http://127.0.0.1:3334/mcp (chỉ localhost, Origin lạ -> 403)
+- `npm run agent` — chạy QA agent (cần `.env` từ `.env.example` và `apps/web` đang chạy); báo cáo lưu ở `reports/a11y-report.md`
 - `npm run typecheck` · `npm run lint` · `npm test`
 
 ## Local rules
