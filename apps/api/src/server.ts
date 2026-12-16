@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
 import { createApp } from './app.js';
+import { createGeminiCaptionStreamer } from './lib/captionModel.js';
 import { lookupImage } from './lib/cloudinary.js';
 import { adminAuth } from './lib/firebaseAdmin.js';
 import { createDatabase } from './lib/prisma.js';
@@ -33,6 +34,21 @@ const publishInserted = createDedupedPublisher(async (post) => {
   await pusher.trigger('posts', 'inserted', post);
 });
 
+const captionAssistant =
+  env.GOOGLE_GENERATIVE_AI_API_KEY && redis
+    ? {
+        stream: createGeminiCaptionStreamer(env.GOOGLE_GENERATIVE_AI_API_KEY, env.GEMINI_MODEL),
+        limiter: createRedisRateLimiter(redis, {
+          name: 'caption',
+          limit: env.CAPTION_LIMIT_PER_MINUTE,
+          windowMs: 60_000,
+        }),
+      }
+    : undefined;
+if (!captionAssistant) {
+  console.warn('[api] caption suggestions are disabled: set GOOGLE_GENERATIVE_AI_API_KEY and REDIS_URL to enable them');
+}
+
 const moderation = database
   ? createModerationService(mongoPostRepository, createPrismaAuditLogRepository(database))
   : undefined;
@@ -42,6 +58,7 @@ const app = createApp({
   authGuard,
   userRepo: database ? createPrismaUserRepository(database) : undefined,
   moderation,
+  captionAssistant,
   signLimiter: redis
     ? createRedisRateLimiter(redis, { name: 'sign', limit: env.UPLOAD_SIGN_LIMIT_PER_MINUTE, windowMs: 60_000 })
     : undefined,

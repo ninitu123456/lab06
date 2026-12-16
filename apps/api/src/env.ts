@@ -24,6 +24,13 @@ const ServerEnvSchema = z.object({
   REDIS_URL: optionalUrl('redis://', 'rediss://'),
   // Change stream cần MongoDB replica set; server tự kiểm tra và bỏ qua nếu không hỗ trợ.
   CHANGE_STREAM_ENABLED: z.stringbool().default(true),
+  // Bonus A4. Để trống thì nút gợi ý mô tả báo chưa cấu hình.
+  GOOGLE_GENERATIVE_AI_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.8-flash'),
+  CAPTION_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   UPLOAD_SIGN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
   // Nhiều origin thì cách nhau bằng dấu phẩy.
   WEB_ORIGIN: z

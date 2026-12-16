@@ -16,6 +16,9 @@ export const CreatePostSchema = z.object({
   clientRequestId: z.uuid().optional(),
 });
 
+// Bản nháp để AI viết lại. Ngắn quá thì model phải tự bịa nội dung.
+export const CaptionDraftSchema = z.object({ draft: z.string().trim().min(10).max(500) });
+
 /** _id của MongoDB trên URL. */
 export const PostIdSchema = z.string().regex(/^[0-9a-f]{24}$/i, { error: 'Invalid post id' });
 

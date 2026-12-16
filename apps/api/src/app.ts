@@ -1,5 +1,6 @@
 import express, { type RequestHandler } from 'express';
 import type { RateLimiter } from './lib/rateLimiter.js';
+import { createCaptionsRouter, type CaptionAssistant } from './routes/captions.js';
 import { createMediaRouter } from './routes/media.js';
 import { createModerationRouter } from './routes/moderation.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
@@ -28,6 +29,8 @@ export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   moderation?: ModerationService;
   /** Không có (chưa cấu hình Redis) thì không giới hạn số lần xin chữ ký upload. */
   signLimiter?: RateLimiter;
+  /** Không có (chưa cấu hình Gemini hoặc Redis) thì gợi ý mô tả trả 503. */
+  captionAssistant?: CaptionAssistant;
   /** Mặc định đồng hồ thật; test truyền đồng hồ giả. */
   now?: () => Date;
 }
@@ -45,6 +48,7 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
   app.use('/api/v2/media', createMediaRouter(authGuard, deps.signLimiter));
+  app.use('/api/v2/captions', createCaptionsRouter(authGuard, deps.captionAssistant));
   app.use('/api/v2/posts', createPostsRouter({ ...deps, authGuard, postRepo: deps.postRepo ?? mongoPostRepository }));
   app.use(
     '/api/v2/posts',
