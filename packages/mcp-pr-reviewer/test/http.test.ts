@@ -7,7 +7,7 @@ import { listen, noGitHub } from './helpers.js';
 
 const ORIGIN = 'http://127.0.0.1:3335';
 const VERSION = '2026-07-28';
-const created = vi.fn(() => createReviewerServer({ github: noGitHub }));
+const created = vi.fn(() => createReviewerServer({ github: noGitHub, previewOrigins: ['http://127.0.0.1:4173'] }));
 
 let app: Awaited<ReturnType<typeof listen>>;
 beforeAll(async () => {

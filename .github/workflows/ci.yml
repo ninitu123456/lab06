@@ -57,8 +57,8 @@ jobs:
         if: matrix.package == 'packages/qa-agent'
         run: npm ci --prefix ../mcp-audit-server
 
-      - name: Install Chromium (a11y-dev-agent audits real pages in its tests)
-        if: matrix.package == 'packages/a11y-dev-agent'
+      - name: Install Chromium (these packages audit real pages in their tests)
+        if: matrix.package == 'packages/a11y-dev-agent' || matrix.package == 'packages/mcp-pr-reviewer'
         run: npx playwright install --with-deps chromium
 
       - name: TypeScript strict check (tsc --noEmit)

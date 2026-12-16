@@ -28,6 +28,6 @@ export const noGitHub: GitHubReader = {
 export async function connect(deps: Partial<ReviewerDeps> = {}): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '1.0.0' });
-  await Promise.all([createReviewerServer({ github: noGitHub, ...deps }).connect(serverSide), client.connect(clientSide)]);
+  await Promise.all([createReviewerServer({ github: noGitHub, previewOrigins: ['http://127.0.0.1:4173'], ...deps }).connect(serverSide), client.connect(clientSide)]);
   return client;
 }

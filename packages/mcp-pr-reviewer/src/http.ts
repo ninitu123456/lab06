@@ -12,7 +12,7 @@ const github = createGitHubReader({
   token: config.GITHUB_TOKEN,
 });
 
-createMcpHttpServer({ allowedOrigins: config.MCP_ALLOWED_ORIGINS, createServer: () => createReviewerServer({ github }) }).listen(
+createMcpHttpServer({ allowedOrigins: config.MCP_ALLOWED_ORIGINS, createServer: () => createReviewerServer({ github, previewOrigins: config.PREVIEW_ORIGINS }) }).listen(
   config.MCP_PORT,
   HOST,
   () => log(`Streamable HTTP listening on http://${HOST}:${config.MCP_PORT}${MCP_PATH}`),
