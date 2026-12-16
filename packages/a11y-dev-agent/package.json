@@ -1,0 +1,28 @@
+{
+  "name": "a11y-dev-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Homework 2: custom web-dev MCP server (secrets, WCAG, a11y patches) + bounded QA agent",
+  "type": "module",
+  "scripts": {
+    "start:stdio": "tsx src/stdio.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
