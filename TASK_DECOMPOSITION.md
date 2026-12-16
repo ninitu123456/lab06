@@ -651,3 +651,62 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Integration test làm bẩn dữ liệu dev | Dùng database riêng, tên phải kết thúc bằng `_test`, không thì test từ chối chạy |
 
 **Trạng thái:** ✅ Bonus A2 hoàn tất ngày 2026-12-17 (10 commit). Tài liệu: [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md).
+
+---
+
+## Bonus A3 — Streamable HTTP MCP PR Reviewer (`packages/mcp-pr-reviewer`)
+
+**Mục tiêu (Slide 38):** "Deploy a stateless MCP HTTP server that audits GitHub Pull Requests automatically."
+
+| Bước trên Slide 38 | Yêu cầu |
+|---|---|
+| 1. Stateless Endpoint | `POST /mcp`, Origin sai → 403, kiểm tra header `MCP-Protocol-Version`, đọc `Mcp-Method` |
+| 2. Preview Environment | Dựng preview trong GitHub Actions; Playwright headless lấy accessibility snapshot, Chrome DevTools đo LCP, INP |
+| 3. Model Protocol Binding | Gemini qua Interactions API của `@google/genai`, tool khai báo `snake_case`, chỉ dùng Streamable HTTP |
+| 4. Review Automation | Bảng review Markdown trên PR, nêu rõ regression, bắt buộc người duyệt trước khi merge |
+| Guardrail 01 | Secret và signing key không tới được workflow của PR từ fork |
+| Guardrail 02 | Request không có Origin hợp lệ → 403 ngay (chống DNS rebinding) |
+| Guardrail 03 | Bot chỉ đọc PR, không merge, không ghi vào `main` |
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 38) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Khung package: MCP v2, `zod/v4`, tsconfig strict, ESLint, Vitest, AGENTS.md; thêm vào CI | Nền tảng | `packages/mcp-pr-reviewer/*`, `ci.yml` | typecheck, lint, test, CI xanh |
+| T2 | HTTP stateless: chỉ `POST /mcp`, bind 127.0.0.1, Origin allowlist, phiên bản giao thức, giới hạn body | Bước 1, Guardrail 02 | `src/httpServer.ts` | Gửi request thật: Origin sai và thiếu → 403, phiên bản sai → 400, body lớn → 413 |
+| T3 | Tool `get_pr_diff`: GitHub REST chỉ đọc, bỏ file nhị phân và lockfile, giới hạn kích thước | Bước 1, Guardrail 03 | `src/lib/github.ts`, `src/lib/prDiff.ts`, `src/tools/getPrDiff.ts` | GitHub API giả bằng HTTP server thật; kiểm tra chỉ gửi GET |
+| T4 | Tool `audit_preview_a11y`: ARIA snapshot + axe, chỉ host preview được phép | Bước 2 | `src/lib/previewAudit.ts`, `src/tools/auditPreviewA11y.ts` | Chromium thật trên trang có lỗi cố ý |
+| T5 | Tool `measure_web_vitals`: LCP, CLS, INP với một tương tác thật qua CDP | Bước 2 | `src/lib/webVitals.ts`, `src/tools/measureWebVitals.ts` | Trang chậm cố ý phải cho INP cao hơn trang nhanh |
+| T6 | Reviewer: Interactions API + MCP client, giới hạn số bước và thời gian, output Zod | Bước 3 | `src/reviewer/*` | Model giả theo kịch bản; quá số bước thì dừng |
+| T7 | Bảng Markdown + một comment duy nhất được cập nhật | Bước 4 | `src/reviewer/reviewTable.ts`, `src/reviewer/stickyComment.ts` | Chạy hai lần chỉ có một comment; nội dung độc hại bị vô hiệu |
+| T8 | Workflow ba job: dựng preview, review, đăng comment | Bước 2, 4, Guardrail 01, 03 | `.github/workflows/pr-review.yml` | Test đọc workflow: không `pull_request_target`, quyền tối thiểu |
+| T9 | PR demo có lỗi a11y cố ý, bằng chứng, tài liệu | Verification | `docs/bonus/a3-pr-reviewer.md`, `docs/evidence/bonus-a3-pr-reviewer/` | Bot tự đăng bảng review trên PR thật |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Bonus A3 Streamable HTTP MCP PR reviewer` | Kế hoạch |
+| 2 | `chore(pr-reviewer): scaffold the MCP v2 package with strict tooling` | T1 |
+| 3 | `feat(pr-reviewer): serve stateless MCP over HTTP with Origin and version checks` | T2 |
+| 4 | `feat(pr-reviewer): add read-only get_pr_diff tool with size limits` | T3 |
+| 5 | `feat(pr-reviewer): add audit_preview_a11y tool for allowed preview hosts` | T4 |
+| 6 | `feat(pr-reviewer): add measure_web_vitals tool for LCP, CLS and INP` | T5 |
+| 7 | `feat(pr-reviewer): review pull requests with Gemini in a bounded tool loop` | T6 |
+| 8 | `feat(pr-reviewer): publish one sticky Markdown review table per pull request` | T7 |
+| 9 | `ci(pr-reviewer): review pull requests against preview builds with least privilege` | T8 |
+| 10 | `docs(bonus-a3): verify Bonus A3 and record evidence` | T9 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Code trong PR chạy chung máy với key Gemini hoặc token ghi | Ba job riêng: job build chạy code PR và không có secret; job review chỉ chạy code của nhánh gốc, token chỉ đọc; job comment mới có quyền ghi comment |
+| PR từ fork | Dùng `pull_request`, không dùng `pull_request_target`. GitHub không cấp secret cho fork; job comment bỏ qua, kết quả nằm ở trang tóm tắt của run |
+| Chưa có `GEMINI_API_KEY`, hoặc Gemini lỗi, hết quota | Bỏ qua bước Gemini và ghi rõ trong comment. Bảng vẫn có phần đo được bằng axe và Chrome |
+| Không biết lỗi nào do PR gây ra | Dựng cả bản trước và bản sau PR. Chỉ lỗi không có ở bản trước mới ghi là regression |
+| Diff chứa câu lệnh lừa model (prompt injection) | Model chỉ có tool đọc và `submit_review`. Kết quả qua Zod, rồi được escape trước khi vào Markdown |
+| Model tự chọn URL hoặc repo để gọi | Repo cố định ở cấu hình server. URL chỉ được thuộc danh sách preview |
+| SDK cho qua request không có header `Origin` | Slide yêu cầu chặn cả trường hợp thiếu, nên kiểm tra Origin tự viết và đứng trước SDK |
+| Số đo trên máy CI dao động | Đo nhiều lần, lấy trung vị; chỉ báo regression khi vượt ngưỡng cả tuyệt đối lẫn tương đối |
+| Bot spam comment | Tìm comment cũ bằng dấu ẩn và tác giả là bot, sửa lại comment đó |
