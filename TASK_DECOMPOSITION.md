@@ -467,3 +467,53 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Agent chạy vòng lặp vô hạn / tốn quota Gemini | `stopWhen: isStepCount(15)` |
 | Mất lịch sử hội thoại giữa các vòng duyệt (lỗi #19 của 2.2) | Nối `result.responseMessages` vào messages trước khi gửi quyết định duyệt |
 | Chrome sandbox khi chạy bằng root (CI / container) | Cờ `A11Y_BROWSER_NO_SANDBOX=true` chỉ bật khi cần |
+
+
+
+---
+
+## Homework 3 — Man Dan FC Streak Tracker, CI/CD & Observability (`apps/mandan-tracker`)
+
+**Mục tiêu:** Một app React 19 + Vite nhỏ theo dõi chuỗi trận của Man Dan FC (chuỗi hiện tại, chuỗi thắng dài nhất, chuỗi bất bại, phong độ 5 trận gần nhất), dữ liệu là file JSON trong repo được validate bằng Zod. Kèm theo đủ phần vận hành của Slide 32: CI/CD trên GitHub Actions, Lighthouse ≥ 95 cho cả 4 hạng mục (chặn merge nếu tụt), Sentry RUM (lỗi + Web Vitals + trace, source map upload), và deploy lên Vercel có URL live.
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 32) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Scaffold Vite + React 19 + TS strict, ESLint, Vitest, `AGENTS.md` | Project setup | `apps/mandan-tracker/*` | `npm run build` |
+| T2 | Dữ liệu trận `src/data/matches.json` + Zod schema; streak engine thuần (chuỗi hiện tại, dài nhất, bất bại, form 5 trận, thống kê W/D/L) | Streak logic | `src/data/*`, `src/lib/streaks.ts` | Vitest: dữ liệu rỗng, toàn thắng, xen kẽ, hoà phá chuỗi |
+| T3 | UI: thẻ chuỗi hiện tại, form guide (chữ + màu, không chỉ màu), bảng lịch sử có `<caption>` / `scope`, lọc theo giải | WCAG 2.2 AA | `src/components/*` | axe 0 vi phạm |
+| T4 | Tối ưu Lighthouse: không font ngoài, CSS nhẹ, meta SEO, `robots.txt`, favicon SVG, cấu hình `lighthouserc` | Lighthouse ≥ 95 | `index.html`, `public/*`, `lighthouserc.json` | `npm run lighthouse` local |
+| T5 | Sentry RUM: `@sentry/react` (browser tracing, Web Vitals, ErrorBoundary), release theo commit SHA, tắt khi không có DSN, không gửi PII | Observability | `src/lib/sentry.ts`, `src/main.tsx` | Lỗi thử xuất hiện trên Sentry |
+| T6 | Source map: `@sentry/vite-plugin` upload trong CI rồi xoá khỏi bundle | Readable stack traces | `vite.config.ts` | Stack trace trên Sentry trỏ đúng file `.tsx` |
+| T7 | E2E Playwright + axe cho trang chính và bộ lọc | Test | `e2e/*.e2e.ts` | `npm run test:e2e` |
+| T8 | GitHub Actions: quality → e2e → Lighthouse CI (assert ≥ 0.95) → deploy Vercel (preview cho PR, production cho `main`) | CI/CD | `.github/workflows/mandan-tracker.yml`, `vercel.json` | Run xanh, PR có preview URL |
+| T9 | Deploy live + README (URL, kiến trúc, runbook khi Sentry báo lỗi) | Live URL + runbook | `apps/mandan-tracker/README.md` | Mở URL live |
+| T10 | Kiểm chứng thật + bằng chứng (Lighthouse report, Sentry issue, run CI) + `AI_FAILURE_AUDIT` | Verification | `docs/homework/hw3-*.md`, `docs/evidence/hw3-*/` | Chạy toàn bộ pipeline |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Homework 3 Man Dan FC streak tracker` | Kế hoạch |
+| 2 | `chore(mandan): scaffold Vite + React 19 tracker app` | T1 |
+| 3 | `feat(mandan): match data contract and streak engine` | T2 |
+| 4 | `feat(mandan): accessible streak dashboard and match history` | T3 |
+| 5 | `perf(mandan): Lighthouse-first HTML, SEO meta and lighthouserc` | T4 |
+| 6 | `feat(mandan): Sentry RUM with tracing, web vitals and error boundary` | T5, T6 |
+| 7 | `test(mandan): Playwright + axe E2E` | T7 |
+| 8 | `ci(mandan): quality, E2E, Lighthouse CI gate and Vercel deploy` | T8 |
+| 9 | `docs(mandan): live URL, architecture and incident runbook` | T9 |
+| 10 | `docs(hw3): verify Homework 3 and record evidence` | T10 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Lighthouse dao động giữa các lần chạy | LHCI chạy 3 lần lấy median; không font / ảnh ngoài; app tĩnh không gọi API |
+| Bundle Sentry làm giảm điểm Performance | Chỉ bật tracing + Web Vitals (không Replay); `tracesSampleRate` thấp ở production |
+| Lộ DSN / auth token | DSN là public theo thiết kế (để `VITE_SENTRY_DSN` trong Vercel env); `SENTRY_AUTH_TOKEN` chỉ là GitHub secret, không bao giờ có tiền tố `VITE_` |
+| Source map lộ code nguồn trên URL public | Upload lên Sentry rồi xoá `*.map` khỏi `dist` trước khi deploy |
+| Dữ liệu JSON nhập sai làm app crash | Zod validate lúc build/test; dữ liệu lỗi → test đỏ, không deploy |
+| Màu W/D/L không đủ cho người mù màu | Luôn có chữ (Thắng / Hoà / Thua) + `aria-label`, kiểm tra tương phản bằng axe |
+| Deploy từ CI cần token Vercel | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` là GitHub secrets; job deploy chỉ chạy khi các job trước xanh |
