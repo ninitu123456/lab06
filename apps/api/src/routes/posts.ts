@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { publishBestEffort } from '../lib/publish.js';
 import { CreatePostSchema } from '../lib/schemas.js';
 import { DuplicateClientRequestError, type PostRepository } from '../repositories/postRepository.js';
 
@@ -41,7 +42,7 @@ export function createPostsRouter({ authGuard, resolveUsername, publishInserted,
     try {
       const post = await postRepo.create({ authorUid: user.uid, username, caption, mediaUrl, clientRequestId });
       // Delta real-time: phát đúng 1 document mới (kèm clientRequestId để client bỏ card optimistic).
-      await publishInserted(post);
+      await publishBestEffort('posts/inserted', () => publishInserted(post));
       res.status(201).json(post);
     } catch (error) {
       // 2 request cùng clientRequestId tới gần như đồng thời: request thua trả về bài của request thắng.

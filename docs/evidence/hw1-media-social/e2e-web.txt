@@ -1,0 +1,20 @@
+$ npx playwright test --reporter=list   (cwd: apps/web, 2026-12-16 19:21, node v24.22.1)
+
+Running 13 tests using 6 workers
+
+  ok  1 [chromium] › e2e\feed.e2e.ts:4:3 › Evidence feed › renders posts from the API with zero console errors (2.3s)
+  ok  3 [chromium] › e2e\feed.e2e.ts:15:3 › Evidence feed › like/verify toggles are real buttons operable by keyboard (aria-pressed) (2.3s)
+  ok  2 [chromium] › e2e\auth-dialog.e2e.ts:4:3 › Accessible auth dialog › opens as a labelled modal, validates with Zod and closes with Escape (2.6s)
+  ok  4 [chromium] › e2e\a11y.e2e.ts:14:3 › WCAG 2.2 AA (axe-core) › open sign-in dialog has no WCAG A/AA violations (3.4s)
+  ok  5 [chromium] › e2e\a11y.e2e.ts:7:3 › WCAG 2.2 AA (axe-core) › home feed has no WCAG A/AA violations (3.8s)
+  ok  9 [chromium] › e2e\stories.e2e.ts:7:3 › Stories 24h (HW1) › renders one keyboard-focusable button per active story (1.8s)
+  ok  8 [chromium] › e2e\posting.e2e.ts:89:3 › Create a story (HW1: double submit) › pressing submit twice while the token refreshes creates one story and keeps focus (2.9s)
+  ok  7 [chromium] › e2e\posting.e2e.ts:67:3 › Create a post (HW1: progress, optimistic, dedupe) › retrying after a lost response reuses clientRequestId, so the server keeps one post (3.1s)
+  ok  6 [chromium] › e2e\posting.e2e.ts:18:3 › Create a post (HW1: progress, optimistic, dedupe) › shows an optimistic card with progress, keeps focus, then exactly one real card even if Pusher echoes first (5.3s)
+  ok 11 [chromium] › e2e\stories.e2e.ts:49:3 › Stories 24h (HW1) › expired stories are not shown (1.6s)
+  ok 12 [chromium] › e2e\stories.e2e.ts:60:3 › Stories 24h (HW1) › shows an empty state when there are no stories (1.6s)
+  ok 13 [chromium] › e2e\stories.e2e.ts:68:3 › EvidencePostCard (HW1 contract) › serves responsive Cloudinary images with intrinsic size (no layout shift) (995ms)
+  ok 10 [chromium] › e2e\stories.e2e.ts:15:3 › Stories 24h (HW1) › viewer opens with Enter, has no WCAG violations, ←/→ navigate, Esc closes and restores focus (3.0s)
+
+  13 passed (9.2s)
+exit code: 0

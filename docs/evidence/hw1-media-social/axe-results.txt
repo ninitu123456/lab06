@@ -1,0 +1,5 @@
+axe-core, tags: wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa
+
+Feed + stories strip: 0 violations, 19 rules passed
+Story viewer (dialog, opened with Enter): 0 violations, 13 rules passed
+Signed in, upload in progress, optimistic card: 0 violations, 21 rules passed

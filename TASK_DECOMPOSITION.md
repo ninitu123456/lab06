@@ -517,3 +517,11 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Dữ liệu JSON nhập sai làm app crash | Zod validate lúc build/test; dữ liệu lỗi → test đỏ, không deploy |
 | Màu W/D/L không đủ cho người mù màu | Luôn có chữ (Thắng / Hoà / Thua) + `aria-label`, kiểm tra tương phản bằng axe |
 | Deploy từ CI cần token Vercel | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` là GitHub secrets; job deploy chỉ chạy khi các job trước xanh |
+
+---
+
+## Trạng thái Homework
+
+| Bài | Trạng thái | Tài liệu |
+|---|---|---|
+| HW1 — Media Social Platform | ✅ Hoàn thành (10 commit) | [docs/homework/hw1-media-social.md](docs/homework/hw1-media-social.md) |

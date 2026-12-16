@@ -1,0 +1,45 @@
+$ npx vitest run --reporter=verbose   (cwd: apps/api, 2026-12-16 19:21, node v24.22.1)
+
+ RUN  v5.1.2 lab06/apps/api
+
+ ✓ test/magicBytes.test.ts > sniffImageType > detects JPEG (FF D8 FF) 2ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects PNG (89 50 4E 47 0D 0A 1A 0A) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects WebP (RIFF....WEBP) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects a Windows executable renamed to .jpg (MZ header) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects an empty buffer 0ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has timestamps and the { createdAt: 1 } index 3ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has a compound index with createdAt descending 0ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post enforces one document per author and clientRequestId 1ms
+ ✓ test/models.test.ts > Mongoose schema contract > Story is removed by a TTL index exactly at expiresAt 0ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/posts still answers 201 and keeps the document 44ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/stories still answers 201 and keeps the document 14ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > creates a post (201), echoes clientRequestId and publishes it once 38ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > a repeated request (double-submit) returns the SAME post with 200 and does not publish again 20ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > the same clientRequestId from two different users creates two posts 13ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > 400 when clientRequestId is not a UUID 7ms
+ ✓ test/stories.test.ts > /api/v2/stories > 401 without a Bearer token 35ms
+ ✓ test/stories.test.ts > /api/v2/stories > creates a story that expires exactly 24h later and publishes it once 12ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when mediaUrl is not from our Cloudinary 7ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when the caption is longer than 150 characters 8ms
+ ✓ test/stories.test.ts > /api/v2/stories > a repeated clientRequestId returns the same story with 200 14ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is missing 31ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is invalid 7ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the payload exceeds 5MB 9ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the MIME type is not allowed 7ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 200 returns signed params without leaking the API secret 20ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 401 without a token 10ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when an executable masquerades as image/jpeg (magic bytes) 9ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > GET returns the newest posts first 26ms
+ ✓ test/posts.test.ts > POST /api/v2/media/sign — contract Slide 30 > returns ttl: 3600 together with the signature 8ms
+ ✓ test/stories.test.ts > /api/v2/stories > GET lists active stories newest first and hides them after 24h 37ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the file exceeds 5MB (LIMIT_FILE_SIZE) 32ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the declared MIME is not allowed (fileFilter) 8ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 401 without a token 7ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 400 when caption is empty 5ms
+
+ Test Files  6 passed (6)
+      Tests  34 passed (34)
+   Start at  19:21:11
+   Duration  1.28s (import 82%, tests 10%, transform 7%, worker 1%)
+
+exit code: 0

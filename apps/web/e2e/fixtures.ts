@@ -61,8 +61,10 @@ export const test = base.extend<{ isolate: void; consoleErrors: string[] }>({
   consoleErrors: async ({ page }, provide) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
+      // Đề yêu cầu "zero console warnings" -> bắt cả warning lẫn error.
       // Lỗi kết nối Pusher là hệ quả của việc chủ động chặn mạng ở trên -> bỏ qua.
-      if (msg.type() === 'error' && !/pusher|websocket|ERR_FAILED|net::/i.test(msg.text())) errors.push(msg.text());
+      const relevant = msg.type() === 'error' || msg.type() === 'warning';
+      if (relevant && !/pusher|websocket|ERR_FAILED|net::/i.test(msg.text())) errors.push(msg.text());
     });
     page.on('pageerror', (error) => errors.push(error.message));
     await provide(errors);

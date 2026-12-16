@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { publishBestEffort } from '../lib/publish.js';
 import { CreateStorySchema } from '../lib/schemas.js';
 import { STORY_TTL_MS } from '../models/Story.js';
 import { DuplicateClientRequestError } from '../repositories/postRepository.js';
@@ -58,7 +59,7 @@ export function createStoriesRouter({
         expiresAt,
       });
       // Delta real-time: kênh 'stories', sự kiện 'inserted'.
-      await publishStoryInserted(story);
+      await publishBestEffort('stories/inserted', () => publishStoryInserted(story));
       res.status(201).json(story);
     } catch (error) {
       if (error instanceof DuplicateClientRequestError && clientRequestId) {

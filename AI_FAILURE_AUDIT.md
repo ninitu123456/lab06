@@ -456,3 +456,42 @@ it('returns signature', async () => {
 | (3) Root cause | AI không đối chiếu phiên bản Node/npm của máy dev (Node 24.22 / npm 11.19) — chính toolchain đã sinh `package-lock.json`. `mongodb@6.20` (dep của mongoose) khai báo `gcp-metadata ^5.2.0` là **optional peer**, trong khi `firebase-admin` đã hoist `gcp-metadata@9.3.0`; npm 11 bỏ qua optional peer lệch phiên bản, npm 10 coi đó là gói thiếu nên báo lockfile lệch. AI cũng không đọc `engines` của dependency (Firebase yêu cầu Node ≥ 24.12). |
 | (4) Verified manual fix | `NODE_VERSION: 24` (npm 11) + comment giải thích trong `ci.yml`; AGENTS.md gốc cập nhật "Node ≥ 24.12 (CI dùng Node 24)". KHÔNG sinh lại lockfile bằng npm 10 (chỉ để chiều lỗi của npm cũ). Kiểm chứng: (a) tái hiện trên bản sao lockfile — `npx npm@10.9 ci --dry-run` → `EUSAGE Missing: gcp-metadata@5.3.0`; `npm ci --dry-run` (npm 11) → `added 388 packages`; (b) run PR #1 [49069689530](https://github.com/ninitu123456/lab06/actions/runs/49069689530) chạy với Node 24: `quality (apps/api)` qua `npm ci`, chỉ đỏ ở typecheck do lỗi cài sẵn; mcp-audit-server, qa-agent, e2e xanh trên Node 24; (c) cục bộ apps/api typecheck 0 lỗi, lint 0 lỗi, 16/16 test. |
 | Commit fix | commit docs/ci của Exercise 3.1 (cùng commit với entry này) |
+
+### Entry #27 — Nút Trước/Sau của story viewer dùng `disabled` làm mất focus, phím ←/→ ngừng hoạt động
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 1 — Media Social Platform |
+| Nhóm lỗi (Slide 29) | Khác — Accessibility (WCAG 2.4.3 Focus Order) |
+| (1) Prompt issued | Ngữ cảnh: task T5 trong `TASK_DECOMPOSITION.md` — "`StoriesCarousel` dùng bàn phím được, có `aria-label`". |
+| (2) Faulty AI output | `<button onClick={showNext} disabled={openIndex === stories.length - 1}>` (commit `8180684`). Sang story cuối thì nút đang giữ focus bị disabled, focus rơi ra `<body>`, `onKeyDown` của dialog không nhận phím nữa. |
+| (3) Root cause | AI coi `disabled` chỉ là trạng thái hiển thị, không xét việc trình duyệt bỏ focus khỏi phần tử bị disabled. axe không bắt được vì nó quét DOM tĩnh, còn lỗi chỉ xuất hiện sau một chuỗi phím. |
+| (4) Verified manual fix | Dùng `aria-disabled={atStart}` / `aria-disabled={atEnd}`; `showPrevious` / `showNext` tự chặn ở hai đầu. Kiểm chứng: đổi lại thành `disabled` thì E2E "viewer opens with Enter… ←/→ navigate" fail ở bước ArrowLeft; với bản sửa thì pass. |
+| Commit fix | `c3a318c` |
+
+### Entry #28 — Đăng trùng bài và story dù đã có `clientRequestId`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 1 — Media Social Platform |
+| Nhóm lỗi (Slide 29) | Khác — Idempotency / race condition |
+| (1) Prompt issued | Ngữ cảnh: bảng rủi ro HW1 trong `TASK_DECOMPOSITION.md` — "Bấm Đăng 2 lần / retry mạng tạo 2 bài → unique index `{ authorUid, clientRequestId }`, request lặp lại trả bài cũ". |
+| (2) Faulty AI output | Server đúng nhưng client và route làm mất tác dụng: (a) `const clientRequestId = crypto.randomUUID()` chạy ở mỗi lần bấm, nên bấm lại sau lỗi mang id mới; (b) `StoryComposer` gọi `await user.getIdToken()` trước `setPhase('signing')`, nên form chưa khoá trong lúc làm mới token; (c) `await publishInserted(post)` lỗi thì trả 500 dù bài đã lưu, khiến người dùng bấm lại. |
+| (3) Root cause | AI làm idempotency theo từng lớp mà không đi hết kịch bản "đã lưu nhưng client nhận lỗi". Test API gửi cùng một id hai lần nên luôn xanh, còn E2E chưa từng đăng bài. |
+| (4) Verified manual fix | `nextSubmission()` giữ id khi nội dung không đổi; khoá form trước `await` đầu tiên và `if (busy) return`; `publishBestEffort()` ghi log lỗi Pusher và vẫn trả 201. Test viết trước và fail trên code cũ: 2 bài thay vì 1, 2 story thay vì 1, 500 thay vì 201. Sau khi sửa: API 34/34, web 37/37, E2E 13/13. |
+| Commit fix | commit 10 của Homework 1 (cùng commit với entry này; `git log -S "nextSubmission" --oneline`) |
+
+### Entry #29 — Form đăng bài mất focus và card tạm thiếu tương phản trong lúc upload
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 1 — Media Social Platform |
+| Nhóm lỗi (Slide 29) | Khác — Accessibility (WCAG 2.4.3, 1.4.3) |
+| (1) Prompt issued | Ngữ cảnh: task T6 và T7 trong `TASK_DECOMPOSITION.md` — `StoryComposer` và `useOptimistic` cho bài viết. |
+| (2) Faulty AI output | `<button type="submit" disabled={busy}>` trong hai form: nhấn Enter để đăng thì focus mất. `.post-stream__item--pending { opacity: 0.7 }` làm mờ cả chữ, axe báo `color-contrast`. |
+| (3) Root cause | Entry #27 được sửa tại một component mà không tìm cùng mẫu ở nơi khác. Các bài quét axe chỉ chạy trên trang lúc nghỉ, chưa quét lúc đang upload. |
+| (4) Verified manual fix | `aria-disabled` cho nút gửi, `readOnly` cho ô chữ, chỉ làm mờ ảnh của card tạm. E2E mới kiểm tra focus và chạy axe ngay trong lúc upload: fail trên code cũ, pass sau khi sửa. |
+| Commit fix | commit 10 của Homework 1 (cùng commit với entry này; `git log -S "post-stream__item--pending .post-card__media" --oneline`) |

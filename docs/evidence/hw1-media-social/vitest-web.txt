@@ -1,0 +1,48 @@
+$ npx vitest run --reporter=verbose   (cwd: apps/web, 2026-12-16 19:21, node v24.22.1)
+
+ RUN  v5.1.2 lab06/apps/web
+
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > feed and stories share ONE Pusher connection 18ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > disconnects only after the LAST lease is released 2ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > releasing the same lease twice does not break the counter 1ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > creates a fresh connection after everything was released (StrictMode remount) 2ms
+ ✓ src/lib/submission.test.ts > nextSubmission > keeps the id when the same content is retried 9ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the caption changes 1ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file name changes 0ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file version changes 0ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id after a successful submission (previous is cleared) 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > prepends a new post to the top of the feed 3ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > ignores a duplicate _id (optimistic insert + Pusher echo) 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > does not mutate the previous array 0ms
+ ✓ src/lib/feed.test.ts > mergePosts (initial load) > keeps realtime posts first and skips ids already present 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > inserts f_auto,q_auto and a width limit right after /image/upload/ 3ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves blob: previews of optimistic cards untouched 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves non-Cloudinary URLs untouched 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > builds one candidate per width 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > returns undefined for non-Cloudinary URLs (no srcset attribute) 0ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > shows the temporary card on top while the post is being created 2ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > hides the temporary card once the real post with the same clientRequestId is in state 1ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > keeps the temporary card when other posts (different clientRequestId) arrive 0ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > accepts the shape returned by the API 4ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > rejects a story without expiresAt 0ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > prepends a new story and ignores a duplicate _id (Pusher echo) 1ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > keeps realtime stories first on initial load 0ms
+ ✓ src/lib/stories.test.ts > activeStories > drops stories whose expiresAt is in the past or exactly now 0ms
+ ✓ src/lib/stories.test.ts > activeStories > returns the same array when nothing expired (no extra re-render) 0ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > returns the validated signature on HTTP 200 28ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > sends only metadata (no binary) with a Bearer token 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws UploadError with status 401 when the token is rejected 1ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the signature ttl is longer than 1 hour (contract Slide 30) 1ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the server leaks an unexpected payload shape 0ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > rejects disallowed MIME types before any network call 1ms
+ ✓ src/lib/mediaUpload.test.ts > buildCloudinaryFormData > echoes exactly the signed params and never includes an API secret 0ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > reports upload progress in percent and uploads straight to Cloudinary 3ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects with the HTTP status when Cloudinary refuses the signature 0ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects when the user cancels through AbortController 1ms
+
+ Test Files  7 passed (7)
+      Tests  37 passed (37)
+   Start at  19:21:13
+   Duration  443ms (import 55%, tests 19%, transform 16%, worker 10%)
+
+exit code: 0

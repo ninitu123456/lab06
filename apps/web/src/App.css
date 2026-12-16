@@ -335,7 +335,8 @@ textarea:focus-visible {
 }
 
 /* ===== Homework 1 — Optimistic post ===== */
-.post-stream__item--pending {
+/* Chỉ làm mờ ảnh: làm mờ cả card kéo tương phản chữ xuống dưới 4.5:1 (WCAG 1.4.3). */
+.post-stream__item--pending .post-card__media {
   opacity: 0.7;
 }
 

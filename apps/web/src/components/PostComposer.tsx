@@ -2,6 +2,7 @@ import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import type { FeedPost } from '../lib/feed';
 import { requestUploadSignature, UploadError, uploadToCloudinary } from '../lib/mediaUpload';
+import { nextSubmission, type Submission } from '../lib/submission';
 import { CreatePostSchema } from '../types/media';
 import { ALLOWED_MEDIA_TYPES, ComposerSchema, PostSchema, type Post } from '../types/post';
 
@@ -36,6 +37,8 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
   const [progress, setProgress] = useState(0);
   const [isPending, startTransition] = useTransition();
   const abortRef = useRef<AbortController | null>(null);
+  // Lần đăng chưa thành công gần nhất: bấm lại cùng nội dung thì dùng lại clientRequestId.
+  const submissionRef = useRef<Submission | null>(null);
 
   // isPending bật NGAY khi bấm (trước cả lúc xin token) -> chặn double-submit từ phía client.
   const busy = isPending || phase !== 'idle';
@@ -57,8 +60,9 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
     }
 
     const { caption, media } = result.data;
-    // 1 id cho 1 lần đăng: dùng để (1) server chống tạo trùng, (2) ghép card tạm với bài thật.
-    const clientRequestId = crypto.randomUUID();
+    // 1 id cho 1 nội dung đăng: dùng để (1) server chống tạo trùng kể cả khi bấm lại, (2) ghép card tạm với bài thật.
+    submissionRef.current = nextSubmission(submissionRef.current, caption, media);
+    const { clientRequestId } = submissionRef.current;
     const previewUrl = URL.createObjectURL(media);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -104,6 +108,7 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
         if (!created.success) throw new UploadError('Phản hồi API không đúng PostSchema');
 
         // Cập nhật sau await phải bọc lại trong startTransition để đi cùng lúc với việc gỡ card tạm.
+        submissionRef.current = null;
         startTransition(() => onCreated(created.data));
         form.reset();
       } catch (err) {
@@ -128,7 +133,7 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
 
       <div className="field">
         <label htmlFor={captionId}>Mô tả</label>
-        <textarea id={captionId} name="caption" rows={3} maxLength={500} disabled={busy} />
+        <textarea id={captionId} name="caption" rows={3} maxLength={500} readOnly={busy} />
       </div>
 
       <div className="field">
@@ -161,7 +166,9 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
             Huỷ
           </button>
         )}
-        <button type="submit" disabled={busy}>
+        {/* aria-disabled (KHÔNG dùng disabled): nút đang giữ focus mà bị disabled thì focus rơi ra <body> (WCAG 2.4.3).
+            Bấm lặp đã bị chặn bằng `if (busy) return` trong handleSubmit. */}
+        <button type="submit" aria-disabled={busy}>
           {PHASE_LABEL[phase]}
         </button>
       </div>

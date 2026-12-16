@@ -102,3 +102,17 @@ Tài liệu bằng chứng dạng văn bản: [2.2-qa-agent/exercise-2.2-qa-run.
 | [01-all-gates-summary.png](3.2-career/01-all-gates-summary.png) | Tổng hợp từ cùng lần chạy: Vitest 10 / 16 / 18 / 15, E2E 5 passed, scan PASS, build OK, `AI_FAILURE_AUDIT.md` có 26 entry | Số liệu nền cho ma trận kỹ năng ([exercise-3.2-career-skills.md](../exercise-3.2-career-skills.md)) |
 
 ![01](3.2-career/01-all-gates-summary.png)
+
+## Homework 1 — Media Social Platform
+
+Chạy ngày 2026-12-16. Ảnh tạo bằng [apps/web/evidence/hw1.evidence.ts](../../apps/web/evidence/hw1.evidence.ts) với mạng được mock. Đối chiếu từng yêu cầu: [docs/homework/hw1-media-social.md](../homework/hw1-media-social.md).
+
+| File | Mô tả |
+|---|---|
+| [01-feed-stories.png](hw1-media-social/01-feed-stories.png) | Feed và dải story |
+| [02-story-viewer-keyboard.png](hw1-media-social/02-story-viewer-keyboard.png) | Story viewer mở bằng Enter, chuyển story bằng phím → |
+| [03-optimistic-card.png](hw1-media-social/03-optimistic-card.png) | Card tạm "Đang đăng…" và thanh tiến độ |
+| [axe-results.txt](hw1-media-social/axe-results.txt) | axe: 0 vi phạm trên 3 màn hình |
+| [vitest-api.txt](hw1-media-social/vitest-api.txt), [vitest-web.txt](hw1-media-social/vitest-web.txt) | 34 test API, 37 test web |
+| [e2e-web.txt](hw1-media-social/e2e-web.txt) | 13 test Playwright |
+| [static-checks.txt](hw1-media-social/static-checks.txt) | typecheck, lint, build |
