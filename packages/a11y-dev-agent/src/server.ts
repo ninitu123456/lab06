@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server';
+import { registerAuditWcagRoute } from './tools/auditWcagRoute.js';
 import { registerScanEnvSecrets } from './tools/scanEnvSecrets.js';
 
 export const SERVER_NAME = 'a11y-dev-agent';
@@ -18,5 +19,6 @@ export function createA11yServer(): McpServer {
     },
   );
   registerScanEnvSecrets(server);
+  registerAuditWcagRoute(server);
   return server;
 }

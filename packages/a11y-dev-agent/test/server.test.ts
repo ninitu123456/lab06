@@ -25,17 +25,25 @@ describe('a11y-dev-agent MCP server', () => {
     expect(client.getInstructions()).toContain('propose_a11y_patch');
   });
 
-  it('exposes scan_env_secrets as a read-only tool with input and output schemas', async () => {
+  it('exposes the read-only tools with input and output schemas', async () => {
     const { tools } = await client.listTools();
-    const tool = tools.find((t) => t.name === 'scan_env_secrets');
-    expect(tool).toBeDefined();
-    expect(tool?.inputSchema.type).toBe('object');
-    expect(tool?.outputSchema?.type).toBe('object');
-    expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    for (const name of ['scan_env_secrets', 'audit_wcag_route']) {
+      const tool = tools.find((t) => t.name === name);
+      expect(tool, name).toBeDefined();
+      expect(tool?.inputSchema.type).toBe('object');
+      expect(tool?.outputSchema?.type).toBe('object');
+      expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    }
   });
 
-  it('returns isError (not a crash) for a missing directory', async () => {
+  it('scan_env_secrets returns isError (not a crash) for a missing directory', async () => {
     const result = await client.callTool({ name: 'scan_env_secrets', arguments: { dir: 'does/not/exist-hw2' } });
     expect(result.isError).toBe(true);
+  });
+
+  it('audit_wcag_route refuses non-local hosts without launching a browser', async () => {
+    const result = await client.callTool({ name: 'audit_wcag_route', arguments: { url: 'https://example.com/' } });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('Host not allowed');
   });
 });
