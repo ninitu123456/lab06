@@ -12,6 +12,7 @@ export default defineConfig({
     env: {
       ...unit.test?.env,
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgresql://lab06:lab06_dev_only@127.0.0.1:5432/lab06_test',
+      MONGODB_URI: process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017/lab06_integration_test',
     },
   },
 });

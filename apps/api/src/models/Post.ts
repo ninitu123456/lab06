@@ -9,6 +9,13 @@ const postSchema = new Schema(
     // Do client sinh (crypto.randomUUID) cho mỗi lần bấm "Đăng": dùng để chống double-submit
     // và để client ghép card optimistic với bài thật (HW1).
     clientRequestId: { type: String },
+    // Bonus A2: correlationId nối với moderation_audit_log trong PostgreSQL, để đối soát khi request bị ngắt.
+    verification: {
+      type: new Schema(
+        { correlationId: { type: String, required: true }, verifiedAt: { type: Date, required: true } },
+        { _id: false },
+      ),
+    },
   },
   { timestamps: true, versionKey: false },
 );

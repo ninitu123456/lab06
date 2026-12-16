@@ -1,12 +1,15 @@
 import express, { type RequestHandler } from 'express';
 import { createMediaRouter } from './routes/media.js';
+import { createModerationRouter } from './routes/moderation.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
 import { createStoriesRouter, type StoriesDeps } from './routes/stories.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createRequireRole } from './middleware/requireRole.js';
 import { createSyncUser, withUserSync } from './middleware/syncUser.js';
 import { mongoPostRepository } from './repositories/postRepository.js';
 import { mongoStoryRepository } from './repositories/storyRepository.js';
 import type { UserRepository } from './repositories/userRepository.js';
+import type { ModerationService } from './services/moderation.js';
 
 export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   authGuard: RequestHandler;
@@ -16,6 +19,8 @@ export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   storyRepo?: StoriesDeps['storyRepo'];
   /** Không có (chưa cấu hình PostgreSQL) thì bỏ qua việc đồng bộ user. */
   userRepo?: UserRepository;
+  /** Không có thì các route kiểm duyệt trả 503. */
+  moderation?: ModerationService;
   /** Mặc định đồng hồ thật; test truyền đồng hồ giả. */
   now?: () => Date;
 }
@@ -32,6 +37,14 @@ export function createApp(deps: AppDeps) {
   });
   app.use('/api/v2/media', createMediaRouter(authGuard));
   app.use('/api/v2/posts', createPostsRouter({ ...deps, authGuard, postRepo: deps.postRepo ?? mongoPostRepository }));
+  app.use(
+    '/api/v2/posts',
+    createModerationRouter({
+      authGuard,
+      requireModerator: createRequireRole(deps.userRepo, 'moderator'),
+      moderation: deps.moderation,
+    }),
+  );
   app.use(
     '/api/v2/stories',
     createStoriesRouter({

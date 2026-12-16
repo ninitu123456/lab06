@@ -16,6 +16,9 @@ export const CreatePostSchema = z.object({
   clientRequestId: z.uuid().optional(),
 });
 
+/** _id của MongoDB trên URL. */
+export const PostIdSchema = z.string().regex(/^[0-9a-f]{24}$/i, { error: 'Invalid post id' });
+
 // Story: ảnh bắt buộc, caption ngắn không bắt buộc (HW1).
 export const CreateStorySchema = z.object({
   mediaUrl: z.url(),
