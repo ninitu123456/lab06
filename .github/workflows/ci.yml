@@ -74,6 +74,63 @@ jobs:
         if: matrix.package == 'apps/web'
         run: npm run build
 
+  integration:
+    name: integration (PostgreSQL, Redis, MongoDB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    # Cùng phiên bản với docker-compose.yml. Tài khoản chỉ tồn tại trong máy CI dùng một lần, không phải secret.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lab06
+          POSTGRES_PASSWORD: lab06_dev_only
+          POSTGRES_DB: lab06
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lab06 -d lab06"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://lab06:lab06_dev_only@127.0.0.1:5432/lab06_test
+      TEST_REDIS_URL: redis://127.0.0.1:6379/15
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/lab06_integration_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      # `services:` không truyền được tham số cho mongod, mà change stream bắt buộc phải có --replSet.
+      - name: Start MongoDB as a one-node replica set
+        run: |
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          init="try { rs.status().ok } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }
+                if (!db.hello().isWritablePrimary) quit(1)"
+          for attempt in $(seq 1 30); do
+            if docker exec mongo mongosh --quiet --eval "$init" >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          docker logs --tail 50 mongo
+          echo "::error::MongoDB did not become primary"; exit 1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Integration tests (migrations, triggers, change stream, rate limit)
+        run: npm run test:integration
+
   e2e:
     name: e2e (Playwright + axe WCAG 2.2 AA)
     runs-on: ubuntu-latest
