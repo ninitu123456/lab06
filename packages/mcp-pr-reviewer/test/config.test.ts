@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadServerConfig } from '../src/config.js';
+import { loadCommentConfig, loadReviewConfig, loadServerConfig } from '../src/config.js';
 
 const base = { GITHUB_REPOSITORY: 'owner/repo' };
 
@@ -29,5 +29,18 @@ describe('loadServerConfig', () => {
     expect(() => loadServerConfig({ ...base, GITHUB_API_URL: secret })).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining(secret) }),
     );
+  });
+});
+
+describe('reviewer configuration', () => {
+  it('treats empty optional variables as not configured', () => {
+    const config = loadReviewConfig({ PR_NUMBER: '7', GEMINI_API_KEY: '', GEMINI_MODEL: '', BASE_PREVIEW_URL: '' });
+    expect(config.PR_NUMBER).toBe(7);
+    expect([config.GEMINI_API_KEY, config.BASE_PREVIEW_URL]).toEqual([undefined, undefined]);
+    expect(config.GEMINI_MODEL).toBe('gemini-3.8-flash');
+  });
+
+  it('cannot publish a comment without a token', () => {
+    expect(() => loadCommentConfig({ ...base, PR_NUMBER: '7' })).toThrow('GITHUB_TOKEN');
   });
 });

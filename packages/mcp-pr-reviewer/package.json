@@ -9,6 +9,8 @@
   },
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/http.ts",
+    "review": "tsx --env-file-if-exists=.env src/review.ts",
+    "comment": "tsx --env-file-if-exists=.env src/comment.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"

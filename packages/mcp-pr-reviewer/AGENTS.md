@@ -2,6 +2,7 @@
 
 ## Commands
 - `npm start` — MCP Streamable HTTP tại http://127.0.0.1:3335/mcp (cần `GITHUB_REPOSITORY`, xem `.env.example`)
+- `npm run review` — review `PR_NUMBER` qua MCP server đang chạy, ghi ra `REVIEW_FILE`; `npm run comment` — đăng file đó lên PR (chỉ job comment trong CI dùng)
 - `npm run typecheck` · `npm run lint` · `npm test` (cần `npx playwright install chromium` lần đầu)
 
 ## Local rules
@@ -15,4 +16,6 @@
 - Trang preview là code của PR: luôn mở bằng `withPreviewPage()`, hàm này chặn mọi request ra ngoài preview.
 - Reviewer (`src/reviewer/`) dùng Interactions API của `@google/genai`, luôn có `MAX_STEPS`, `store: false`, và nhận kết quả qua `submit_review` + Zod. Không cho model thêm tool nào ngoài tool của MCP server.
 - Regression về a11y và tốc độ do `measurements.ts` quyết định bằng số đo, không hỏi model.
+- Chữ lấy từ model, trang web hay diff phải qua `escapeMarkdown()` hoặc `codeSpan()` trước khi vào comment.
+- `stickyComment.ts` là nơi duy nhất ghi lên GitHub: một comment mỗi PR. MCP server không được import file này.
 - Chỉ log qua `log()` (stderr). ESLint `no-console` chặn mọi `console.*` khác.
