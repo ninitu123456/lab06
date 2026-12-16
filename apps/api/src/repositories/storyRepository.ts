@@ -75,6 +75,8 @@ export const mongoStoryRepository: StoryRepository = {
 /** Repo in-memory cho test. `clock` cho phép test giả lập thời gian trôi. */
 export function createInMemoryStoryRepository(clock: () => Date = () => new Date()): StoryRepository {
   const stories: StoryRecord[] = [];
+  const find = (authorUid: string, clientRequestId: string) =>
+    stories.find((s) => s.authorUid === authorUid && s.clientRequestId === clientRequestId) ?? null;
   return {
     async listActive(now, limit) {
       return stories
@@ -83,10 +85,11 @@ export function createInMemoryStoryRepository(clock: () => Date = () => new Date
         .slice(0, limit);
     },
     async findByClientRequestId(authorUid, clientRequestId) {
-      return stories.find((s) => s.authorUid === authorUid && s.clientRequestId === clientRequestId) ?? null;
+      return find(authorUid, clientRequestId);
     },
     async create(data) {
-      if (data.clientRequestId && (await this.findByClientRequestId(data.authorUid, data.clientRequestId))) {
+      // Kiểm tra và ghi trong cùng một nhịp đồng bộ (không await ở giữa), giống unique index của MongoDB.
+      if (data.clientRequestId && find(data.authorUid, data.clientRequestId)) {
         throw new DuplicateClientRequestError();
       }
       const createdAt = new Date(clock().getTime() + stories.length).toISOString();

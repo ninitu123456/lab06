@@ -76,15 +76,18 @@ export const mongoPostRepository: PostRepository = {
 /** Repo in-memory cho test (giữ đúng ràng buộc unique như MongoDB). */
 export function createInMemoryPostRepository(): PostRepository {
   const posts: PostRecord[] = [];
+  const find = (authorUid: string, clientRequestId: string) =>
+    posts.find((p) => p.authorUid === authorUid && p.clientRequestId === clientRequestId) ?? null;
   return {
     async listLatest(limit) {
       return [...posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
     },
     async findByClientRequestId(authorUid, clientRequestId) {
-      return posts.find((p) => p.authorUid === authorUid && p.clientRequestId === clientRequestId) ?? null;
+      return find(authorUid, clientRequestId);
     },
     async create(data) {
-      if (data.clientRequestId && (await this.findByClientRequestId(data.authorUid, data.clientRequestId))) {
+      // Kiểm tra và ghi trong cùng một nhịp đồng bộ (không await ở giữa), giống unique index của MongoDB.
+      if (data.clientRequestId && find(data.authorUid, data.clientRequestId)) {
         throw new DuplicateClientRequestError();
       }
       const now = new Date(Date.now() + posts.length).toISOString();

@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { sendReplay } from '../lib/idempotency.js';
 import { publishBestEffort } from '../lib/publish.js';
 import { CreatePostSchema } from '../lib/schemas.js';
 import { DuplicateClientRequestError, type PostRepository } from '../repositories/postRepository.js';
@@ -33,7 +34,7 @@ export function createPostsRouter({ authGuard, resolveUsername, publishInserted,
     if (clientRequestId) {
       const existing = await postRepo.findByClientRequestId(user.uid, clientRequestId);
       if (existing) {
-        res.status(200).json(existing);
+        sendReplay(res, existing);
         return;
       }
     }
@@ -49,7 +50,7 @@ export function createPostsRouter({ authGuard, resolveUsername, publishInserted,
       if (error instanceof DuplicateClientRequestError && clientRequestId) {
         const existing = await postRepo.findByClientRequestId(user.uid, clientRequestId);
         if (existing) {
-          res.status(200).json(existing);
+          sendReplay(res, existing);
           return;
         }
       }

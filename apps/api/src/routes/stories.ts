@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { sendReplay } from '../lib/idempotency.js';
 import { publishBestEffort } from '../lib/publish.js';
 import { CreateStorySchema } from '../lib/schemas.js';
 import { STORY_TTL_MS } from '../models/Story.js';
@@ -42,7 +43,7 @@ export function createStoriesRouter({
     if (clientRequestId) {
       const existing = await storyRepo.findByClientRequestId(user.uid, clientRequestId);
       if (existing) {
-        res.status(200).json(existing);
+        sendReplay(res, existing);
         return;
       }
     }
@@ -65,7 +66,7 @@ export function createStoriesRouter({
       if (error instanceof DuplicateClientRequestError && clientRequestId) {
         const existing = await storyRepo.findByClientRequestId(user.uid, clientRequestId);
         if (existing) {
-          res.status(200).json(existing);
+          sendReplay(res, existing);
           return;
         }
       }
