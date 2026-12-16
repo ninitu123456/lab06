@@ -1,17 +1,30 @@
-import { OutboxEntrySchema, type OutboxEntry } from '../types/outbox';
+import { OutboxEntrySchema, OutboxMediaSchema, type OutboxEntry } from '../types/outbox';
 
 export const OUTBOX_DB_NAME = 'lab06-outbox';
-export const OUTBOX_DB_VERSION = 1;
+export const OUTBOX_DB_VERSION = 2;
 const POSTS_STORE = 'posts';
+const MEDIA_STORE = 'media';
 const AUTHOR_INDEX = 'by-author';
 
 /** Hàng đợi bài chưa gửi được. clientRequestId là khoá chính nên 1 lần đăng chỉ có 1 dòng. */
 export interface OutboxStore {
-  put(entry: OutboxEntry): Promise<void>;
+  /** Ghi bài; kèm `media` ở lần đầu thì ảnh được lưu trong CÙNG transaction (có cả hai hoặc không có gì). */
+  put(entry: OutboxEntry, media?: File): Promise<void>;
   get(clientRequestId: string): Promise<OutboxEntry | null>;
+  getMedia(clientRequestId: string): Promise<File | null>;
   /** Bài của một người dùng, cũ nhất trước (gửi theo đúng thứ tự đăng). */
   list(authorUid: string): Promise<OutboxEntry[]>;
   remove(clientRequestId: string): Promise<void>;
+}
+
+const toMediaRow = (clientRequestId: string, file: File) =>
+  OutboxMediaSchema.parse({ clientRequestId, name: file.name, blob: new Blob([file], { type: file.type }) });
+
+function toFile(row: unknown): File | null {
+  const parsed = OutboxMediaSchema.safeParse(row);
+  if (!parsed.success) return null;
+  const { blob, name } = parsed.data;
+  return new File([blob], name, { type: blob.type });
 }
 
 const oldestFirst = (a: OutboxEntry, b: OutboxEntry) => a.createdAt.localeCompare(b.createdAt);
@@ -41,6 +54,10 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
     const posts = db.createObjectStore(POSTS_STORE, { keyPath: 'clientRequestId' });
     posts.createIndex(AUTHOR_INDEX, 'authorUid');
   }
+  // v2: giữ cả ảnh để gửi được sau khi tải lại trang. Bài từ v1 vẫn còn, chỉ là chưa có ảnh đi kèm.
+  if (oldVersion < 2) {
+    db.createObjectStore(MEDIA_STORE, { keyPath: 'clientRequestId' });
+  }
 }
 
 function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
@@ -64,10 +81,16 @@ export async function openOutbox(
   const db = await openDatabase(factory, name);
 
   return {
-    async put(entry) {
-      const tx = db.transaction(POSTS_STORE, 'readwrite');
-      tx.objectStore(POSTS_STORE).put(OutboxEntrySchema.parse(entry));
+    async put(entry, media) {
+      const row = OutboxEntrySchema.parse(entry);
+      const mediaRow = media && toMediaRow(entry.clientRequestId, media);
+      const tx = db.transaction([POSTS_STORE, MEDIA_STORE], 'readwrite');
+      tx.objectStore(POSTS_STORE).put(row);
+      if (mediaRow) tx.objectStore(MEDIA_STORE).put(mediaRow);
       await transactionDone(tx);
+    },
+    async getMedia(clientRequestId) {
+      return toFile(await requestResult(db.transaction(MEDIA_STORE).objectStore(MEDIA_STORE).get(clientRequestId)));
     },
     async get(clientRequestId) {
       const row: unknown = await requestResult(
@@ -89,8 +112,9 @@ export async function openOutbox(
         .sort(oldestFirst);
     },
     async remove(clientRequestId) {
-      const tx = db.transaction(POSTS_STORE, 'readwrite');
+      const tx = db.transaction([POSTS_STORE, MEDIA_STORE], 'readwrite');
       tx.objectStore(POSTS_STORE).delete(clientRequestId);
+      tx.objectStore(MEDIA_STORE).delete(clientRequestId);
       await transactionDone(tx);
     },
   };
@@ -99,9 +123,14 @@ export async function openOutbox(
 /** Dùng khi trình duyệt chặn IndexedDB: vẫn đăng và thử lại được, chỉ mất bài chờ khi đóng tab. */
 export function createMemoryOutbox(): OutboxStore {
   const rows = new Map<string, OutboxEntry>();
+  const files = new Map<string, unknown>();
   return {
-    async put(entry) {
+    async put(entry, media) {
       rows.set(entry.clientRequestId, OutboxEntrySchema.parse(entry));
+      if (media) files.set(entry.clientRequestId, toMediaRow(entry.clientRequestId, media));
+    },
+    async getMedia(clientRequestId) {
+      return toFile(files.get(clientRequestId));
     },
     async get(clientRequestId) {
       return rows.get(clientRequestId) ?? null;
@@ -111,6 +140,7 @@ export function createMemoryOutbox(): OutboxStore {
     },
     async remove(clientRequestId) {
       rows.delete(clientRequestId);
+      files.delete(clientRequestId);
     },
   };
 }

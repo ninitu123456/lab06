@@ -7,6 +7,7 @@ import type { Post } from '../types/post';
 
 /** Giữ ảnh xem trước thêm một lúc sau khi bài rời hàng đợi, để card không nháy khung trống. */
 const PREVIEW_REVOKE_DELAY_MS = 5_000;
+const MISSING_IMAGE = 'Ảnh của bài không còn trên máy, hãy huỷ và đăng lại';
 
 /** Một bài đang nằm trong hàng đợi, kèm ảnh để vẽ card. */
 export interface QueuedPost extends OutboxEntry {
@@ -87,11 +88,18 @@ export function createOutboxEngine({
     timers.delete(id);
   };
 
-  const save = async (entry: OutboxEntry) => {
+  /** Ảnh xem trước của một bài, dùng chung cho card optimistic và card trong hàng đợi. */
+  const previewFor = (id: string, file: File): string => {
+    const url = previews.get(id) ?? URL.createObjectURL(file);
+    previews.set(id, url);
+    return url;
+  };
+
+  const save = async (entry: OutboxEntry, file?: File) => {
     entries.set(entry.clientRequestId, entry);
     emit();
     try {
-      await (await store()).put(entry);
+      await (await store()).put(entry, file);
       persisted.add(entry.clientRequestId);
     } catch (error) {
       // Hết dung lượng hoặc DB bị khoá: bài vẫn nằm trong bộ nhớ, vẫn gửi được khi tab còn mở.
@@ -142,7 +150,7 @@ export function createOutboxEngine({
     if (!entry) return 'discarded';
     try {
       const file = media.get(id);
-      if (!file && !entry.mediaUrl) throw new UploadError('Ảnh của bài không còn, hãy chọn lại ảnh');
+      if (!file && !entry.mediaUrl) throw new UploadError(MISSING_IMAGE);
       const post = await send({
         ...callbacks,
         clientRequestId: id,
@@ -176,7 +184,13 @@ export function createOutboxEngine({
     const controller = new AbortController();
     cancelTimer(id);
     const promise = lock(`outbox:${id}`, () => attempt(id, controller, callbacks))
-      .then((outcome): SendOutcome => outcome ?? 'queued')
+      .then((outcome): SendOutcome => {
+        if (outcome) return outcome;
+        // Tab khác đang gửi bài này: xem lại sau, nếu nó đã rời store thì lần sau chỉ dọn card.
+        const entry = entries.get(id);
+        if (entry) scheduleRetry(entry);
+        return 'queued';
+      })
       .finally(() => running.delete(id));
     running.set(id, { promise, controller });
     return promise;
@@ -196,14 +210,21 @@ export function createOutboxEngine({
   /** Bài đang `syncing` trong store là của phiên trước bị ngắt giữa chừng -> đưa về hàng đợi. */
   const load = async () => {
     try {
-      for (const entry of await (await store()).list(authorUid)) {
-        if (entries.has(entry.clientRequestId)) continue;
-        const resumable = entry.mediaUrl !== undefined;
-        persisted.add(entry.clientRequestId);
-        entries.set(entry.clientRequestId, {
+      const outbox = await store();
+      for (const entry of await outbox.list(authorUid)) {
+        const id = entry.clientRequestId;
+        const file = await outbox.getMedia(id);
+        if (entries.has(id)) continue;
+        if (file) {
+          media.set(id, file);
+          previewFor(id, file);
+        }
+        const resumable = file !== null || entry.mediaUrl !== undefined;
+        persisted.add(id);
+        entries.set(id, {
           ...entry,
           status: resumable && entry.status !== 'failed' ? 'pending' : 'failed',
-          lastError: resumable ? entry.lastError : 'Ảnh không được giữ lại sau khi tải lại trang, hãy chọn lại ảnh',
+          lastError: resumable ? entry.lastError : MISSING_IMAGE,
         });
       }
       emit();
@@ -250,12 +271,7 @@ export function createOutboxEngine({
 
     flush,
 
-    /** Ảnh xem trước của một bài, dùng chung cho card optimistic và card trong hàng đợi. */
-    previewFor(id: string, file: File): string {
-      const url = previews.get(id) ?? URL.createObjectURL(file);
-      previews.set(id, url);
-      return url;
-    },
+    previewFor,
 
     /** Đưa bài vào hàng đợi rồi gửi ngay nếu có mạng. Cùng clientRequestId thì gửi lại đúng bài cũ. */
     async submit(draft: Draft, callbacks?: SendCallbacks): Promise<SendOutcome> {
@@ -264,15 +280,18 @@ export function createOutboxEngine({
       if (entries.has(id)) {
         await apply(id, { type: 'retry' });
       } else {
-        await save({
-          clientRequestId: id,
-          authorUid,
-          username,
-          caption,
-          status: 'pending',
-          attempts: 0,
-          createdAt: new Date().toISOString(),
-        });
+        await save(
+          {
+            clientRequestId: id,
+            authorUid,
+            username,
+            caption,
+            status: 'pending',
+            attempts: 0,
+            createdAt: new Date().toISOString(),
+          },
+          file,
+        );
       }
       return runIfOnline(id, callbacks);
     },

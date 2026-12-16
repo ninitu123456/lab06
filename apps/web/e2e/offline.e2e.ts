@@ -64,6 +64,28 @@ test.describe('Offline queue UI (Bonus A1)', () => {
     expect(saved.size).toBe(1);
   });
 
+  test('a queued post with its image survives a reload and is sent on the next visit', async ({ page, context }) => {
+    const { saved } = await mockCreate(page, 'posts');
+    const uploads: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('api.cloudinary.com')) uploads.push(request.postData() ?? '');
+    });
+    await page.goto('/');
+    await signIn(page);
+    await context.setOffline(true);
+    await fillAndSubmit(page);
+    await expect(page.getByText('Đang chờ đồng bộ')).toBeVisible();
+
+    await page.goto('about:blank'); // đóng app khi vẫn đang offline
+    await context.setOffline(false);
+    expect(saved.size).toBe(0);
+    await page.goto('/');
+    await expect.poll(() => saved.size).toBe(1);
+    await expect(card(page)).toHaveCount(1);
+    await expect(page.getByText('Đang chờ đồng bộ')).toHaveCount(0);
+    expect(uploads).toHaveLength(1);
+  });
+
   test('a rejected post leaves the feed and the banner offers retry', async ({ page }) => {
     const { saved, bodies } = await mockCreate(page, 'posts', { failAfterSave: [1] });
     await page.goto('/');

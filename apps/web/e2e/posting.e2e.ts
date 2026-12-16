@@ -78,9 +78,12 @@ test.describe('Create a post (HW1: progress, optimistic, dedupe)', () => {
     await expect(form.getByRole('alert')).toContainText('HTTP 500');
 
     await form.getByRole('button', { name: 'Đăng bài' }).click();
+    // Card tạm hiện trước khi POST đi: phải chờ server nhận đủ 2 request rồi mới kiểm tra kết quả cuối.
+    await expect.poll(() => bodies.length).toBe(2);
+    await expect(page.getByText('Đang đăng…')).toHaveCount(0);
     await expect(page.getByRole('article').filter({ hasText: CAPTION })).toHaveCount(1);
     await expect(form.getByRole('alert')).toHaveCount(0);
-    expect(bodies).toHaveLength(2);
+    expect(bodies[1]!.clientRequestId).toBe(bodies[0]!.clientRequestId);
     expect(saved.size).toBe(1);
   });
 });

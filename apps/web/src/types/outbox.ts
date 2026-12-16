@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ALLOWED_MEDIA_TYPES, MAX_MEDIA_BYTES } from './post';
 
 /**
  * Trạng thái của một bài trong hàng đợi:
@@ -24,3 +25,15 @@ export const OutboxEntrySchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type OutboxEntry = z.infer<typeof OutboxEntrySchema>;
+
+/** Ảnh của bài chờ, để ở object store riêng: đọc danh sách bài không phải nạp hàng MB ảnh. */
+export const OutboxMediaSchema = z.object({
+  clientRequestId: z.uuid(),
+  name: z.string().min(1),
+  blob: z
+    .instanceof(Blob)
+    .refine((blob) => blob.size > 0 && blob.size <= MAX_MEDIA_BYTES, { error: 'Ảnh rỗng hoặc vượt quá 5MB' })
+    .refine((blob) => (ALLOWED_MEDIA_TYPES as readonly string[]).includes(blob.type), {
+      error: 'Chỉ nhận JPEG, PNG hoặc WebP',
+    }),
+});

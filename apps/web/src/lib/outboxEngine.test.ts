@@ -60,7 +60,7 @@ const networkIsBack = () => browser.dispatchEvent(new Event('online'));
 beforeEach(() => {
   browser = new EventTarget();
   vi.stubGlobal('window', browser);
-  vi.stubGlobal('URL', Object.assign(URL, { revokeObjectURL: vi.fn() }));
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:preview'), revokeObjectURL: vi.fn() }));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -209,6 +209,42 @@ describe('outbox engine: automatic sync', () => {
     expect(await first.store.list('uid-tu')).toEqual([]);
   });
 
+  it('restores the image after a reload and uploads it only when the network is back', async () => {
+    const before = setup();
+    before.setOnline(false);
+    await before.engine.start();
+    await before.engine.submit(draft);
+
+    const after = setup(before.store);
+    after.setOnline(false);
+    await after.engine.start();
+    expect(after.engine.getSnapshot()).toMatchObject([{ status: 'pending', previewUrl: 'blob:preview' }]);
+    expect(after.send).not.toHaveBeenCalled(); // chưa có mạng thì chưa xin chữ ký
+
+    after.setOnline(true);
+    networkIsBack();
+    await vi.waitFor(() => expect(after.onSynced).toHaveBeenCalledTimes(1));
+    const { media, mediaUrl } = after.send.mock.calls[0]![0];
+    expect(mediaUrl).toBeUndefined();
+    expect(media).toMatchObject({ name: 'a.png', type: 'image/png', size: 1 });
+  });
+
+  it('asks the user when the image of an old queued post is missing', async () => {
+    const { engine, store, send } = setup();
+    await store.put({
+      clientRequestId: ID,
+      authorUid: 'uid-tu',
+      username: 'tu_test',
+      caption: 'Bài từ bản app cũ',
+      status: 'pending',
+      attempts: 0,
+      createdAt: '2026-12-16T08:00:00.000Z',
+    });
+    await engine.start();
+    expect(engine.getSnapshot()).toMatchObject([{ status: 'failed', lastError: expect.stringContaining('Ảnh') }]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('two tabs coming online together send the post once', async () => {
     const lock = createTabLock();
     const store = createMemoryOutbox();
@@ -218,7 +254,6 @@ describe('outbox engine: automatic sync', () => {
     await tabA.engine.submit(draft);
     const tabB = setup(store, lock);
     tabB.setOnline(false);
-    await store.put({ ...(await store.get(ID))!, mediaUrl: MEDIA_URL });
     await tabB.engine.start();
 
     tabA.setOnline(true);
@@ -229,6 +264,21 @@ describe('outbox engine: automatic sync', () => {
     networkIsBack();
     await vi.waitFor(() => expect([...tabA.engine.getSnapshot(), ...tabB.engine.getSnapshot()]).toEqual([]));
     expect(tabA.send.mock.calls.length + tabB.send.mock.calls.length).toBe(1);
+  });
+
+  it('cleans up a post that another tab was sending, without waiting for the next online event', async () => {
+    vi.useFakeTimers();
+    const store = createMemoryOutbox();
+    let otherTabIsSending = true;
+    const { engine, send } = setup(store, async (_name, task) => (otherTabIsSending ? null : task()));
+    await engine.start();
+    await expect(engine.submit(draft)).resolves.toBe('queued');
+
+    await store.remove(ID); // tab kia gửi xong
+    otherTabIsSending = false;
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(engine.getSnapshot()).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('retries with a growing delay while the network keeps failing, then stops and asks the user', async () => {
