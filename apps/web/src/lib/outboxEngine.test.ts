@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UploadError } from './mediaUpload';
 import { createMemoryOutbox, type OutboxStore } from './outbox';
-import { createOutboxEngine, type Draft } from './outboxEngine';
+import { createOutboxEngine, type Draft, type ExclusiveLock } from './outboxEngine';
+import { MAX_AUTO_ATTEMPTS } from './postSync';
 import type { sendPost, SendPostOptions } from './sendPost';
 import type { Post } from '../types/post';
 
@@ -23,7 +24,21 @@ const saved = (options: SendPostOptions): Post => ({
   createdAt: '2026-12-16T08:00:00.000Z',
 });
 
-function setup(store: OutboxStore = createMemoryOutbox()) {
+/** Khoá giữa các tab như Web Locks `ifAvailable`: đang có người giữ thì trả về null. */
+function createTabLock(): ExclusiveLock {
+  const held = new Set<string>();
+  return async (name, task) => {
+    if (held.has(name)) return null;
+    held.add(name);
+    try {
+      return await task();
+    } finally {
+      held.delete(name);
+    }
+  };
+}
+
+function setup(store: OutboxStore = createMemoryOutbox(), lock: ExclusiveLock = createTabLock()) {
   let online = true;
   const send = vi.fn<typeof sendPost>(async (options) => saved(options));
   const onSynced = vi.fn<(post: Post) => void>();
@@ -34,14 +49,21 @@ function setup(store: OutboxStore = createMemoryOutbox()) {
     onSynced,
     isOnline: () => online,
     send,
+    lock,
   });
   return { engine, store, send, onSynced, setOnline: (value: boolean) => (online = value) };
 }
 
+let browser: EventTarget;
+const networkIsBack = () => browser.dispatchEvent(new Event('online'));
+
 beforeEach(() => {
+  browser = new EventTarget();
+  vi.stubGlobal('window', browser);
   vi.stubGlobal('URL', Object.assign(URL, { revokeObjectURL: vi.fn() }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -109,7 +131,7 @@ describe('outbox engine', () => {
   });
 
   it('resumes a post whose previous session closed in the middle of sending', async () => {
-    const { engine, store } = setup();
+    const { engine, store, setOnline } = setup();
     await store.put({
       clientRequestId: ID,
       authorUid: 'uid-tu',
@@ -120,7 +142,8 @@ describe('outbox engine', () => {
       attempts: 1,
       createdAt: '2026-12-16T08:00:00.000Z',
     });
-    await engine.load();
+    setOnline(false);
+    await engine.start();
     expect(engine.getSnapshot()).toMatchObject([{ clientRequestId: ID, status: 'pending' }]);
   });
 
@@ -131,5 +154,118 @@ describe('outbox engine', () => {
     await expect(engine.submit(draft)).resolves.toBe('synced');
     expect(onSynced).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalled();
+  });
+});
+
+describe('outbox engine: automatic sync', () => {
+  const offline = () => new UploadError('Lỗi mạng khi upload', null, 'network');
+
+  it('sends the queued posts in order when the window goes online', async () => {
+    const { engine, send, onSynced, setOnline } = setup();
+    await engine.start();
+    setOnline(false);
+    await engine.submit(draft);
+    await new Promise((resolve) => setTimeout(resolve, 5)); // createdAt khác nhau
+    const second = '11111111-1111-4111-8111-111111111111';
+    await engine.submit({ ...draft, clientRequestId: second });
+    expect(send).not.toHaveBeenCalled();
+
+    setOnline(true);
+    networkIsBack();
+    await vi.waitFor(() => expect(onSynced).toHaveBeenCalledTimes(2));
+    expect(send.mock.calls.map(([options]) => options.clientRequestId)).toEqual([ID, second]);
+    expect(engine.getSnapshot()).toEqual([]);
+  });
+
+  it('a burst of online events still sends each post once', async () => {
+    const { engine, send, onSynced, setOnline } = setup();
+    await engine.start();
+    setOnline(false);
+    await engine.submit(draft);
+    setOnline(true);
+    networkIsBack();
+    networkIsBack();
+    networkIsBack();
+    await vi.waitFor(() => expect(onSynced).toHaveBeenCalled());
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('flushes posts left over from the previous session on startup', async () => {
+    const first = setup();
+    first.setOnline(false);
+    await first.store.put({
+      clientRequestId: ID,
+      authorUid: 'uid-tu',
+      username: 'tu_test',
+      caption: 'Bài',
+      mediaUrl: MEDIA_URL,
+      status: 'pending',
+      attempts: 0,
+      createdAt: '2026-12-16T08:00:00.000Z',
+    });
+    const reopened = setup(first.store);
+    await reopened.engine.start();
+    expect(reopened.onSynced).toHaveBeenCalledTimes(1);
+    expect(await first.store.list('uid-tu')).toEqual([]);
+  });
+
+  it('two tabs coming online together send the post once', async () => {
+    const lock = createTabLock();
+    const store = createMemoryOutbox();
+    const tabA = setup(store, lock);
+    tabA.setOnline(false);
+    await tabA.engine.start();
+    await tabA.engine.submit(draft);
+    const tabB = setup(store, lock);
+    tabB.setOnline(false);
+    await store.put({ ...(await store.get(ID))!, mediaUrl: MEDIA_URL });
+    await tabB.engine.start();
+
+    tabA.setOnline(true);
+    tabB.setOnline(true);
+    networkIsBack(); // cả hai tab cùng nhận sự kiện
+    await vi.waitFor(() => expect(tabA.onSynced.mock.calls.length + tabB.onSynced.mock.calls.length).toBe(1));
+    // Tab còn lại thử gửi sau đó: thấy bài đã rời store nên chỉ dọn card, không gửi lại.
+    networkIsBack();
+    await vi.waitFor(() => expect([...tabA.engine.getSnapshot(), ...tabB.engine.getSnapshot()]).toEqual([]));
+    expect(tabA.send.mock.calls.length + tabB.send.mock.calls.length).toBe(1);
+  });
+
+  it('retries with a growing delay while the network keeps failing, then stops and asks the user', async () => {
+    vi.useFakeTimers();
+    const { engine, send } = setup();
+    send.mockImplementation(async () => Promise.reject(offline()));
+    await engine.start();
+    await expect(engine.submit(draft)).resolves.toBe('queued');
+    expect(send).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(send).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(send).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(send).toHaveBeenCalledTimes(3);
+
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(send).toHaveBeenCalledTimes(MAX_AUTO_ATTEMPTS);
+    expect(engine.getSnapshot()).toMatchObject([{ status: 'failed' }]);
+  });
+
+  it('stopping (sign-out) aborts the request, keeps the post queued and ignores later online events', async () => {
+    const { engine, store, send } = setup();
+    send.mockImplementation(
+      ({ signal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason));
+        }),
+    );
+    await engine.start();
+    const outcome = engine.submit(draft);
+    await vi.waitFor(() => expect(send).toHaveBeenCalled());
+    engine.stop();
+    await expect(outcome).resolves.toBe('queued');
+    expect(await store.list('uid-tu')).toMatchObject([{ status: 'pending' }]);
+    networkIsBack();
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

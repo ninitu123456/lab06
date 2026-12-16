@@ -48,6 +48,22 @@ test.describe('Offline queue UI (Bonus A1)', () => {
     expect(bodies).toHaveLength(0);
   });
 
+  test('a queued post is sent by itself when the connection comes back', async ({ page, context }) => {
+    const { saved, bodies } = await mockCreate(page, 'posts');
+    await page.goto('/');
+    await signIn(page);
+    await context.setOffline(true);
+    await fillAndSubmit(page);
+    await expect(page.getByText('Đang chờ đồng bộ')).toBeVisible();
+
+    await context.setOffline(false);
+    await expect(page.getByText('Đang chờ đồng bộ')).toHaveCount(0);
+    await expect(card(page)).toHaveCount(1);
+    await expect(card(page)).not.toHaveAttribute('aria-busy', 'true');
+    expect(bodies).toHaveLength(1);
+    expect(saved.size).toBe(1);
+  });
+
   test('a rejected post leaves the feed and the banner offers retry', async ({ page }) => {
     const { saved, bodies } = await mockCreate(page, 'posts', { failAfterSave: [1] });
     await page.goto('/');

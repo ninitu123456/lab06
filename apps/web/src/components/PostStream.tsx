@@ -10,6 +10,7 @@ interface PostStreamProps {
 }
 
 export function PostStream({ posts, status, onDiscard }: PostStreamProps) {
+  const queuedCount = posts.filter((post) => post.queued).length;
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const discard = (clientRequestId: string) => {
@@ -29,6 +30,7 @@ export function PostStream({ posts, status, onDiscard }: PostStreamProps) {
         {status === 'loading' && 'Đang tải bảng tin…'}
         {status === 'error' && 'Chưa kết nối được API — bài mới vẫn hiển thị real-time qua Pusher.'}
         {status === 'ready' && posts.length === 0 && 'Chưa có bài nào.'}
+        {queuedCount > 0 && ` ${queuedCount} bài sẽ tự gửi khi có mạng.`}
       </p>
 
       <ul className="post-stream__list">

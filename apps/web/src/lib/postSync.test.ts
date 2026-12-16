@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UploadError } from './mediaUpload';
-import { MAX_AUTO_ATTEMPTS, toSyncFailure, transition } from './postSync';
+import { backoffMs, MAX_AUTO_ATTEMPTS, toSyncFailure, transition } from './postSync';
 import type { OutboxEntry } from '../types/outbox';
 
 const entry = (over: Partial<OutboxEntry> = {}): OutboxEntry => ({
@@ -58,6 +58,12 @@ describe('transition', () => {
   it('retry resets the attempts and keeps the same clientRequestId', () => {
     const failed = entry({ status: 'failed', attempts: 5, lastError: 'x' });
     expect(transition(failed, { type: 'retry' })).toEqual(entry({ lastError: undefined }));
+  });
+});
+
+describe('backoffMs', () => {
+  it('doubles from 2 seconds and never exceeds one minute', () => {
+    expect([1, 2, 3, 4, 5, 6, 50].map(backoffMs)).toEqual([2000, 4000, 8000, 16000, 32000, 60000, 60000]);
   });
 });
 

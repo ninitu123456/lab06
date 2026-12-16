@@ -24,7 +24,9 @@ export function useOutbox(user: User | null, onSynced: (post: Post) => void) {
   );
 
   useEffect(() => {
-    void engine?.load();
+    if (!engine) return;
+    void engine.start();
+    return () => engine.stop();
   }, [engine]);
 
   const queued = useSyncExternalStore(engine?.subscribe ?? noSubscription, engine?.getSnapshot ?? (() => EMPTY));

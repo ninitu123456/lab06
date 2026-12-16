@@ -3,6 +3,13 @@ import type { OutboxEntry } from '../types/outbox';
 
 /** Số lần app tự gửi khi mạng chập chờn; hết lượt thì chuyển `failed` và hỏi người dùng. */
 export const MAX_AUTO_ATTEMPTS = 5;
+const BACKOFF_BASE_MS = 2_000;
+const BACKOFF_MAX_MS = 60_000;
+
+/** Giãn cách trước lần tự gửi tiếp theo: 2s, 4s, 8s… không quá 60s. */
+export function backoffMs(attempts: number): number {
+  return Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, attempts - 1));
+}
 
 export interface SyncFailure {
   kind: UploadError['kind'];
@@ -20,7 +27,7 @@ export type SyncEvent =
  *
  *   pending ──start──▶ syncing ──(gửi xong)──▶ xoá khỏi hàng đợi
  *      ▲                  │
- *      ├──lỗi mạng────────┤
+ *      ├──lỗi mạng, ngắt──┤
  *      └──retry── failed ◀┘ timeout, HTTP lỗi, hoặc hết lượt tự gửi
  *
  * Sự kiện không hợp lệ ở trạng thái hiện tại trả về đúng entry cũ, nên gọi lặp là vô hại.
@@ -34,7 +41,10 @@ export function transition(entry: OutboxEntry, event: SyncEvent): OutboxEntry {
       return entry.status === 'syncing' ? { ...entry, mediaUrl: event.mediaUrl } : entry;
     case 'error': {
       if (entry.status !== 'syncing') return entry;
-      const retryLater = event.failure.kind === 'network' && entry.attempts < MAX_AUTO_ATTEMPTS;
+      // `aborted` tới được đây chỉ khi app dừng giữa chừng (đăng xuất): người dùng huỷ thì bài đã bị gỡ rồi.
+      const retryLater =
+        event.failure.kind === 'aborted' ||
+        (event.failure.kind === 'network' && entry.attempts < MAX_AUTO_ATTEMPTS);
       return { ...entry, status: retryLater ? 'pending' : 'failed', lastError: event.failure.message };
     }
     case 'retry':

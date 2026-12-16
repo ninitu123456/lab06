@@ -1,6 +1,6 @@
 import { UploadError } from './mediaUpload';
 import type { OutboxStore } from './outbox';
-import { toSyncFailure, transition, type SyncEvent } from './postSync';
+import { backoffMs, toSyncFailure, transition, type SyncEvent } from './postSync';
 import { sendPost, type SendPostOptions } from './sendPost';
 import type { OutboxEntry } from '../types/outbox';
 import type { Post } from '../types/post';
@@ -31,7 +31,20 @@ export interface OutboxEngineDeps {
   onSynced: (post: Post) => void;
   isOnline?: () => boolean;
   send?: typeof sendPost;
+  lock?: ExclusiveLock;
 }
+
+/** Chạy `task` nếu chưa ai giữ khoá `name`; đang có người giữ thì trả về null, không chờ. */
+export type ExclusiveLock = <T>(name: string, task: () => Promise<T>) => Promise<T | null>;
+
+/**
+ * Khoá giữa các tab (Web Locks): mọi tab cùng nhận sự kiện `online`, chỉ một tab được gửi mỗi bài.
+ * Trình duyệt không hỗ trợ thì cứ gửi: server vẫn chống trùng bằng clientRequestId.
+ */
+const webLock: ExclusiveLock = async (name, task) => {
+  if (!('locks' in navigator)) return task();
+  return navigator.locks.request(name, { ifAvailable: true }, async (lock) => (lock ? task() : null));
+};
 
 export type OutboxEngine = ReturnType<typeof createOutboxEngine>;
 
@@ -46,12 +59,17 @@ export function createOutboxEngine({
   onSynced,
   isOnline = () => navigator.onLine,
   send = sendPost,
+  lock = webLock,
 }: OutboxEngineDeps) {
   const entries = new Map<string, OutboxEntry>();
   const media = new Map<string, File>();
   const previews = new Map<string, string>();
   const running = new Map<string, { promise: Promise<SendOutcome>; controller: AbortController }>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Bài chắc chắn đã có trong store: nếu sau đó biến mất nghĩa là tab khác đã gửi xong hoặc đã huỷ. */
+  const persisted = new Set<string>();
   const listeners = new Set<() => void>();
+  let started = false;
   let snapshot: QueuedPost[] = [];
   let storePromise: Promise<OutboxStore> | null = null;
 
@@ -64,11 +82,17 @@ export function createOutboxEngine({
     for (const listener of listeners) listener();
   };
 
+  const cancelTimer = (id: string) => {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+  };
+
   const save = async (entry: OutboxEntry) => {
     entries.set(entry.clientRequestId, entry);
     emit();
     try {
       await (await store()).put(entry);
+      persisted.add(entry.clientRequestId);
     } catch (error) {
       // Hết dung lượng hoặc DB bị khoá: bài vẫn nằm trong bộ nhớ, vẫn gửi được khi tab còn mở.
       console.error('[outbox] cannot persist queued post:', error);
@@ -78,6 +102,8 @@ export function createOutboxEngine({
   const forget = async (id: string) => {
     entries.delete(id);
     media.delete(id);
+    persisted.delete(id);
+    cancelTimer(id);
     const preview = previews.get(id);
     previews.delete(id);
     if (preview) setTimeout(() => URL.revokeObjectURL(preview), PREVIEW_REVOKE_DELAY_MS);
@@ -98,7 +124,20 @@ export function createOutboxEngine({
     return next;
   };
 
+  const handledElsewhere = async (id: string): Promise<boolean> => {
+    if (!persisted.has(id)) return false;
+    try {
+      return (await (await store()).get(id)) === null;
+    } catch {
+      return false; // không đọc được store: cứ gửi, server chống trùng
+    }
+  };
+
   const attempt = async (id: string, controller: AbortController, callbacks: SendCallbacks): Promise<SendOutcome> => {
+    if (await handledElsewhere(id)) {
+      await forget(id);
+      return 'discarded';
+    }
     const entry = await apply(id, { type: 'start' });
     if (!entry) return 'discarded';
     try {
@@ -124,7 +163,9 @@ export function createOutboxEngine({
     } catch (error) {
       const next = await apply(id, { type: 'error', failure: toSyncFailure(error) });
       if (!next) return 'discarded';
-      return next.status === 'pending' ? 'queued' : 'failed';
+      if (next.status === 'failed') return 'failed';
+      scheduleRetry(next);
+      return 'queued';
     }
   };
 
@@ -133,13 +174,52 @@ export function createOutboxEngine({
     const active = running.get(id);
     if (active) return active.promise;
     const controller = new AbortController();
-    const promise = attempt(id, controller, callbacks).finally(() => running.delete(id));
+    cancelTimer(id);
+    const promise = lock(`outbox:${id}`, () => attempt(id, controller, callbacks))
+      .then((outcome): SendOutcome => outcome ?? 'queued')
+      .finally(() => running.delete(id));
     running.set(id, { promise, controller });
     return promise;
   };
 
+  /** Trình duyệt báo có mạng mà request vẫn rớt (Wi-Fi chập chờn): tự thử lại, giãn cách tăng dần. */
+  const scheduleRetry = (entry: OutboxEntry) => {
+    if (!started) return;
+    const id = entry.clientRequestId;
+    cancelTimer(id);
+    timers.set(id, setTimeout(() => void runIfOnline(id), backoffMs(entry.attempts)));
+  };
+
   const runIfOnline = async (id: string, callbacks?: SendCallbacks): Promise<SendOutcome> =>
     isOnline() ? run(id, callbacks) : 'queued';
+
+  /** Bài đang `syncing` trong store là của phiên trước bị ngắt giữa chừng -> đưa về hàng đợi. */
+  const load = async () => {
+    try {
+      for (const entry of await (await store()).list(authorUid)) {
+        if (entries.has(entry.clientRequestId)) continue;
+        const resumable = entry.mediaUrl !== undefined;
+        persisted.add(entry.clientRequestId);
+        entries.set(entry.clientRequestId, {
+          ...entry,
+          status: resumable && entry.status !== 'failed' ? 'pending' : 'failed',
+          lastError: resumable ? entry.lastError : 'Ảnh không được giữ lại sau khi tải lại trang, hãy chọn lại ảnh',
+        });
+      }
+      emit();
+    } catch (error) {
+      console.error('[outbox] cannot read queued posts:', error);
+    }
+  };
+
+  /** Gửi lần lượt mọi bài đang chờ, cũ nhất trước. Mất mạng lại giữa chừng thì dừng. */
+  const flush = async () => {
+    const waiting = snapshot.filter((entry) => entry.status === 'pending');
+    for (const { clientRequestId } of waiting) {
+      if (!started || !isOnline()) return;
+      await run(clientRequestId);
+    }
+  };
 
   return {
     subscribe(listener: () => void) {
@@ -150,23 +230,25 @@ export function createOutboxEngine({
     },
     getSnapshot: () => snapshot,
 
-    /** Nạp lại hàng đợi đã lưu. Bài đang `syncing` là của phiên trước bị ngắt giữa chừng -> gửi lại từ đầu. */
-    async load() {
-      try {
-        for (const entry of await (await store()).list(authorUid)) {
-          if (entries.has(entry.clientRequestId)) continue;
-          const resumable = entry.mediaUrl !== undefined;
-          entries.set(entry.clientRequestId, {
-            ...entry,
-            status: resumable && entry.status !== 'failed' ? 'pending' : 'failed',
-            lastError: resumable ? entry.lastError : 'Ảnh không được giữ lại sau khi tải lại trang, hãy chọn lại ảnh',
-          });
-        }
-        emit();
-      } catch (error) {
-        console.error('[outbox] cannot read queued posts:', error);
+    /** Nạp hàng đợi đã lưu rồi gửi ngay; từ đó mỗi lần có mạng trở lại thì gửi tiếp. */
+    async start() {
+      started = true;
+      window.addEventListener('online', flush);
+      await load();
+      await flush();
+    },
+
+    /** Dừng hẳn (đăng xuất, unmount). Bài đang gửi dở trở lại hàng đợi, chờ lần mở app sau. */
+    stop() {
+      started = false;
+      window.removeEventListener('online', flush);
+      for (const id of [...timers.keys()]) cancelTimer(id);
+      for (const { controller } of running.values()) {
+        controller.abort(new UploadError('Đã dừng đồng bộ', null, 'aborted'));
       }
     },
+
+    flush,
 
     /** Ảnh xem trước của một bài, dùng chung cho card optimistic và card trong hàng đợi. */
     previewFor(id: string, file: File): string {
