@@ -44,9 +44,10 @@ export default function App() {
 
         <button
           type="button"
+          aria-label="Chép link chia sẻ"
           onClick={() => void navigator.clipboard?.writeText(`${location.href}?share=${createShareCode(document.body.innerText)}`)}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M18 8a3 3 0 1 0-2.8-4L8 8a3 3 0 1 0 0 8l7.200 4A3 3 0 1 0 16 18l-7-4v-4l7-4a3 3 0 0 0 2 2z" />
           </svg>
         </button>
