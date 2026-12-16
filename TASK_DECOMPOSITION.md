@@ -529,3 +529,59 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | HW1 — Media Social Platform | ✅ Hoàn thành (10 commit) | [docs/homework/hw1-media-social.md](docs/homework/hw1-media-social.md) |
 | HW2 — Custom WebDev MCP Server & QA Agent | ✅ Hoàn thành (10 commit) | [docs/homework/hw2-a11y-dev-agent.md](docs/homework/hw2-a11y-dev-agent.md) |
 | HW3 — Man Dan FC Crisis & Table Tracker | ✅ Hoàn thành (10 commit) | [docs/homework/hw3-mandan-tracker.md](docs/homework/hw3-mandan-tracker.md) |
+
+---
+
+## Bonus A1 — Optimistic UI, Idempotency & Offline Queue (`apps/web`, `apps/api`)
+
+**Mục tiêu (Slide 36):** "Handling flaky networks and double-submit races in React 19 + Express 5". Slide nêu 3 lỗi phải chặn và 3 cách làm phải có:
+
+| Lỗi (Slide 36) | Cách làm (Slide 36) | Có từ HW1 | Phần A1 làm thêm |
+|---|---|---|---|
+| Duplicate Cards | `useOptimistic` + `clientRequestId`, "filter incoming Pusher events" | Card tạm và bài thật ghép theo `clientRequestId` | Sự kiện Pusher và lần tải feed đầu tiên cũng dọn bài đang nằm trong hàng đợi |
+| Ghost Rollback | "rollback hooks, retry affordances, explicit failure banners" | Chỉ có dòng lỗi trong form, không có timeout | Timeout bằng `AbortController`, banner lỗi, nút Thử lại và Huỷ |
+| Double-Submit Races | "unique index … return cached HTTP 200 responses safely" | Unique partial index, POST lặp lại trả 200 | Header `Idempotent-Replayed: true`, test 2 request đồng thời |
+| (Offline) | "IndexedDB Offline Queue … 'Pending Sync' badge … flush upon the window 'online' event" | Chưa có | Toàn bộ |
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 36) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Outbox IndexedDB có kiểu, đọc ra phải qua Zod, có version và migration | IndexedDB Offline Queue | `apps/web/src/lib/outbox.ts` | Vitest + `fake-indexeddb`: ghi, đọc lại sau khi mở lại DB, bản ghi hỏng bị loại |
+| T2 | Máy trạng thái `pending / syncing / failed` (synced = xoá khỏi hàng đợi), phân loại lỗi, timeout từng bước | Ghost Rollback | `src/lib/postSync.ts`, `src/lib/mediaUpload.ts` | Vitest với đồng hồ giả: request treo phải kết thúc bằng lỗi timeout |
+| T3 | Badge "Đang chờ đồng bộ", banner lỗi `role="alert"`, nút Thử lại / Huỷ ≥ 44px có tên riêng cho từng bài | 'Pending Sync' badge, failure banners, retry | `src/hooks/useOutbox.ts`, `src/components/*` | Playwright + axe |
+| T4 | Tự gửi lại khi có sự kiện `online` và khi mở app; backoff có giới hạn; không chạy 2 lượt cho cùng 1 bài | Flush upon 'online' | `src/lib/outboxEngine.ts` | Vitest: gọi flush nhiều lần chỉ có 1 request |
+| T5 | Lưu cả ảnh (Blob ≤ 5MB). Có mạng mới xin chữ ký → upload → lưu; upload xong thì nhớ `mediaUrl` để lần sau không upload lại | Store failed network requests locally | `src/lib/outbox.ts` (schema v2) | Vitest: migration v1 → v2 giữ dữ liệu, Blob đọc ra đúng byte |
+| T6 | Sự kiện Pusher / feed có `clientRequestId` đang chờ thì ghép bài thật và dọn outbox | Filter incoming Pusher events | `src/hooks/useSocialFeed.ts`, `src/App.tsx` | Playwright: mất response nhưng Pusher báo bài đã lưu |
+| T7 | API: replay trả đúng body cũ kèm `Idempotent-Replayed: true`; 2 request song song chỉ tạo 1 bài | Express 5 Unique Index | `apps/api/src/routes/*.ts` | Supertest + `Promise.all` |
+| T8 | E2E 3 kịch bản: offline → online, double-click, timeout → rollback | Cả 3 lỗi | `apps/web/e2e/offline.e2e.ts` | `npm run test:e2e` |
+| T9 | Bằng chứng, tài liệu, `AI_FAILURE_AUDIT` | Verification | `docs/bonus/a1-offline-queue.md`, `docs/evidence/bonus-a1-offline-queue/` | Chạy lại toàn bộ pipeline, CI xanh |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Bonus A1 optimistic UI, idempotency and offline queue` | Kế hoạch |
+| 2 | `feat(web): add Zod-validated IndexedDB outbox for queued posts` | T1 |
+| 3 | `feat(web): add post sync state machine with per-step timeouts` | T2 |
+| 4 | `feat(web): show pending sync badge and failure banner with retry and discard` | T3 |
+| 5 | `feat(web): flush the outbox on reconnect and startup with bounded backoff` | T4 |
+| 6 | `feat(web): persist queued images and resume uploads after reload` | T5 |
+| 7 | `feat(web): settle queued posts from Pusher events and the initial feed` | T6 |
+| 8 | `feat(api): mark idempotent replays and cover concurrent duplicate posts` | T7 |
+| 9 | `test(web): cover offline sync, double submit and timeout rollback end to end` | T8 |
+| 10 | `docs(bonus-a1): verify Bonus A1 and record evidence` | T9 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Gửi lại làm trùng bài | `clientRequestId` sinh một lần lúc bấm Đăng và là khoá chính của outbox; mọi lần gửi lại dùng đúng id đó, server có unique index |
+| Hai tab cùng gửi một bài | Khoá theo từng bài bằng Web Locks (`ifAvailable`); trình duyệt không hỗ trợ thì vẫn an toàn nhờ server |
+| `navigator.onLine` là `true` nhưng mạng không dùng được | Không dựa riêng vào cờ này: lỗi mạng khi gửi cũng đưa bài về hàng đợi |
+| Server lỗi kéo dài, client gửi lại mãi | Tự gửi lại tối đa 5 lần, giãn cách tăng dần và có trần; hết lượt thì chuyển `failed` để người dùng quyết định |
+| Timeout xảy ra sau khi server đã lưu | Bấm Thử lại gửi cùng id, server trả lại bài cũ (200) |
+| Máy dùng chung: người khác đăng nhập thấy bài chờ của mình | Mỗi bài gắn `authorUid`; chỉ hiện và chỉ gửi bài của người đang đăng nhập |
+| Trình duyệt chặn IndexedDB | Chuyển sang hàng đợi trong bộ nhớ: vẫn đăng được, chỉ mất bài chờ khi đóng tab |
+| Tải lại trang khi đang offline | Ngoài phạm vi: app chưa có service worker nên không mở được khi offline; bài chờ vẫn còn và được gửi ở lần mở app kế tiếp |
+| Thêm thư viện | Chỉ thêm `fake-indexeddb` (devDependency); IndexedDB dùng API gốc, không thêm gì vào bundle |
