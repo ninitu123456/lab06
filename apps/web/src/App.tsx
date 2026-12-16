@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useOptimistic, useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
@@ -7,12 +7,15 @@ import { StoryComposer } from './components/StoryComposer';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import { useStories } from './hooks/useStories';
+import { applyOptimisticPost } from './lib/feed';
 import type { AuthMode } from './types/auth';
 import './App.css';
 
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
+  // React 19: card tạm hiện ngay khi bấm Đăng; reducer bỏ card tạm khi bài thật cùng clientRequestId đã về.
+  const [visiblePosts, addOptimisticPost] = useOptimistic(posts, applyOptimisticPost);
   const { stories, status: storiesStatus, addStory } = useStories();
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -59,12 +62,12 @@ export default function App() {
           {user ? (
             <>
               <StoryComposer user={user} onCreated={addStory} />
-              <PostComposer user={user} onCreated={addPost} />
+              <PostComposer user={user} onOptimistic={addOptimisticPost} onCreated={addPost} />
             </>
           ) : (
             <p className="hint">Đăng nhập để đăng bằng chứng mới.</p>
           )}
-          <PostStream posts={posts} status={status} />
+          <PostStream posts={visiblePosts} status={status} />
         </div>
       </main>
 

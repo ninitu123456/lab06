@@ -40,3 +40,19 @@ export function activeStories<T extends { expiresAt: string }>(stories: T[], now
   const active = stories.filter((story) => new Date(story.expiresAt).getTime() > cutoff);
   return active.length === stories.length ? stories : active;
 }
+
+/** Bài trên feed: bài thật, hoặc card tạm (pending) do useOptimistic thêm vào khi đang đăng. */
+export type FeedPost = Post & { pending?: boolean };
+
+/**
+ * Reducer cho React 19 useOptimistic.
+ * Card tạm mang clientRequestId; nếu bài thật cùng clientRequestId đã có trong state gốc
+ * (tới qua HTTP response hoặc Pusher echo) thì KHÔNG thêm card tạm -> không bao giờ nhân đôi.
+ * React chạy lại reducer mỗi khi state gốc đổi trong lúc transition còn chạy.
+ */
+export function applyOptimisticPost(current: FeedPost[], temp: FeedPost): FeedPost[] {
+  if (temp.clientRequestId && current.some((post) => post.clientRequestId === temp.clientRequestId)) {
+    return current;
+  }
+  return [temp, ...current];
+}

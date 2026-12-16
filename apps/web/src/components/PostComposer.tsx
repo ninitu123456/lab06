@@ -1,11 +1,14 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
+import type { FeedPost } from '../lib/feed';
 import { requestUploadSignature, UploadError, uploadToCloudinary } from '../lib/mediaUpload';
 import { CreatePostSchema } from '../types/media';
 import { ALLOWED_MEDIA_TYPES, ComposerSchema, PostSchema, type Post } from '../types/post';
 
 interface PostComposerProps {
   user: User;
+  /** Thêm card tạm ngay lập tức (React 19 useOptimistic) — phải gọi trong transition. */
+  onOptimistic: (temp: FeedPost) => void;
   onCreated: (post: Post) => void;
 }
 
@@ -18,7 +21,10 @@ const PHASE_LABEL: Record<Phase, string> = {
   saving: 'Đang lưu bài…',
 };
 
-export function PostComposer({ user, onCreated }: PostComposerProps) {
+/** Thời gian giữ blob preview sau khi đăng xong, để card tạm không bị vỡ ảnh lúc chuyển sang card thật. */
+const PREVIEW_REVOKE_DELAY_MS = 5_000;
+
+export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProps) {
   const baseId = useId();
   const captionId = `${baseId}-caption`;
   const mediaId = `${baseId}-media`;
@@ -28,12 +34,15 @@ export function PostComposer({ user, onCreated }: PostComposerProps) {
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
+  const [isPending, startTransition] = useTransition();
   const abortRef = useRef<AbortController | null>(null);
 
-  const busy = phase !== 'idle';
+  // isPending bật NGAY khi bấm (trước cả lúc xin token) -> chặn double-submit từ phía client.
+  const busy = isPending || phase !== 'idle';
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
 
     // Native browser FormData chỉ dùng để ĐỌC form (không import package Node 'form-data').
@@ -48,44 +57,63 @@ export function PostComposer({ user, onCreated }: PostComposerProps) {
     }
 
     const { caption, media } = result.data;
+    // 1 id cho 1 lần đăng: dùng để (1) server chống tạo trùng, (2) ghép card tạm với bài thật.
+    const clientRequestId = crypto.randomUUID();
+    const previewUrl = URL.createObjectURL(media);
     const controller = new AbortController();
     abortRef.current = controller;
     setError(null);
     setProgress(0);
 
-    try {
-      const idToken = await user.getIdToken();
-
-      // BƯỚC 1 — Xin chữ ký ngắn hạn (chỉ gửi metadata).
-      setPhase('signing');
-      const signed = await requestUploadSignature(media, idToken, controller.signal);
-
-      // BƯỚC 2 — Upload binary thẳng lên Cloudinary, không đi qua RAM của Express.
-      setPhase('uploading');
-      const uploaded = await uploadToCloudinary(media, signed, setProgress, controller.signal);
-
-      // BƯỚC 3 — Lưu metadata nhẹ (caption + CDN URL) vào MongoDB qua Express.
-      setPhase('saving');
-      const payload = CreatePostSchema.parse({ caption, mediaUrl: uploaded.secure_url });
-      const res = await fetch('/api/v2/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
+    startTransition(async () => {
+      // Card tạm hiện ngay; React tự gỡ nó khi transition kết thúc (thành công hay lỗi).
+      onOptimistic({
+        _id: `optimistic-${clientRequestId}`,
+        authorUid: user.uid,
+        username: user.displayName ?? user.email ?? 'Bạn',
+        caption,
+        mediaUrl: previewUrl,
+        clientRequestId,
+        createdAt: new Date().toISOString(),
+        pending: true,
       });
-      if (!res.ok) throw new UploadError(`Lưu bài thất bại (HTTP ${res.status})`, res.status);
 
-      const created = PostSchema.safeParse(await res.json());
-      if (!created.success) throw new UploadError('Phản hồi API không đúng PostSchema');
+      try {
+        const idToken = await user.getIdToken();
 
-      onCreated(created.data);
-      form.reset();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đăng bài thất bại');
-    } finally {
-      abortRef.current = null;
-      setPhase('idle');
-    }
+        // BƯỚC 1 — Xin chữ ký ngắn hạn (chỉ gửi metadata).
+        setPhase('signing');
+        const signed = await requestUploadSignature(media, idToken, controller.signal);
+
+        // BƯỚC 2 — Upload binary thẳng lên Cloudinary, không đi qua RAM của Express.
+        setPhase('uploading');
+        const uploaded = await uploadToCloudinary(media, signed, setProgress, controller.signal);
+
+        // BƯỚC 3 — Lưu metadata nhẹ (caption + CDN URL + clientRequestId) vào MongoDB qua Express.
+        setPhase('saving');
+        const payload = CreatePostSchema.parse({ caption, mediaUrl: uploaded.secure_url, clientRequestId });
+        const res = await fetch('/api/v2/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new UploadError(`Lưu bài thất bại (HTTP ${res.status})`, res.status);
+
+        const created = PostSchema.safeParse(await res.json());
+        if (!created.success) throw new UploadError('Phản hồi API không đúng PostSchema');
+
+        // Cập nhật sau await phải bọc lại trong startTransition để đi cùng lúc với việc gỡ card tạm.
+        startTransition(() => onCreated(created.data));
+        form.reset();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Đăng bài thất bại');
+      } finally {
+        abortRef.current = null;
+        setPhase('idle');
+        window.setTimeout(() => URL.revokeObjectURL(previewUrl), PREVIEW_REVOKE_DELAY_MS);
+      }
+    });
   };
 
   return (
