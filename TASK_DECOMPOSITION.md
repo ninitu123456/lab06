@@ -593,3 +593,58 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Bài | Trạng thái | Tài liệu |
 |---|---|---|
 | Bonus A1 — Optimistic UI, Idempotency & Offline Queue | ✅ Bonus A1 hoàn tất (10 commit) | [docs/bonus/a1-offline-queue.md](docs/bonus/a1-offline-queue.md) |
+
+---
+
+## Bonus A2 — Dual-Database Polyglot Bridge: PostgreSQL + MongoDB (`apps/api`)
+
+**Mục tiêu (Slide 37):** mỗi loại dữ liệu nằm ở DB hợp với nó.
+
+| Miền dữ liệu | Engine | Yêu cầu bắt buộc (Slide 37) | Hiện trạng trước A2 |
+|---|---|---|---|
+| Users, Roles & RBAC | PostgreSQL (Prisma) | "Normalized users, roles, and user_roles … indexed foreign key constraints" | Chỉ có uid trong token Firebase, chưa có phân quyền |
+| Moderation Audit Log | PostgreSQL (Prisma) | "immutable, append-only … Parameterized SQL inserts with a composite index over (target_id, action_timestamp)" | Chưa có; nút "Xác minh" chỉ đổi trạng thái trên trình duyệt |
+| Social Posts, Reels & Feed | MongoDB 8 (Mongoose) | "Indexed createdAt, clientRequestId deduplication, and fullDocument change stream … piping to Pusher" | Có index và dedupe; route tự phát Pusher, chưa có change stream |
+| Rate Limit (tuỳ chọn) | Redis | "Atomic sliding window INCR and EXPIRE … securing the /api/v2/media/sign route" | Chưa có |
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 37) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | `docker-compose.yml` (postgres 17, redis 7, chỉ bind 127.0.0.1, healthcheck), khởi tạo Prisma 7 + driver adapter, script `db:*`, `.env.example` | PostgreSQL (Prisma ORM) | `docker-compose.yml`, `apps/api/prisma.config.ts`, `src/lib/prisma.ts`, `src/env.ts` | Container healthy, Prisma kết nối được, test env |
+| T2 | Schema + migration `users`, `roles`, `user_roles`; seed role `moderator` | Normalized tables, indexed FK | `apps/api/prisma/*` | Integration test: FK và unique bị vi phạm thì PostgreSQL từ chối |
+| T3 | `moderation_audit_log` + trigger chặn UPDATE / DELETE / TRUNCATE, INSERT tham số hoá | Immutable, composite index | `prisma/migrations/*`, `src/repositories/auditLogRepository.ts` | Integration test: SQL thô cũng không sửa, xoá được; chuỗi SQL injection được lưu như dữ liệu |
+| T4 | Đồng bộ user Firebase → PostgreSQL ở lần đầu xác thực (upsert) | Identity | `src/repositories/userRepository.ts`, `src/middleware/syncUser.ts` | Nhiều request đầu tiên cùng lúc chỉ tạo 1 dòng |
+| T5 | `requireRole('moderator')`, `POST /api/v2/posts/:id/verify` ghi Mongo + audit log | RBAC, Governance | `src/middleware/requireRole.ts`, `src/services/moderation.ts` | Test lỗi ở từng phía, đối soát lại sau khi sập giữa chừng |
+| T6 | Change stream `fullDocument` → Pusher, dedupe với route | Change Streams | `src/realtime/changeStream.ts` | Chạy với MongoDB replica set thật |
+| T7 | Sliding window bằng Redis cho `/media/sign` → 429 + `Retry-After` | INCR / EXPIRE | `src/middleware/rateLimit.ts` | Redis thật: nhiều request song song không vượt hạn mức |
+| T8 | Job CI `integration` có service container postgres + redis | Verification | `.github/workflows/ci.yml` | Run xanh |
+| T9 | Bằng chứng, tài liệu, `AI_FAILURE_AUDIT` | Verification | `docs/bonus/a2-polyglot-db.md`, `docs/evidence/bonus-a2-polyglot-db/` | Chạy lại toàn bộ pipeline |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Bonus A2 PostgreSQL and MongoDB polyglot bridge` | Kế hoạch |
+| 2 | `chore(api): add local Postgres and Redis containers and initialise Prisma` | T1 |
+| 3 | `feat(api): add normalized users, roles and user_roles tables with seed` | T2 |
+| 4 | `feat(api): add append-only moderation audit log enforced by PostgreSQL triggers` | T3 |
+| 5 | `feat(api): sync Firebase users into PostgreSQL on first authentication` | T4 |
+| 6 | `feat(api): let moderators verify posts with an audited two-database write` | T5 |
+| 7 | `feat(api): pipe MongoDB change streams to Pusher without duplicate events` | T6 |
+| 8 | `feat(api): rate limit upload signing with a Redis sliding window` | T7 |
+| 9 | `ci(api): run integration tests against Postgres, Redis and MongoDB` | T8 |
+| 10 | `docs(bonus-a2): verify Bonus A2 and record evidence` | T9 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Không có transaction chung cho PostgreSQL và MongoDB | Ghi ý định (`requested`) vào audit log TRƯỚC, rồi mới sửa MongoDB, rồi ghi kết quả (`completed` / `failed`). Không bao giờ có thay đổi mà không có log; sập giữa chừng thì lúc khởi động đối soát lại theo `correlation_id` |
+| Append-only chỉ là quy ước trong code | Trigger trong PostgreSQL chặn cả SQL thô. Owner của bảng vẫn gỡ được trigger, nên production cần một role riêng chỉ có INSERT / SELECT |
+| PostgreSQL hoặc Redis chưa bật làm hỏng HW1 | `DATABASE_URL`, `REDIS_URL` không bắt buộc: thiếu thì ghi log rõ, đăng bài vẫn chạy. Route phân quyền trả 503 thay vì cho qua |
+| Redis sập giữa chừng | Cho qua (fail-open) và ghi log: route đã có Firebase Bearer, rate limit chỉ chống lạm dụng |
+| Change stream và route cùng phát một bài | Đi chung một bộ phát có dedupe; client vẫn dedupe theo `_id` |
+| MongoDB standalone không có change stream | Kiểm tra `hello.setName` trước; không hỗ trợ thì ghi log và chỉ dùng đường phát của route |
+| Nhãn `latest` của `prisma` đang là `8.0.0-rc.43` | Ghim chính xác `7.10.1` (stable) cho `prisma`, `@prisma/client`, `@prisma/adapter-pg` |
+| Integration test làm bẩn dữ liệu dev | Dùng database riêng, tên phải kết thúc bằng `_test`, không thì test từ chối chạy |
