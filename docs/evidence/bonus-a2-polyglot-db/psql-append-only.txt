@@ -1,0 +1,46 @@
+SELECT current_user, pg_get_userbyid(relowner) AS table_owner FROM pg_class WHERE relname = 'moderation_audit_log';
+ current_user | table_owner 
+--------------+-------------
+ lab06        | lab06
+(1 row)
+
+SELECT id, target_id, outcome, actor_uid, action_timestamp FROM moderation_audit_log ORDER BY id;
+ id |        target_id         |  outcome  | actor_uid |      action_timestamp      
+----+--------------------------+-----------+-----------+----------------------------
+  1 | 6b22dfe27e687ee12c1dfb01 | requested | uid-mod   | 2026-12-16 19:00:50.995+00
+  2 | 6b22dfe27e687ee12c1dfb01 | completed | uid-mod   | 2026-12-16 19:00:51.008+00
+(2 rows)
+
+UPDATE moderation_audit_log SET actor_uid = 'someone-else';
+ERROR:  moderation_audit_log is append-only: UPDATE is not allowed
+CONTEXT:  PL/pgSQL function reject_audit_log_change() line 4 at RAISE
+DELETE FROM moderation_audit_log;
+ERROR:  moderation_audit_log is append-only: DELETE is not allowed
+CONTEXT:  PL/pgSQL function reject_audit_log_change() line 4 at RAISE
+TRUNCATE moderation_audit_log;
+ERROR:  moderation_audit_log is append-only: TRUNCATE is not allowed
+CONTEXT:  PL/pgSQL function reject_audit_log_change() line 4 at RAISE
+SELECT count(*) AS rows_still_there FROM moderation_audit_log;
+ rows_still_there 
+------------------
+                2
+(1 row)
+
+\echo '-- 5000 dòng mẫu trong transaction được rollback, để planner có lý do chọn index'
+-- 5000 dòng mẫu trong transaction được rollback, để planner có lý do chọn index
+BEGIN;
+BEGIN
+INSERT INTO moderation_audit_log (correlation_id, target_id, target_type, action, outcome, actor_uid) SELECT gen_random_uuid(), 'bulk-' || n, 'post', 'verify', 'requested', 'uid-bulk' FROM generate_series(1, 5000) AS n;
+INSERT 0 5000
+ANALYZE moderation_audit_log;
+ANALYZE
+EXPLAIN SELECT * FROM moderation_audit_log WHERE target_id = 'bulk-42' ORDER BY action_timestamp DESC LIMIT 20;
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..8.30 rows=1 width=578)
+   ->  Index Scan Backward using moderation_audit_log_target_id_action_timestamp_idx on moderation_audit_log  (cost=0.28..8.30 rows=1 width=578)
+         Index Cond: ((target_id)::text = 'bulk-42'::text)
+(3 rows)
+
+ROLLBACK;
+ROLLBACK

@@ -1,0 +1,42 @@
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ✓ test/integration/changeStream.itest.ts > post change stream (MongoDB replica set) > reports a post written outside the API, as the full document clients expect 85ms
+ ✓ test/integration/changeStream.itest.ts > post change stream (MongoDB replica set) > does not repeat the event the route already sent 75ms
+ ✓ test/integration/changeStream.itest.ts > post change stream (MongoDB replica set) > sends the whole post after an update, without the internal correlation id 80ms
+ ✓ test/integration/changeStream.itest.ts > post change stream (MongoDB replica set) > skips a malformed document and keeps listening 61ms
+ ✓ test/integration/moderation.itest.ts > verification across real MongoDB and PostgreSQL > 10 moderators at once: one verification, every attempt accounted for 234ms
+ ✓ test/integration/moderation.itest.ts > verification across real MongoDB and PostgreSQL > a crash right after the MongoDB write is found and completed later 21ms
+ ✓ test/integration/auditLog.itest.ts > moderation_audit_log is append-only in PostgreSQL itself > rejects a raw UPDATE and keeps the row 114ms
+ ✓ test/integration/auditLog.itest.ts > moderation_audit_log is append-only in PostgreSQL itself > rejects a raw DELETE and keeps the row 16ms
+ ✓ test/integration/auditLog.itest.ts > moderation_audit_log is append-only in PostgreSQL itself > rejects a raw TRUNCATE and keeps the row 15ms
+ ✓ test/integration/auditLog.itest.ts > moderation_audit_log is append-only in PostgreSQL itself > rejects changes through the Prisma model API as well 23ms
+ ✓ test/integration/auditLog.itest.ts > audit log repository > stores SQL in user input as plain data (parameterised INSERT) 12ms
+ ✓ test/integration/auditLog.itest.ts > audit log repository > lists the history of one target, newest first 5ms
+ ✓ test/integration/auditLog.itest.ts > audit log repository > allows one result per review, never both completed and failed 5ms
+ ✓ test/integration/auditLog.itest.ts > audit log repository > finds reviews that were requested but never finished 18ms
+ ✓ test/integration/auditLog.itest.ts > audit log repository > answers a history query from the (target_id, action_timestamp) index 39ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > seeding twice keeps one row per role 14ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > rejects a second user with the same Firebase uid 18ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > rejects a role assignment that points to a missing user or role (foreign keys) 40ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > rejects the same role twice, and a role in use cannot be deleted 33ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > removes the role assignments together with the user 36ms
+ ✓ test/integration/rbac.itest.ts > users, roles, user_roles > has an index that starts with every foreign key column 11ms
+ ✓ test/integration/users.itest.ts > Prisma user repository > creates one row when the first 20 requests of a user arrive together 65ms
+ ✓ test/integration/users.itest.ts > Prisma user repository > updates the profile but keeps known values when the token lacks them 21ms
+ ✓ test/integration/users.itest.ts > Prisma user repository > accepts a display name longer than the column 10ms
+ ✓ test/integration/users.itest.ts > Prisma user repository > grants a role to the right user only, and granting twice is harmless 47ms
+ ✓ test/integration/rateLimit.itest.ts > sliding window in real Redis > lets exactly `limit` of 100 simultaneous requests through 6ms
+ ✓ test/integration/rateLimit.itest.ts > sliding window in real Redis > does not allow a double burst across the window boundary 5ms
+ ✓ test/integration/rateLimit.itest.ts > sliding window in real Redis > Retry-After is exact: one ms early is refused, on time is accepted 3ms
+ ✓ test/integration/rateLimit.itest.ts > sliding window in real Redis > counts each user separately and lets Redis delete old counters 2ms
+ ✓ test/integration/rateLimit.itest.ts > sliding window in real Redis > fails fast when Redis cannot be reached, so the request is not held up 28ms
+
+ Test Files  6 passed (6)
+      Tests  30 passed (30)
+   Start at  02:04:34
+   Duration  4.63s (tests 57%, import 40%, transform 2%, worker 1%)
+
+    Isolate  6 workers spawned · ~115ms startup each (spawn + environment, per file)
+             at least ~574ms faster with isolate: false — reuses workers across files instead of one per file
+

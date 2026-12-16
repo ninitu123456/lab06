@@ -1,0 +1,21 @@
+===== api-type (exit 0)
+
+> api@1.0.0 typecheck
+> tsc --noEmit
+
+
+===== api-lint (exit 0)
+
+> api@1.0.0 lint
+> eslint .
+
+
+===== scan (exit 0)
+
+> mcp-audit-server@1.0.0 scan
+> tsx src/scan.ts --secrets ../.. --wcag ../../apps/web/src
+
+[mcp-audit-server] check_env_leaks ../..: 0 finding(s)
+[mcp-audit-server] audit_wcag_buttons ../../apps/web/src: 0 violation(s)
+[mcp-audit-server] PASS: no findings
+

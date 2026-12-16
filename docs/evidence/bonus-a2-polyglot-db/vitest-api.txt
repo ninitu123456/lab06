@@ -1,0 +1,79 @@
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ✓ test/env.test.ts > optional data stores in env > treats an empty DATABASE_URL as "not configured" 251ms
+ ✓ test/env.test.ts > optional data stores in env > treats an empty REDIS_URL as "not configured" 20ms
+ ✓ test/env.test.ts > optional data stores in env > accepts PostgreSQL and Redis URLs 7ms
+ ✓ test/env.test.ts > optional data stores in env > names the variable, but not its value, when the scheme is wrong 9ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects JPEG (FF D8 FF) 5ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects PNG (89 50 4E 47 0D 0A 1A 0A) 1ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects WebP (RIFF....WEBP) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects a Windows executable renamed to .jpg (MZ header) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects an empty buffer 0ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has timestamps and the { createdAt: 1 } index 4ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has a compound index with createdAt descending 2ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post enforces one document per author and clientRequestId 3ms
+ ✓ test/models.test.ts > Mongoose schema contract > Story is removed by a TTL index exactly at expiresAt 1ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > sends one event when the route and the change stream report the same post together 5ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > lets the second reporter deliver when the first attempt failed 2ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > treats the same clientRequestId from two authors, and posts without one, as different posts 1ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > replica set 0ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > sharded cluster 0ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > standalone server 0ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > creates a post (201), echoes clientRequestId and publishes it once 52ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > a repeated request (double-submit) returns the SAME post with 200 and does not publish again 23ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > the same clientRequestId from two different users creates two posts 18ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is missing 47ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is invalid 8ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the payload exceeds 5MB 7ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the MIME type is not allowed 7ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 200 returns signed params without leaking the API secret 25ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/posts still answers 201 and keeps the document 68ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/stories still answers 201 and keeps the document 20ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > marks only the replay with Idempotent-Replayed and returns the original body 62ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > 2 simultaneous requests with one clientRequestId create one document 26ms
+ ✓ test/syncUser.test.ts > user sync on authentication > writes the user once, then only when the profile changes 67ms
+ ✓ test/syncUser.test.ts > user sync on authentication > never creates a user for a rejected token 10ms
+ ✓ test/syncUser.test.ts > user sync on authentication > keeps posting available when PostgreSQL is down, and does not retry on every request 20ms
+ ✓ test/stories.test.ts > /api/v2/stories > 401 without a Bearer token 46ms
+ ✓ test/stories.test.ts > /api/v2/stories > creates a story that expires exactly 24h later and publishes it once 17ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when mediaUrl is not from our Cloudinary 10ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when the caption is longer than 150 characters 12ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 401 without a token, 403 for a member, and neither changes anything 54ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 503, never access, when PostgreSQL is missing or down 21ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 400 for a malformed id, 404 for an unknown post 19ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > 429 with Retry-After in whole seconds, and no signature 57ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > counts per signed-in user and never counts a request without a valid token 41ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > still signs, and logs, when Redis is unavailable 12ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > previous window still weighs too much 1ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > current window is full 0ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > never below 1 ms 0ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > 400 when clientRequestId is not a UUID 13ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > GET returns the newest posts first 39ms
+ ✓ test/posts.test.ts > POST /api/v2/media/sign — contract Slide 30 > returns ttl: 3600 together with the signature 10ms
+ ✓ test/stories.test.ts > /api/v2/stories > a repeated clientRequestId returns the same story with 200 18ms
+ ✓ test/stories.test.ts > /api/v2/stories > GET lists active stories newest first and hides them after 24h 49ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 401 without a token 13ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when an executable masquerades as image/jpeg (magic bytes) 18ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the file exceeds 5MB (LIMIT_FILE_SIZE) 38ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the declared MIME is not allowed (fileFilter) 9ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 401 without a token 8ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 400 when caption is empty 9ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > verifies the post, records intent and result, and shows them in the audit log 27ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > verifying again is harmless and adds nothing to the log 15ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > two moderators at the same moment: one completes, the other is logged as failed 2ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > PostgreSQL fails before the change: 503 and the post is untouched 8ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > PostgreSQL fails after the change: the verification stands and reconcile completes the log 9ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > one intent that cannot be checked does not block the others 3ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > MongoDB times out but did write: 503 now, reconcile records the truth 8ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > MongoDB times out but did not write: 503 now, reconcile records the truth 7ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > 5 simultaneous requests with one clientRequestId create one document 42ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > marks only the replay with Idempotent-Replayed and returns the original body 16ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > 2 simultaneous requests with one clientRequestId create one document 18ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > 5 simultaneous requests with one clientRequestId create one document 26ms
+
+ Test Files  12 passed (12)
+      Tests  70 passed (70)
+   Start at  02:04:31
+   Duration  2.09s (import 85%, tests 10%, transform 4%, worker 1%)
+

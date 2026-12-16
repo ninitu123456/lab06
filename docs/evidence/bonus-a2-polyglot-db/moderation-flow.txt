@@ -1,0 +1,71 @@
+$ POST /api/v2/posts  (tác giả)  -> MongoDB
+HTTP 201
+{
+  "_id": "6b22dfe27e687ee12c1dfb01",
+  "authorUid": "uid-author",
+  "username": "Tác giả",
+  "caption": "Bài cần xác minh",
+  "mediaUrl": "https://res.cloudinary.com/test-cloud/image/upload/v1/evidence-feed/a.jpg",
+  "clientRequestId": "f05ebd50-b94c-4653-aea5-0716095c5aa9",
+  "createdAt": "2026-12-16T19:00:50.913Z",
+  "updatedAt": "2026-12-16T19:00:50.913Z"
+}
+
+$ POST /api/v2/posts/:id/verify  (đã đăng nhập, chưa có vai trò moderator trong PostgreSQL)
+HTTP 403
+{
+  "error": "Requires the moderator role"
+}
+
+$ POST /api/v2/posts/:id/verify  (sau khi gán vai trò moderator)  -> PostgreSQL + MongoDB
+HTTP 200
+{
+  "post": {
+    "_id": "6b22dfe27e687ee12c1dfb01",
+    "authorUid": "uid-author",
+    "username": "Tác giả",
+    "caption": "Bài cần xác minh",
+    "mediaUrl": "https://res.cloudinary.com/test-cloud/image/upload/v1/evidence-feed/a.jpg",
+    "clientRequestId": "f05ebd50-b94c-4653-aea5-0716095c5aa9",
+    "verifiedAt": "2026-12-16T19:00:50.997Z",
+    "createdAt": "2026-12-16T19:00:50.913Z",
+    "updatedAt": "2026-12-16T19:00:50.997Z"
+  },
+  "alreadyVerified": false
+}
+
+$ GET /api/v2/posts/:id/audit-log  (mới nhất trước)
+HTTP 200
+[
+  {
+    "correlationId": "bf6a0f71-6ff4-46aa-9666-69cca291aa60",
+    "targetId": "6b22dfe27e687ee12c1dfb01",
+    "targetType": "post",
+    "action": "verify",
+    "outcome": "completed",
+    "actorUid": "uid-mod",
+    "actionTimestamp": "2026-12-16T19:00:51.008Z"
+  },
+  {
+    "correlationId": "bf6a0f71-6ff4-46aa-9666-69cca291aa60",
+    "targetId": "6b22dfe27e687ee12c1dfb01",
+    "targetType": "post",
+    "action": "verify",
+    "outcome": "requested",
+    "actorUid": "uid-mod",
+    "actionTimestamp": "2026-12-16T19:00:50.995Z"
+  }
+]
+
+Sự kiện gửi tới Pusher (route và change stream cùng báo bài mới, chỉ phát 1 lần; "updated" đến từ change stream):
+[
+  {
+    "event": "inserted",
+    "id": "6b22dfe27e687ee12c1dfb01"
+  },
+  {
+    "event": "updated",
+    "id": "6b22dfe27e687ee12c1dfb01",
+    "verifiedAt": "2026-12-16T19:00:50.997Z"
+  }
+]

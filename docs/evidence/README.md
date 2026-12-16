@@ -161,3 +161,19 @@ Tài liệu: [docs/bonus/a1-offline-queue.md](../bonus/a1-offline-queue.md). Ả
 | [04-failure-banner-360px.png](bonus-a1-offline-queue/04-failure-banner-360px.png) | Banner trên màn hình 360px, không tràn ngang |
 | [indexeddb-outbox.txt](bonus-a1-offline-queue/indexeddb-outbox.txt) | Nội dung IndexedDB trước và sau khi đồng bộ |
 | [mongodb-concurrent-posts.txt](bonus-a1-offline-queue/mongodb-concurrent-posts.txt) | 10 request song song trên MongoDB thật chỉ tạo 1 document |
+
+## Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge
+
+Tài liệu: [docs/bonus/a2-polyglot-db.md](../bonus/a2-polyglot-db.md). Chạy trên PostgreSQL 17, Redis 7 và MongoDB thật; Firebase và Pusher là giả. Ảnh 03, 04, 05 là nội dung file `.txt` tương ứng được dựng thành ảnh.
+
+| File | Mô tả |
+|---|---|
+| [01-prisma-studio-audit-log.png](bonus-a2-polyglot-db/01-prisma-studio-audit-log.png) | Prisma Studio: một lần xác minh là 2 dòng `requested`, `completed` |
+| [02-prisma-studio-schema.png](bonus-a2-polyglot-db/02-prisma-studio-schema.png) | Prisma Studio: sơ đồ các bảng và khoá ngoại |
+| [03-psql-tables-indexes.png](bonus-a2-polyglot-db/03-psql-tables-indexes.png), [psql-schema.txt](bonus-a2-polyglot-db/psql-schema.txt) | Bảng, index, khoá ngoại, trigger đọc từ PostgreSQL |
+| [04-psql-append-only.png](bonus-a2-polyglot-db/04-psql-append-only.png), [psql-append-only.txt](bonus-a2-polyglot-db/psql-append-only.txt) | UPDATE, DELETE, TRUNCATE bị trigger từ chối; `EXPLAIN` dùng index `(target_id, action_timestamp)` |
+| [05-rate-limit-429.png](bonus-a2-polyglot-db/05-rate-limit-429.png), [rate-limit-429.txt](bonus-a2-polyglot-db/rate-limit-429.txt) | Lượt ký thứ 21 nhận 429 kèm `Retry-After` |
+| [moderation-flow.txt](bonus-a2-polyglot-db/moderation-flow.txt) | Đăng bài, bị từ chối khi chưa có quyền, xác minh, nhật ký, sự kiện Pusher |
+| [06-github-actions.png](bonus-a2-polyglot-db/06-github-actions.png) | [Run 49878439838](https://github.com/ninitu123456/lab06/actions/runs/49878439838) trên commit `3316c9c`: 8 job xanh, có job `integration` |
+| [vitest-api.txt](bonus-a2-polyglot-db/vitest-api.txt), [vitest-integration.txt](bonus-a2-polyglot-db/vitest-integration.txt) | 70 unit test, 30 integration test |
+| [static-checks.txt](bonus-a2-polyglot-db/static-checks.txt) | typecheck, lint, quét secret |

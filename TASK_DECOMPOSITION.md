@@ -593,6 +593,7 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Bài | Trạng thái | Tài liệu |
 |---|---|---|
 | Bonus A1 — Optimistic UI, Idempotency & Offline Queue | ✅ Bonus A1 hoàn tất (10 commit) | [docs/bonus/a1-offline-queue.md](docs/bonus/a1-offline-queue.md) |
+| Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge | ✅ Bonus A2 hoàn tất (10 commit) | [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md) |
 
 ---
 
@@ -648,3 +649,5 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | MongoDB standalone không có change stream | Kiểm tra `hello.setName` trước; không hỗ trợ thì ghi log và chỉ dùng đường phát của route |
 | Nhãn `latest` của `prisma` đang là `8.0.0-rc.43` | Ghim chính xác `7.10.1` (stable) cho `prisma`, `@prisma/client`, `@prisma/adapter-pg` |
 | Integration test làm bẩn dữ liệu dev | Dùng database riêng, tên phải kết thúc bằng `_test`, không thì test từ chối chạy |
+
+**Trạng thái:** ✅ Bonus A2 hoàn tất ngày 2026-12-17 (10 commit). Tài liệu: [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md).

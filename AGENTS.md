@@ -10,7 +10,7 @@ Monorepo Lab 6 (UIT – S3T): mạng xã hội bằng chứng #JusticeForHimassT
 | Thư mục | Vai trò | Stack |
 |---|---|---|
 | `apps/web` | Frontend | React 19 (`createRoot`), TypeScript strict, Zod v4, Vite, Vitest, Playwright + axe |
-| `apps/api` | Backend | Express 5, Mongoose 8, Firebase Admin, Cloudinary signer, Pusher, Multer ≥ 2.3 |
+| `apps/api` | Backend | Express 5, Mongoose 8 (MongoDB: posts, stories), Prisma 7 (PostgreSQL: users, roles, audit log), Redis (rate limit), Firebase Admin, Cloudinary signer, Pusher, Multer ≥ 2.3 |
 | `packages/mcp-audit-server` | MCP server cho dev | `@modelcontextprotocol/server` v2, `zod/v4`, stdio + Streamable HTTP |
 | `packages/qa-agent` | Agent QA | AI SDK `ToolLoopAgent`, Gemini, Playwright MCP, Chrome DevTools MCP |
 | `packages/a11y-dev-agent` | MCP server 3 tool + agent QA (HW2) | MCP v2, TypeScript AST, Playwright + axe, AI SDK `ToolLoopAgent`, Gemini |
@@ -33,6 +33,9 @@ Homework có thêm lệnh riêng:
 - `packages/a11y-dev-agent`: `npx playwright install chromium` trước lần `npm test` đầu tiên; `npm run start:stdio` · `npm run start:http` · `npm run agent` (cần `.env` và một trang web đang chạy).
 - `apps/mandan-tracker`: `npm run build`, `npm run test:e2e`, `npm run lighthouse` (cả 4 hạng mục ≥ 0.95). CI/CD riêng: `.github/workflows/mandan-tracker.yml`.
 
+Bonus có thêm lệnh riêng:
+- `apps/api` (A2): `npm run db:up` (Docker) rồi `npm run test:integration` khi sửa repository, migration, change stream hoặc rate limit. CI có job `integration` tương ứng.
+
 CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ được merge khi mọi job xanh.
 
 ## 4. Code Style
@@ -54,6 +57,7 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 - Server/MCP HTTP chỉ bind `127.0.0.1`; MCP HTTP kiểm tra Host/Origin (403).
 - Agent loop phải có `stopWhen: isStepCount(n)`; tool ghi/sửa phải có `toolApproval: 'user-approval'`.
 - `packages/a11y-dev-agent`: `propose_a11y_patch` là tool duy nhất được ghi file. `scan_env_secrets` chỉ báo TÊN file `.env*` chưa được gitignore, không bao giờ mở file. Key Gemini không được truyền xuống tiến trình MCP con.
+- `apps/api`: `moderation_audit_log` chỉ ghi thêm. Không gỡ trigger, không sửa migration đã push; đổi schema bằng migration mới.
 - `apps/mandan-tracker`: `SENTRY_AUTH_TOKEN` và `VERCEL_TOKEN` chỉ là GitHub secret; thêm domain gọi mạng mới phải cập nhật CSP trong `vercel.json`.
 
 ## 7. Boundaries — Strictly Forbidden

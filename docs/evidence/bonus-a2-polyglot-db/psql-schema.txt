@@ -1,0 +1,63 @@
+=== Bảng ===
+               List of relations
+ Schema |         Name         | Type  | Owner 
+--------+----------------------+-------+-------
+ public | _prisma_migrations   | table | lab06
+ public | moderation_audit_log | table | lab06
+ public | roles                | table | lab06
+ public | user_roles           | table | lab06
+ public | users                | table | lab06
+(5 rows)
+
+=== Index ===
+      tablename       |                      indexname                      |                              definition                              
+----------------------+-----------------------------------------------------+----------------------------------------------------------------------
+ moderation_audit_log | moderation_audit_log_correlation_id_outcome_key     | btree (correlation_id, outcome)
+ moderation_audit_log | moderation_audit_log_one_result_key                 | btree (correlation_id) WHERE (outcome <> 'requested'::audit_outcome)
+ moderation_audit_log | moderation_audit_log_pkey                           | btree (id)
+ moderation_audit_log | moderation_audit_log_target_id_action_timestamp_idx | btree (target_id, action_timestamp)
+ roles                | roles_name_key                                      | btree (name)
+ roles                | roles_pkey                                          | btree (id)
+ user_roles           | user_roles_granted_by_idx                           | btree (granted_by)
+ user_roles           | user_roles_pkey                                     | btree (user_id, role_id)
+ user_roles           | user_roles_role_id_idx                              | btree (role_id)
+ users                | users_firebase_uid_key                              | btree (firebase_uid)
+ users                | users_pkey                                          | btree (id)
+(11 rows)
+
+=== Khoá ngoại ===
+   table    |          conname           |                                     definition                                     
+------------+----------------------------+------------------------------------------------------------------------------------
+ user_roles | user_roles_granted_by_fkey | FOREIGN KEY (granted_by) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL
+ user_roles | user_roles_role_id_fkey    | FOREIGN KEY (role_id) REFERENCES roles(id) ON UPDATE CASCADE ON DELETE RESTRICT
+ user_roles | user_roles_user_id_fkey    | FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
+(3 rows)
+
+=== moderation_audit_log ===
+                                           Table "public.moderation_audit_log"
+      Column      |            Type             | Collation | Nullable |                     Default                      
+------------------+-----------------------------+-----------+----------+--------------------------------------------------
+ id               | bigint                      |           | not null | nextval('moderation_audit_log_id_seq'::regclass)
+ correlation_id   | uuid                        |           | not null | 
+ target_id        | character varying(64)       |           | not null | 
+ target_type      | character varying(20)       |           | not null | 
+ action           | moderation_action           |           | not null | 
+ outcome          | audit_outcome               |           | not null | 
+ actor_uid        | character varying(128)      |           | not null | 
+ reason           | character varying(300)      |           |          | 
+ action_timestamp | timestamp(3) with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "moderation_audit_log_pkey" PRIMARY KEY, btree (id)
+    "moderation_audit_log_correlation_id_outcome_key" UNIQUE, btree (correlation_id, outcome)
+    "moderation_audit_log_one_result_key" UNIQUE, btree (correlation_id) WHERE outcome <> 'requested'::audit_outcome
+    "moderation_audit_log_target_id_action_timestamp_idx" btree (target_id, action_timestamp)
+Triggers:
+    moderation_audit_log_no_truncate BEFORE TRUNCATE ON moderation_audit_log FOR EACH STATEMENT EXECUTE FUNCTION reject_audit_log_change()
+    moderation_audit_log_no_update_delete BEFORE DELETE OR UPDATE ON moderation_audit_log FOR EACH ROW EXECUTE FUNCTION reject_audit_log_change()
+
+=== Người có vai trò moderator ===
+ firebase_uid |   role    |         granted_at         
+--------------+-----------+----------------------------
+ uid-mod      | moderator | 2026-12-16 19:00:50.979+00
+(1 row)
+

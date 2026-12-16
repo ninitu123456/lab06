@@ -16,8 +16,9 @@ export interface RateLimiter {
 }
 
 /**
- * Cửa sổ trượt dạng bộ đếm: số lượt của cửa sổ trước được tính theo phần còn nằm trong 60 giây gần nhất.
- * Cửa sổ cố định cho phép gấp đôi giới hạn quanh thời điểm chuyển cửa sổ; cách này thì không.
+ * Cửa sổ trượt dạng bộ đếm: số lượt của cửa sổ trước giảm dần theo phần còn nằm trong 60 giây gần nhất.
+ * Cửa sổ cố định cho dồn gấp đôi giới hạn ngay quanh thời điểm chuyển cửa sổ; cách này chỉ mở lại dần từng lượt.
+ * Đây là số xấp xỉ: nó coi các lượt cũ rải đều, không nhớ từng thời điểm, đổi lại mỗi người chỉ tốn 2 số đếm.
  *
  * Đọc rồi ghi phải nằm trong MỘT script, vì Redis chạy script nguyên khối: tách ra thì nhiều request
  * cùng lúc sẽ cùng đọc thấy "còn chỗ". Lượt bị từ chối không được đếm, nên bấm liên tục không tự khoá mình.

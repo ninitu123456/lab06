@@ -664,3 +664,107 @@ it('returns signature', async () => {
 | (3) Root cause | Tab chỉ đọc IndexedDB lúc khởi động, nên tab thứ hai không biết có bài chờ. Test xanh kể cả khi không có khoá. |
 | (4) Verified manual fix | Cho cả hai tab cùng mở lên khi đã có bài chờ. Kiểm chứng: 15/15 xanh khi có khoá; gỡ khoá thì 6/15 lần đỏ với `Received: 2`. |
 | Commit fix | Viết lại trước khi commit; bản đúng nằm ở `7da8770` |
+
+### Entry #43 — `migrate dev` của Prisma 7 không sinh lại client
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Spec drift |
+| (1) Prompt issued | Ngữ cảnh: task T2 của Bonus A2, tạo migration rồi chạy seed. |
+| (2) Faulty AI output | Chạy `prisma migrate dev` rồi seed ngay. Seed sập: `TypeError: Cannot read properties of undefined (reading 'upsert')`. |
+| (3) Root cause | AI nhớ hành vi của Prisma cũ, nơi `migrate dev` tự chạy `prisma generate`. Prisma 7 không làm vậy nữa, nên client chưa có model `Role`. |
+| (4) Verified manual fix | Script `db:migrate:dev` chạy `migrate dev && prisma generate`. Kiểm chứng: dựng lại database từ đầu, seed chạy xong. |
+| Commit fix | `4ff9ccf` |
+
+### Entry #44 — Test stdio của HW2 đọc log quá sớm, CI đỏ ngẫu nhiên
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Loose API Mocking |
+| (1) Prompt issued | Ngữ cảnh: push commit 3 của Bonus A2. CI đỏ ở `packages/a11y-dev-agent`, package không bị đụng tới (run 49871261768). |
+| (2) Faulty AI output | Test do AI viết ở HW2 kiểm tra stderr ngay sau khi nhận câu trả lời trên stdout: `expected '[a11y-dev-agent] stdio transport read…' to contain 'scan_env_secrets failed'`. |
+| (3) Root cause | stdout và stderr là hai ống riêng, không có thứ tự chung. Trên máy CI chậm, log tới sau câu trả lời. |
+| (4) Verified manual fix | Chờ log bằng `vi.waitFor`. CI của commit sau xanh. |
+| Commit fix | `7b1cd4f` |
+
+### Entry #45 — Mã lỗi trong trigger bị Prisma dịch thành "Foreign key constraint violated"
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Error mapping |
+| (1) Prompt issued | Ngữ cảnh: task T3 của Bonus A2, trigger chặn sửa và xoá audit log. |
+| (2) Faulty AI output | `RAISE EXCEPTION … USING ERRCODE = 'restrict_violation'`. Lệnh bị chặn đúng, nhưng thông báo tới app là "Foreign key constraint violated". |
+| (3) Root cause | `restrict_violation` là 23001, cùng nhóm 23xxx với lỗi khoá ngoại. Prisma đổi cả nhóm này thành lỗi của riêng nó và bỏ thông báo gốc. |
+| (4) Verified manual fix | Bỏ `ERRCODE`, dùng mã mặc định P0001. Test kiểm tra đúng câu `is append-only` khi chạy UPDATE, DELETE, TRUNCATE. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `7b1cd4f` |
+
+### Entry #46 — Một dòng nhật ký hỏng chặn đối soát vĩnh viễn
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Error handling |
+| (1) Prompt issued | Ngữ cảnh: task T5 của Bonus A2, hàm `reconcile` ghi bù kết quả kiểm duyệt dở dang. |
+| (2) Faulty AI output | Vòng lặp `for` không có `try/catch` cho từng dòng. Một `target_id` không phải ObjectId ném `CastError` và các dòng sau không bao giờ được xử lý. |
+| (3) Root cause | AI coi lỗi là tạm thời, chạy lại sẽ qua. Nhưng bảng chỉ ghi thêm, không xoá được dòng hỏng, nên lần nào cũng dừng ở cùng một chỗ. |
+| (4) Verified manual fix | Bắt lỗi theo từng dòng và kiểm tra `isValidObjectId`. Test tái hiện đỏ trước khi sửa, xanh sau khi sửa. |
+| Commit fix | `df467fe` |
+
+### Entry #47 — `ChangeStream` không bao giờ phát sự kiện `init` dù kiểu dữ liệu có khai báo
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — API bịa theo kiểu dữ liệu |
+| (1) Prompt issued | Ngữ cảnh: task T6 của Bonus A2. AI đã đọc `mongodb.d.ts` 6.20 trước khi viết code, đúng quy tắc. |
+| (2) Faulty AI output | `stream.on('init', () => markReady())`. Typecheck qua, nhưng `ready` không bao giờ hoàn tất: 4/4 test change stream quá hạn 5 giây. |
+| (3) Root cause | `ChangeStreamEvents` khai báo `init`, nhưng `change_stream.js` chỉ chuyển tiếp `resumeTokenChanged`, `end`, `close` từ cursor bên trong. File `.d.ts` nói rộng hơn code thật. |
+| (4) Verified manual fix | Dùng `resumeTokenChanged`, sự kiện được phát ngay khi MongoDB mở stream. Kiểm chứng trên MongoDB 9.0 ở máy và MongoDB 8 trong container: 4/4 xanh. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `40822b5` |
+
+### Entry #48 — Test để lại 5000 dòng không xoá được, làm test khác quá hạn tuỳ thứ tự chạy
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Test isolation |
+| (1) Prompt issued | Ngữ cảnh: `moderation.itest.ts` thỉnh thoảng quá hạn khi chạy cùng các file khác. |
+| (2) Faulty AI output | `auditLog.itest.ts` chèn 5000 dòng `requested` để kiểm tra `EXPLAIN` và không dọn. Test `reconcile` chạy sau đó phải xử lý cả 5000 dòng. |
+| (3) Root cause | Bảng chỉ ghi thêm nên không dọn được bằng DELETE, và AI không nghĩ tới việc các file dùng chung database. Vitest đổi thứ tự file theo lần chạy trước nên lỗi lúc có lúc không. |
+| (4) Verified manual fix | Chèn dữ liệu mẫu trong transaction rồi rollback. Tìm ra nguyên nhân bằng cách đếm dòng còn lại trong bảng (5020 dòng `requested`). Sau khi sửa còn 20 dòng, 6 thứ tự file ngẫu nhiên đều xanh. |
+| Commit fix | `40822b5` |
+
+### Entry #49 — Mô tả cửa sổ trượt chính xác hơn thực tế
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Tài liệu sai |
+| (1) Prompt issued | Ngữ cảnh: task T7 của Bonus A2, giới hạn lượt ký upload bằng Redis. |
+| (2) Faulty AI output | `.env.example` ghi "số lần … trong 60 giây bất kỳ". Log bằng chứng cho thấy dùng hết 20 lượt rồi mà `Retry-After` chỉ là 12 giây. |
+| (3) Root cause | Thuật toán chỉ giữ 2 số đếm và cho lượt cũ giảm dần, nên là xấp xỉ. AI mô tả nó như bản lưu từng thời điểm. |
+| (4) Verified manual fix | Giữ thuật toán (đề yêu cầu `INCR` + `EXPIRE`), sửa lại comment, `.env.example` và ghi rõ trong mục Giới hạn của tài liệu. |
+| Commit fix | Commit 10 của Bonus A2 (`docs(bonus-a2): verify …`) |
+
+### Entry #50 — Script sửa file của AI hỏng nên thay đổi không được ghi
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge |
+| Nhóm lỗi (Slide 29) | Khác — Tooling |
+| (1) Prompt issued | Ngữ cảnh: task T1 của Bonus A2. AI sửa nhiều file bằng một script Python rồi chạy kiểm tra ngay. |
+| (2) Faulty AI output | Script có ký tự tiếng Việt trong chuỗi bytes nên dừng với `SyntaxError`. Bước kiểm tra sau đó vẫn chạy và báo lỗi typecheck, test trên code chưa sửa. |
+| (3) Root cause | Python chỉ cho ký tự ASCII trong `b"…"`. Lệnh sau không phụ thuộc vào kết quả của script trước. |
+| (4) Verified manual fix | Dùng chuỗi thường kèm `encoding="utf-8"` và chạy lại. Typecheck, lint, test đều xanh trước khi commit. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `78fe695` |

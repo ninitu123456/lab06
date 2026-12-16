@@ -44,6 +44,8 @@ Copy-Item .env.example .env   # rồi điền Firebase / Cloudinary / Pusher
 npm run dev                   # http://127.0.0.1:5000
 ```
 
+Phân quyền, nhật ký kiểm duyệt và rate limit (Bonus A2) cần thêm Docker: chạy `npm run db:up`, `npm run db:migrate`, `npm run db:seed` trước `npm run dev`. Bỏ `DATABASE_URL`, `REDIS_URL` trong `.env` thì app vẫn chạy, chỉ tắt các tính năng này. Chi tiết: [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md).
+
 **Terminal 2 — Web**
 ```powershell
 cd apps\web
