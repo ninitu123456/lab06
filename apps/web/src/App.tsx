@@ -3,6 +3,7 @@ import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
 import { StoriesCarousel } from './components/StoriesCarousel';
+import { StoryComposer } from './components/StoryComposer';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import { useStories } from './hooks/useStories';
@@ -12,7 +13,7 @@ import './App.css';
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
-  const { stories, status: storiesStatus } = useStories();
+  const { stories, status: storiesStatus, addStory } = useStories();
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -56,7 +57,10 @@ export default function App() {
         <div className="feed-column">
           <StoriesCarousel stories={stories} status={storiesStatus} />
           {user ? (
-            <PostComposer user={user} onCreated={addPost} />
+            <>
+              <StoryComposer user={user} onCreated={addStory} />
+              <PostComposer user={user} onCreated={addPost} />
+            </>
           ) : (
             <p className="hint">Đăng nhập để đăng bằng chứng mới.</p>
           )}
