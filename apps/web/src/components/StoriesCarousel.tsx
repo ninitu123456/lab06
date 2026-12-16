@@ -13,6 +13,8 @@ const timeFormatter = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute
  * Dải story ngang + trình xem story bằng native <dialog>.
  * WCAG: mỗi story là <button> thật (Tab/Enter/Space), trình xem có tiêu đề (aria-labelledby),
  * Esc đóng, ←/→ chuyển story, focus tự trở về nút đã mở khi đóng (hành vi của showModal).
+ * Nút Trước/Sau dùng aria-disabled (KHÔNG dùng disabled): nút đang giữ focus mà bị disabled
+ * thì trình duyệt đẩy focus ra <body> -> phím mũi tên không còn tới dialog (WCAG 2.4.3).
  */
 export function StoriesCarousel({ stories, status }: StoriesCarouselProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -22,6 +24,8 @@ export function StoriesCarousel({ stories, status }: StoriesCarouselProps) {
 
   // Story đang xem; nếu story đó vừa hết hạn và bị dọn khỏi danh sách -> undefined -> dialog đóng.
   const current = openIndex === null ? undefined : stories[openIndex];
+  const atStart = openIndex === 0;
+  const atEnd = openIndex === stories.length - 1;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -103,10 +107,10 @@ export function StoriesCarousel({ stories, status }: StoriesCarouselProps) {
             {current.caption && <p className="story-viewer__caption">{current.caption}</p>}
 
             <div className="story-viewer__actions">
-              <button type="button" onClick={showPrevious} disabled={openIndex === 0}>
+              <button type="button" onClick={showPrevious} aria-disabled={atStart}>
                 ← Story trước
               </button>
-              <button type="button" onClick={showNext} disabled={openIndex === stories.length - 1}>
+              <button type="button" onClick={showNext} aria-disabled={atEnd}>
                 Story sau →
               </button>
               <button type="button" onClick={() => setOpenIndex(null)}>
