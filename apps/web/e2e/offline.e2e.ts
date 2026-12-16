@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { IMAGE_FILE, mockCreate, mockFirebaseAuth, mockUpload, signIn } from './posting.helpers';
+import { IMAGE_FILE, mockCreate, mockFirebaseAuth, mockPusher, mockUpload, signIn } from './posting.helpers';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const CAPTION = 'Bằng chứng lúc mất mạng';
@@ -84,6 +84,22 @@ test.describe('Offline queue UI (Bonus A1)', () => {
     await expect(card(page)).toHaveCount(1);
     await expect(page.getByText('Đang chờ đồng bộ')).toHaveCount(0);
     expect(uploads).toHaveLength(1);
+  });
+
+  test('a Pusher event for a post that looked failed clears the banner and shows one real card', async ({ page }) => {
+    const pusher = await mockPusher(page);
+    const { saved, bodies } = await mockCreate(page, 'posts', { failAfterSave: [1] });
+    await page.goto('/');
+    await expect.poll(() => pusher.subscribers('posts')).toBe(1);
+    await signIn(page);
+    await fillAndSubmit(page);
+    const form = composer(page);
+    await expect(form.getByRole('alert')).toBeVisible();
+
+    pusher.publish('posts', [...saved.values()][0]!);
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await expect(card(page)).toHaveCount(1);
+    expect(bodies).toHaveLength(1);
   });
 
   test('a rejected post leaves the feed and the banner offers retry', async ({ page }) => {

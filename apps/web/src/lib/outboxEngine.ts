@@ -1,3 +1,4 @@
+import { isSameSubmission } from './feed';
 import { UploadError } from './mediaUpload';
 import type { OutboxStore } from './outbox';
 import { backoffMs, toSyncFailure, transition, type SyncEvent } from './postSync';
@@ -69,7 +70,10 @@ export function createOutboxEngine({
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Bài chắc chắn đã có trong store: nếu sau đó biến mất nghĩa là tab khác đã gửi xong hoặc đã huỷ. */
   const persisted = new Set<string>();
+  /** Bài đã thấy trên server trong lúc còn đang gửi: lượt gửi đó tính là thành công. */
+  const settled = new Set<string>();
   const listeners = new Set<() => void>();
+  let knownPosts: Post[] = [];
   let started = false;
   let snapshot: QueuedPost[] = [];
   let storePromise: Promise<OutboxStore> | null = null;
@@ -132,6 +136,9 @@ export function createOutboxEngine({
     return next;
   };
 
+  /** Bài biến khỏi hàng đợi giữa chừng: hoặc bài thật đã về, hoặc người dùng đã huỷ. */
+  const goneOutcome = (id: string): SendOutcome => (settled.delete(id) ? 'synced' : 'discarded');
+
   const handledElsewhere = async (id: string): Promise<boolean> => {
     if (!persisted.has(id)) return false;
     try {
@@ -147,7 +154,7 @@ export function createOutboxEngine({
       return 'discarded';
     }
     const entry = await apply(id, { type: 'start' });
-    if (!entry) return 'discarded';
+    if (!entry) return goneOutcome(id);
     try {
       const file = media.get(id);
       if (!file && !entry.mediaUrl) throw new UploadError(MISSING_IMAGE);
@@ -170,7 +177,7 @@ export function createOutboxEngine({
       return 'synced';
     } catch (error) {
       const next = await apply(id, { type: 'error', failure: toSyncFailure(error) });
-      if (!next) return 'discarded';
+      if (!next) return goneOutcome(id);
       if (next.status === 'failed') return 'failed';
       scheduleRetry(next);
       return 'queued';
@@ -191,7 +198,10 @@ export function createOutboxEngine({
         if (entry) scheduleRetry(entry);
         return 'queued';
       })
-      .finally(() => running.delete(id));
+      .finally(() => {
+        running.delete(id);
+        settled.delete(id);
+      });
     running.set(id, { promise, controller });
     return promise;
   };
@@ -228,8 +238,25 @@ export function createOutboxEngine({
         });
       }
       emit();
+      settle(knownPosts);
     } catch (error) {
       console.error('[outbox] cannot read queued posts:', error);
+    }
+  };
+
+  /**
+   * Đối chiếu hàng đợi với các bài thật trên feed (Pusher hoặc GET /posts). Trùng tác giả và clientRequestId
+   * nghĩa là server ĐÃ lưu, dù response bị mất hay timeout: bỏ bài chờ, dừng request và banner lỗi của nó.
+   */
+  const settle = (posts: Post[]) => {
+    knownPosts = posts;
+    for (const entry of [...entries.values()]) {
+      if (!posts.some((post) => isSameSubmission(post, entry))) continue;
+      const id = entry.clientRequestId;
+      const active = running.get(id);
+      if (active) settled.add(id);
+      void forget(id);
+      active?.controller.abort(new UploadError('Bài đã được lưu', null, 'aborted'));
     }
   };
 
@@ -270,6 +297,7 @@ export function createOutboxEngine({
     },
 
     flush,
+    settle,
 
     previewFor,
 

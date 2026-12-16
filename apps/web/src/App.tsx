@@ -15,7 +15,7 @@ import './App.css';
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
-  const { engine, queued } = useOutbox(user, addPost);
+  const { engine, queued } = useOutbox(user, posts, addPost);
   const feed = useMemo(() => withQueuedPosts(posts, queued), [posts, queued]);
   // React 19: card tạm hiện ngay khi bấm Đăng; reducer bỏ card tạm khi bài thật cùng clientRequestId đã về.
   const [visiblePosts, addOptimisticPost] = useOptimistic(feed, applyOptimisticPost);

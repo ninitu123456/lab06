@@ -281,6 +281,64 @@ describe('outbox engine: automatic sync', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  const hang: typeof sendPost = ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason));
+    });
+  const realPost = (over: Partial<Post> = {}): Post => ({
+    _id: 'server-1',
+    authorUid: 'uid-tu',
+    username: 'tu_test',
+    caption: 'Bài',
+    mediaUrl: MEDIA_URL,
+    clientRequestId: ID,
+    createdAt: '2026-12-16T08:00:00.000Z',
+    ...over,
+  });
+
+  it('a Pusher echo settles the post while the HTTP response is still hanging', async () => {
+    const { engine, store, send } = setup();
+    send.mockImplementationOnce(hang);
+    await engine.start();
+    const outcome = engine.submit(draft);
+    await vi.waitFor(() => expect(send).toHaveBeenCalled());
+    engine.settle([realPost()]);
+    await expect(outcome).resolves.toBe('synced');
+    expect(engine.getSnapshot()).toEqual([]);
+    expect(await store.list('uid-tu')).toEqual([]);
+  });
+
+  it('a late echo clears the failure banner of a post the server did save', async () => {
+    const { engine, send } = setup();
+    send.mockRejectedValueOnce(new UploadError('timeout', null, 'timeout'));
+    await engine.start();
+    await engine.submit(draft);
+    expect(engine.getSnapshot()).toMatchObject([{ status: 'failed' }]);
+    engine.settle([realPost()]);
+    expect(engine.getSnapshot()).toEqual([]);
+  });
+
+  it('does not settle on the same clientRequestId from another author', async () => {
+    const { engine, setOnline } = setup();
+    setOnline(false);
+    await engine.start();
+    await engine.submit(draft);
+    engine.settle([realPost({ authorUid: 'uid-an' })]);
+    expect(engine.getSnapshot()).toHaveLength(1);
+  });
+
+  it('does not resend on startup when the initial feed already contains the post', async () => {
+    const before = setup();
+    before.setOnline(false);
+    await before.engine.start();
+    await before.engine.submit(draft);
+    const after = setup(before.store);
+    after.engine.settle([realPost()]); // feed về trước khi đọc xong IndexedDB
+    await after.engine.start();
+    expect(after.send).not.toHaveBeenCalled();
+    expect(after.engine.getSnapshot()).toEqual([]);
+  });
+
   it('retries with a growing delay while the network keeps failing, then stops and asks the user', async () => {
     vi.useFakeTimers();
     const { engine, send } = setup();
