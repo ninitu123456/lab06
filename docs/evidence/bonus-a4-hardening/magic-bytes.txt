@@ -1,0 +1,25 @@
+POST /api/v2/media/avatar: the declared type is image/jpeg every time
+
+anh.jpg, really a Windows executable
+  first bytes: 4D 5A 90 00
+  -> 400 {"error":"File content does not match an allowed image type"}
+anh.jpg, really a ZIP archive
+  first bytes: 50 4B 03 04
+  -> 400 {"error":"File content does not match an allowed image type"}
+anh.jpg, really an SVG
+  first bytes: 3C 73 76 67 20 6F 6E 6C
+  -> 400 {"error":"File content does not match an allowed image type"}
+anh.jpg, really a PNG
+  first bytes: 89 50 4E 47 0D 0A 1A 0A
+  -> 400 {"error":"File content does not match an allowed image type"}
+
+POST /api/v2/posts and /stories: the API asks Cloudinary what the file really is
+
+posts: real.jpg, Cloudinary says jpg, 240000 bytes -> 201 saved
+posts: vector.jpg, Cloudinary says svg, 4000 bytes -> 400 The uploaded file is not a JPEG, PNG or WebP image
+posts: huge.png, Cloudinary says png, 9000000 bytes -> 400 The uploaded image is larger than 5MB
+posts: missing.jpg, Cloudinary says not found -> 400 The image was not uploaded
+stories: real.jpg, Cloudinary says jpg, 240000 bytes -> 201 saved
+stories: vector.jpg, Cloudinary says svg, 4000 bytes -> 400 The uploaded file is not a JPEG, PNG or WebP image
+stories: huge.png, Cloudinary says png, 9000000 bytes -> 400 The uploaded image is larger than 5MB
+stories: missing.jpg, Cloudinary says not found -> 400 The image was not uploaded

@@ -1,0 +1,8 @@
+Lighthouse, mobile, production build
+
+light: performance 98 (>= 90), accessibility 100 (>= 100), best-practices 100 (>= 90), seo 100 (>= 90)
+  color-contrast: pass
+dark: performance 100 (>= 90), accessibility 100 (>= 100), best-practices 100 (>= 90), seo 100 (>= 90)
+  color-contrast: pass
+
+PASS

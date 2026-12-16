@@ -190,3 +190,19 @@ Tài liệu: [docs/bonus/a3-pr-reviewer.md](../bonus/a3-pr-reviewer.md). Lấy t
 | [http-guards.txt](bonus-a3-pr-reviewer/http-guards.txt) | Request thật tới `POST /mcp`: 200, 403, 400, 405, 413 |
 | [vitest.txt](bonus-a3-pr-reviewer/vitest.txt) | 109 test, gồm test chạy Chromium thật |
 | [static-checks.txt](bonus-a3-pr-reviewer/static-checks.txt) | typecheck, lint, quét secret |
+
+## Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening
+
+Tài liệu: [docs/bonus/a4-hardening.md](../bonus/a4-hardening.md). Tạo lại: `npm run evidence -- a4` trong `apps/api` và `apps/web`. Chữ của AI trong ảnh là dữ liệu mẫu, chưa gọi Gemini thật.
+
+| File | Mô tả |
+|---|---|
+| [01-feed-light.png](bonus-a4-hardening/01-feed-light.png), [02-feed-dark.png](bonus-a4-hardening/02-feed-dark.png) | Cùng một trang ở hai theme, có khung gợi ý mô tả |
+| [03-dialog-focus-ring-dark.png](bonus-a4-hardening/03-dialog-focus-ring-dark.png) | Hộp thoại Đăng ký với lỗi và vòng focus |
+| [04-disguised-exe-blocked.png](bonus-a4-hardening/04-disguised-exe-blocked.png) | File `.exe` đổi tên thành `anh.jpg` bị chặn ngay khi chọn |
+| [05-lighthouse-light.png](bonus-a4-hardening/05-lighthouse-light.png), [06-lighthouse-dark.png](bonus-a4-hardening/06-lighthouse-dark.png), [lighthouse-scores.txt](bonus-a4-hardening/lighthouse-scores.txt) | Lighthouse mobile trên bản build, cả hai theme |
+| [headers.txt](bonus-a4-hardening/headers.txt), [cors.txt](bonus-a4-hardening/cors.txt), [magic-bytes.txt](bonus-a4-hardening/magic-bytes.txt) | Request thật tới API: header bảo mật, CORS, file giả ảnh |
+| [caption-stream.txt](bonus-a4-hardening/caption-stream.txt) | Từng đoạn chữ tới lúc nào; 429 khi quá lượt, 401 khi chưa đăng nhập |
+| [inp.txt](bonus-a4-hardening/inp.txt) | INP có và không gom cập nhật, 5 lần chạy mỗi kiểu |
+| [axe-results.txt](bonus-a4-hardening/axe-results.txt) | 7 màn hình × 2 theme: 0 vi phạm |
+| [vitest.txt](bonus-a4-hardening/vitest.txt), [playwright.txt](bonus-a4-hardening/playwright.txt), [static-checks.txt](bonus-a4-hardening/static-checks.txt) | Log test và kiểm tra tĩnh |

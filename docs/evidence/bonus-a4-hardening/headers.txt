@@ -1,0 +1,35 @@
+GET /api/v2/posts -> 200
+  content-security-policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  strict-transport-security: max-age=63072000; includeSubDomains; preload
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  referrer-policy: no-referrer
+  cross-origin-resource-policy: same-origin
+  x-powered-by: (none)
+
+GET /does-not-exist -> 404
+  content-security-policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  strict-transport-security: max-age=63072000; includeSubDomains; preload
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  referrer-policy: no-referrer
+  cross-origin-resource-policy: same-origin
+  x-powered-by: (none)
+
+POST /api/v2/media/sign without a token -> 401
+  content-security-policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  strict-transport-security: max-age=63072000; includeSubDomains; preload
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  referrer-policy: no-referrer
+  cross-origin-resource-policy: same-origin
+  x-powered-by: (none)
+
+POST /api/v2/media/sign with broken JSON -> 400
+  content-security-policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  strict-transport-security: max-age=63072000; includeSubDomains; preload
+  x-content-type-options: nosniff
+  x-frame-options: DENY
+  referrer-policy: no-referrer
+  cross-origin-resource-policy: same-origin
+  x-powered-by: (none)

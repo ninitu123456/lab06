@@ -1,0 +1,8 @@
+POST /api/v2/captions/suggest, with a fake model that writes one piece every 150 ms
+
+valid token -> 200 text/plain; charset=utf-8
+  +162 ms "Khán đài B "
+  +314 ms "lúc mở cổng "
+  +469 ms "trước trận chung kết."
+second request within the limit window -> 429, Retry-After: 42
+no token -> 401

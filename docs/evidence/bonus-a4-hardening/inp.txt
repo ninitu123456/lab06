@@ -1,0 +1,10 @@
+Chrome, CPU slowed 4x, 30 real keystrokes while text streams over HTTP (about 200 pieces per second), 5 runs.
+INP is the slowest keystroke of a run. Event Timing rounds to 8 ms and leaves out anything under 16 ms.
+
+State inside the suggestion component (this app)
+  setState for every piece   INP median 16 ms (runs: 16, 16, 16, 16, 16) | React updates per 100 pieces: 84
+  one update per frame       INP median 16 ms (runs: 16, 24, 24, 16, 16) | React updates per 100 pieces: 28
+
+State in the parent of a 300-post feed (the mistake)
+  setState for every piece   INP median 80 ms (runs: 104, 56, 80, 96, 64) | React updates per 100 pieces: 9
+  one update per frame       INP median 24 ms (runs: 24, 32, 32, 24, 24) | React updates per 100 pieces: 4

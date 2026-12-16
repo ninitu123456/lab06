@@ -595,6 +595,7 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Bonus A1 — Optimistic UI, Idempotency & Offline Queue | ✅ Bonus A1 hoàn tất (10 commit) | [docs/bonus/a1-offline-queue.md](docs/bonus/a1-offline-queue.md) |
 | Bonus A2 — PostgreSQL + MongoDB Polyglot Bridge | ✅ Bonus A2 hoàn tất (10 commit) | [docs/bonus/a2-polyglot-db.md](docs/bonus/a2-polyglot-db.md) |
 | Bonus A3 — Streamable HTTP MCP PR Reviewer | ✅ Bonus A3 hoàn tất (10 commit). Chờ secret `GEMINI_API_KEY` để chạy với Gemini thật | [docs/bonus/a3-pr-reviewer.md](docs/bonus/a3-pr-reviewer.md) |
+| Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening | ✅ Bonus A4 hoàn tất (10 commit). Chờ `GOOGLE_GENERATIVE_AI_API_KEY` để chạy với Gemini thật | [docs/bonus/a4-hardening.md](docs/bonus/a4-hardening.md) |
 
 ---
 
@@ -770,3 +771,5 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Gọi AI tốn tiền | Bắt buộc đăng nhập, giới hạn theo người dùng, giới hạn độ dài. Redis hỏng thì từ chối, khác với upload |
 | Đo INP bằng cách dựng một bản "không gom" cố tình chậm | Hai bản dùng chung một component, chỉ khác hàm lên lịch. Trang đo nằm trong `e2e/`, không có trong bản build. Ghi đúng số đo được |
 | Theme tối chớp nền sáng khi tải trang | Đặt theme trước khi React chạy, bằng một file script nhỏ trong `<head>` |
+
+**Trạng thái:** ✅ Bonus A4 hoàn tất ngày 2026-12-17 (10 commit). Còn chờ `GOOGLE_GENERATIVE_AI_API_KEY` để chạy gợi ý mô tả với Gemini thật. Tài liệu: [docs/bonus/a4-hardening.md](docs/bonus/a4-hardening.md).

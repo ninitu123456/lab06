@@ -846,3 +846,107 @@ it('returns signature', async () => {
 | (3) Root cause | Thói quen từ dự án có cấu hình lỏng hơn: quy tắc ở đây chỉ bỏ qua tham số, không bỏ qua biến bắt đầu bằng `_`. |
 | (4) Verified manual fix | Hàm `toParameters` lọc khoá, kiểu `Record<string, Snapshot>`, và `toBeUndefined()`. Không tắt quy tắc nào. |
 | Commit fix | Sửa trước khi commit |
+
+### Entry #57 — Đoán sai hình dạng lỗi và tuỳ chọn `timeout` của Cloudinary SDK
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Khác — API hiểu sai |
+| (1) Prompt issued | Ngữ cảnh: task T3 của Bonus A4, API hỏi Cloudinary định dạng thật của ảnh. |
+| (2) Faulty AI output | `z.object({ http_code: z.number() })` cho lỗi, và `cloudinary.api.resource(id, { timeout: 5000 })`. Ảnh không tồn tại trả 503 thay vì 400. |
+| (3) Root cause | SDK bọc lỗi HTTP trong `{ error: { http_code } }`, trong khi lỗi mạng thì không bọc. Tuỳ chọn `timeout` chỉ gọi `request.setTimeout` mà không ai nghe sự kiện, nên request không bao giờ bị huỷ. Object lỗi còn chứa `request_options.auth` là `<key>:<secret>`: in nguyên object ra log là lộ secret. |
+| (4) Verified manual fix | Đọc `{ error }`, tự giới hạn thời gian bằng `Promise.race`, chỉ giữ lại câu mô tả lỗi. Test dùng SDK thật gọi tới server giả, kiểm tra cả việc secret không có trong lỗi. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `247b812` |
+
+### Entry #58 — Test "giả" lại gọi ra Cloudinary thật
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Loose API Mocking |
+| (1) Prompt issued | Ngữ cảnh: task T3 của Bonus A4, viết test cho lỗi ở trên. |
+| (2) Faulty AI output | `vi.stubEnv("CLOUDINARY_URL", ...)` trong `beforeAll`, nhưng đầu file đã `import { createApp }`. Test fail với câu `disabled api_key`, là câu trả lời của máy chủ Cloudinary thật. |
+| (3) Root cause | SDK đọc cấu hình ngay lúc được nạp. Import ở đầu file nạp SDK trước khi test kịp đổi địa chỉ. Chỉ có key giả `1111…` bị gửi đi. |
+| (4) Verified manual fix | Tách thành `cloudinaryLookup.test.ts`, chỉ nạp SDK bằng `import()` sau khi server giả đã chạy; ghi lý do ở đầu file. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `247b812` |
+
+### Entry #59 — Lỗi của code cũ mà bộ test cũ không thấy
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Accessibility / Khác — Error mapping |
+| (1) Prompt issued | Ngữ cảnh: task T1, T4, T5 của Bonus A4, viết test trước khi sửa. |
+| (2) Faulty AI output | Code sinh ở các bài trước: vòng focus `#f59e0b` trên nền trắng; nút submit `disabled` khi đang đăng nhập; `aria-label="Bỏ thích bài của …"` trên nút ghi "♥ Đã thích"; JSON hỏng trả HTTP 500. |
+| (3) Root cause | axe không đo tương phản của vòng focus và không theo dõi focus. Test cũ chỉ quét trang lúc mới mở, chưa bấm nút nào nên nhãn sai chưa xuất hiện. Không có test nào gửi body hỏng. |
+| (4) Verified manual fix | Vòng focus `light-dark(#b45309, #fbbf24)`, `aria-disabled`, nhãn cố định kèm `aria-pressed`, map lỗi của `express.json()` sang 400 và 413. Mỗi lỗi có một test fail trước khi sửa. |
+| Commit fix | `eb30977`, `03acf4b`, `7e85a06` |
+
+### Entry #60 — Trả focus về đầu trang nhưng focus vẫn mất
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Accessibility |
+| (1) Prompt issued | Ngữ cảnh: task T5 của Bonus A4, đăng nhập xong thì nút vừa bấm biến mất. |
+| (2) Faulty AI output | `await action(); restoreFocus.current = true;` và điều kiện `document.activeElement !== document.body`. E2E báo tiêu đề trang không có focus. |
+| (3) Root cause | Hai giả định sai về thứ tự: giao diện có thể đổi trước khi promise xong; và khi hộp thoại vừa đóng, trình duyệt còn giữ focus ở nút đã ẩn cho tới lần vẽ sau, nên `activeElement` chưa phải `<body>`. |
+| (4) Verified manual fix | Đánh dấu trước khi gọi, và coi phần tử không còn hiện (`checkVisibility()`) là mất focus. Thêm `key` cho nút Đăng xuất để React không tái sử dụng nút Đăng ký. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `7e85a06` |
+
+### Entry #61 — Lỗi của model AI bị nuốt, không có dòng log nào
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Khác — Error handling |
+| (1) Prompt issued | Ngữ cảnh: task T6 của Bonus A4, stream gợi ý mô tả. |
+| (2) Faulty AI output | `catch (error) { if (!abort.signal.aborted) console.error(...) }` để bỏ qua trường hợp người dùng bấm Dừng. |
+| (3) Root cause | Model lỗi giữa chừng thì `pipeline` đóng kết nối, kết nối đóng thì `abort()` chạy. Tới lúc vào `catch`, signal luôn đã huỷ, nên mọi lỗi đều bị coi là người dùng bấm Dừng. |
+| (4) Verified manual fix | Phân biệt bằng mã `ERR_STREAM_PREMATURE_CLOSE`. Một test cho mỗi phía: model lỗi phải có log, người dùng dừng thì không. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `dd4662f` |
+
+### Entry #62 — Tin rằng gom token luôn làm INP giảm, và đo INP khi máy đang bận
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Khác — Kết luận sai |
+| (1) Prompt issued | Ngữ cảnh: task T8 của Bonus A4, đo INP có và không gom. |
+| (2) Faulty AI output | Bản nháp đầu chỉ đo component của app và chờ INP giảm: hai cách cho số như nhau. Bản sau chạy song song với các test khác: 2 test lúc đậu lúc rớt. |
+| (3) Root cause | Mỗi lần cập nhật chỉ vẽ một đoạn chữ nên vốn đã nhanh. Số đo thời gian thật lấy lúc nhiều trình duyệt cùng chạy là số của máy, không phải của trang. |
+| (4) Verified manual fix | Thêm kịch bản state đặt ở component cha (80 → 24 ms) và ghi thẳng rằng app này không giảm INP, chỉ giảm số lần cập nhật. Test INP thành project riêng, chạy sau cùng, lần lượt. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `75fd8aa` |
+
+### Entry #63 — CI đỏ vì Docker Hub giới hạn lượt tải
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Khác — CI |
+| (1) Prompt issued | Ngữ cảnh: job `integration` của commit 6 và 7 trong Bonus A4. Run 49895350640, 49895805406. |
+| (2) Faulty AI output | Workflow sinh ở Bonus A2 dùng `image: postgres:17-alpine`. Lỗi: `failed to fetch oauth token … 429 Too Many Requests`. Bản sửa đầu tiên chuyển sang `public.ecr.aws` cũng bị `toomanyrequests` khi thử ở máy. |
+| (3) Root cause | Docker Hub giới hạn theo IP, máy CI dùng chung IP với nhiều dự án khác. Code không sai, 9 job còn lại đều xanh. |
+| (4) Verified manual fix | Dùng `mirror.gcr.io/library/…`, đã so digest của cả ba image với Docker Hub. CI xanh lại ở commit kế tiếp. |
+| Commit fix | `b7fb60c` |
+
+### Entry #64 — Các lỗi nhỏ bị typecheck, ESLint và test chặn
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-17 |
+| Exercise | Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening |
+| Nhóm lỗi (Slide 29) | Khác — Static checks |
+| (1) Prompt issued | Ngữ cảnh: task T2, T4, T6, T8, T9 của Bonus A4. |
+| (2) Faulty AI output | `res.vary([...])` (TS2345), `Array.fromAsync` (TS2550), `import "node:fs"` trong `src/` của web (TS2591), khai báo component trong file có `createRoot` (`react-refresh`), tên test có `Math.random()` (`Test not found in the worker process`), axe với `browser.newPage()` (`Please use browser.newContext()`). |
+| (3) Root cause | Viết theo trí nhớ về API rộng hơn kiểu thật của thư viện, hoặc quên rằng Playwright nạp file test hai lần. |
+| (4) Verified manual fix | Sửa theo đúng kiểu của thư viện, không tắt quy tắc nào. |
+| Commit fix | Sửa trước khi commit |

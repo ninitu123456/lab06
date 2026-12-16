@@ -1,0 +1,16 @@
+axe-core, tags: wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa
+
+light | feed, signed out: 0 violations, contrast measured on 21 elements
+light | sign-up dialog with errors: 0 violations, contrast measured on 12 elements
+light | story viewer: 0 violations, contrast measured on 8 elements
+light | composers, signed in, with an error: 0 violations, contrast measured on 36 elements
+light | AI caption suggestion ready: 0 violations, contrast measured on 39 elements
+light | post waiting offline: 0 violations, contrast measured on 41 elements
+light | post that failed, with retry: 0 violations, contrast measured on 38 elements
+dark  | feed, signed out: 0 violations, contrast measured on 21 elements
+dark  | sign-up dialog with errors: 0 violations, contrast measured on 12 elements
+dark  | story viewer: 0 violations, contrast measured on 8 elements
+dark  | composers, signed in, with an error: 0 violations, contrast measured on 36 elements
+dark  | AI caption suggestion ready: 0 violations, contrast measured on 39 elements
+dark  | post waiting offline: 0 violations, contrast measured on 41 elements
+dark  | post that failed, with retry: 0 violations, contrast measured on 38 elements

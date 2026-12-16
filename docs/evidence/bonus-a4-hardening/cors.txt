@@ -1,0 +1,37 @@
+Allowlist: http://localhost:5173
+
+Origin: http://localhost:5173
+OPTIONS /api/v2/posts -> 204
+  access-control-allow-origin: http://localhost:5173
+  access-control-allow-methods: GET, POST
+  access-control-allow-headers: Authorization, Content-Type
+  vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
+GET /api/v2/posts -> 200
+  access-control-allow-origin: http://localhost:5173
+
+Origin: https://evil.example
+OPTIONS /api/v2/posts -> 403
+  access-control-allow-origin: (none)
+  access-control-allow-methods: (none)
+  access-control-allow-headers: (none)
+  vary: Origin
+GET /api/v2/posts -> 403
+  access-control-allow-origin: (none)
+
+Origin: http://localhost:5173.evil.example
+OPTIONS /api/v2/posts -> 403
+  access-control-allow-origin: (none)
+  access-control-allow-methods: (none)
+  access-control-allow-headers: (none)
+  vary: Origin
+GET /api/v2/posts -> 403
+  access-control-allow-origin: (none)
+
+Origin: null
+OPTIONS /api/v2/posts -> 403
+  access-control-allow-origin: (none)
+  access-control-allow-methods: (none)
+  access-control-allow-headers: (none)
+  vary: Origin
+GET /api/v2/posts -> 403
+  access-control-allow-origin: (none)

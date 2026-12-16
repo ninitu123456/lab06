@@ -1,0 +1,304 @@
+===== packages/image-signature
+
+ RUN  v5.1.2 <repo>/packages/image-signature
+
+ ✓ test/sniff.test.ts > sniffImageType > recognises image/jpeg 2ms
+ ✓ test/sniff.test.ts > sniffImageType > recognises image/jpeg 0ms
+ ✓ test/sniff.test.ts > sniffImageType > recognises image/png 0ms
+ ✓ test/sniff.test.ts > sniffImageType > recognises image/webp 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a Windows executable 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects an ELF executable 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a ZIP or APK 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a PDF 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a GIF 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects an SVG, which can carry script 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects an HTML page 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a WAV, which also starts with RIFF 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects a PNG signature cut short 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects an image signature that is not at the start 0ms
+ ✓ test/sniff.test.ts > sniffImageType > rejects an empty file 0ms
+ ✓ test/sniff.test.ts > sniffImageType > never needs more than SIGNATURE_BYTES 0ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  03:42:13
+   Duration  193ms (import 51%, transform 25%, worker 12%, tests 12%)
+
+===== apps/api
+
+ RUN  v5.1.2 <repo>/apps/api
+
+ ✓ test/env.test.ts > optional data stores in env > treats an empty DATABASE_URL as "not configured" 252ms
+ ✓ test/env.test.ts > optional data stores in env > treats an empty REDIS_URL as "not configured" 7ms
+ ✓ test/env.test.ts > optional data stores in env > accepts PostgreSQL and Redis URLs 8ms
+ ✓ test/env.test.ts > optional data stores in env > names the variable, but not its value, when the scheme is wrong 15ms
+ ✓ test/env.test.ts > WEB_ORIGIN > reads a comma-separated list 6ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "*", which a browser would never send as an Origin 19ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "https://feed.example.com/", which a browser would never send as an Origin 6ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "https://feed.example.com/app", which a browser would never send as an Origin 5ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "feed.example.com", which a browser would never send as an Origin 13ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "http://a.example,", which a browser would never send as an Origin 6ms
+ ✓ test/env.test.ts > WEB_ORIGIN > rejects "", which a browser would never send as an Origin 22ms
+ ✓ test/cloudinaryLookup.test.ts > lookupImage with the real Cloudinary SDK > returns the format and size that Cloudinary measured 44ms
+ ✓ test/cloudinaryLookup.test.ts > lookupImage with the real Cloudinary SDK > returns null when the image does not exist 9ms
+ ✓ test/cloudinaryLookup.test.ts > lookupImage with the real Cloudinary SDK > throws on HTTP 420 so the caller refuses to save 16ms
+ ✓ test/cloudinaryLookup.test.ts > lookupImage with the real Cloudinary SDK > throws on HTTP 401 so the caller refuses to save 4ms
+ ✓ test/cloudinaryLookup.test.ts > lookupImage with the real Cloudinary SDK > gives up when Cloudinary does not answer in time 61ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > creates a post (201), echoes clientRequestId and publishes it once 88ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is missing 94ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is read from https://res.cloudinary.com/test-cloud/image/upload/v1765000000/evidence-feed/a1b2.jpg 3ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is read from https://res.cloudinary.com/test-cloud/image/upload/evidence-feed/a_b-c.webp 1ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for another account 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for another folder 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for a raw file 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for an overlay that pulls in another site 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for an SVG 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for a query string 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for a path that climbs out of the folder 0ms
+ ✓ test/uploadedImage.test.ts > public_id of an uploaded image > is refused for a look-alike host 0ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 401 without a token, 403 for a member, and neither changes anything 67ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 503, never access, when PostgreSQL is missing or down 27ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > a repeated request (double-submit) returns the SAME post with 200 and does not publish again 56ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > the same clientRequestId from two different users creates two posts 84ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 401 when the Bearer token is invalid 16ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the payload exceeds 5MB 16ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > marks only the replay with Idempotent-Replayed and returns the original body 85ms
+ ✓ test/syncUser.test.ts > user sync on authentication > writes the user once, then only when the profile changes 129ms
+ ✓ test/syncUser.test.ts > user sync on authentication > never creates a user for a rejected token 16ms
+ ✓ test/syncUser.test.ts > user sync on authentication > keeps posting available when PostgreSQL is down, and does not retry on every request 25ms
+ ✓ test/stories.test.ts > /api/v2/stories > 401 without a Bearer token 68ms
+ ✓ test/stories.test.ts > /api/v2/stories > creates a story that expires exactly 24h later and publishes it once 30ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > saves when Cloudinary says it is a real image 164ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > 400 when the file is another format 20ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > 400 when the file is not an image 11ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > 400 when the file is larger than the size declared when signing 36ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > 400 when the file was never uploaded 11ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > 503 and nothing saved when Cloudinary does not answer 10ms
+ ✓ test/cors.test.ts > CORS allowlist > answers the preflight of http://localhost:5173 without touching the route 45ms
+ ✓ test/cors.test.ts > CORS allowlist > answers the preflight of https://feed.example.com without touching the route 12ms
+ ✓ test/cors.test.ts > CORS allowlist > lets an allowed origin read the response and the headers the web app needs 12ms
+ ✓ test/cors.test.ts > CORS allowlist > refuses an unknown site, for both the preflight and the request 24ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — access > 400 for a malformed id, 404 for an unknown post 34ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > verifies the post, records intent and result, and shows them in the audit log 27ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > verifying again is harmless and adds nothing to the log 38ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > two moderators at the same moment: one completes, the other is logged as failed 2ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > 400 when clientRequestId is not a UUID 40ms
+ ✓ test/posts.test.ts > POST /api/v2/posts — idempotency (clientRequestId) > GET returns the newest posts first 42ms
+ ✓ test/posts.test.ts > POST /api/v2/media/sign — contract Slide 30 > returns ttl: 3600 together with the signature 26ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 400 when the MIME type is not allowed 107ms
+ ✓ test/media.test.ts > POST /api/v2/media/sign > 200 returns signed params without leaking the API secret 49ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 401 without a token 18ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when an executable masquerades as image/jpeg (magic bytes) 18ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > 2 simultaneous requests with one clientRequestId create one document 45ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/posts > 5 simultaneous requests with one clientRequestId create one document 54ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > marks only the replay with Idempotent-Replayed and returns the original body 23ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > PostgreSQL fails before the change: 503 and the post is untouched 11ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > PostgreSQL fails after the change: the verification stands and reconcile completes the log 15ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > one intent that cannot be checked does not block the others 3ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > MongoDB times out but did write: 503 now, reconcile records the truth 12ms
+ ✓ test/moderation.test.ts > POST /api/v2/posts/:id/verify — two-database write > MongoDB times out but did not write: 503 now, reconcile records the truth 10ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when mediaUrl is not from our Cloudinary 18ms
+ ✓ test/stories.test.ts > /api/v2/stories > 400 when the caption is longer than 150 characters 12ms
+ ✓ test/stories.test.ts > /api/v2/stories > a repeated clientRequestId returns the same story with 200 35ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/posts checks the stored image > does not ask Cloudinary about a URL from elsewhere, nor again for a repeated request 31ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > saves when Cloudinary says it is a real image 19ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > 400 when the file is another format 12ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > 400 when the file is not an image 11ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > 400 when the file is larger than the size declared when signing 19ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > 400 when the file was never uploaded 9ms
+ ✓ test/stories.test.ts > /api/v2/stories > GET lists active stories newest first and hides them after 24h 63ms
+ ✓ test/cors.test.ts > CORS allowlist > refuses a look-alike domain, for both the preflight and the request 24ms
+ ✓ test/cors.test.ts > CORS allowlist > refuses another port, for both the preflight and the request 19ms
+ ✓ test/cors.test.ts > CORS allowlist > refuses plain HTTP instead of HTTPS, for both the preflight and the request 42ms
+ ✓ test/cors.test.ts > CORS allowlist > refuses a sandboxed frame, for both the preflight and the request 33ms
+ ✓ test/cors.test.ts > CORS allowlist > still serves clients that send no Origin, such as a health check 9ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > 503 and nothing saved when Cloudinary does not answer 11ms
+ ✓ test/uploadedImage.test.ts > POST /api/v2/stories checks the stored image > does not ask Cloudinary about a URL from elsewhere, nor again for a repeated request 33ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the file exceeds 5MB (LIMIT_FILE_SIZE) 53ms
+ ✓ test/media.test.ts > POST /api/v2/media/avatar (Multer guard) > 400 when the declared MIME is not allowed (fileFilter) 45ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 401 without a token 16ms
+ ✓ test/media.test.ts > POST /api/v2/posts > 400 when caption is empty 19ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > 2 simultaneous requests with one clientRequestId create one document 39ms
+ ✓ test/idempotency.test.ts > idempotent replay on /api/v2/stories > 5 simultaneous requests with one clientRequestId create one document 77ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects JPEG (FF D8 FF) 4ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects PNG (89 50 4E 47 0D 0A 1A 0A) 1ms
+ ✓ test/magicBytes.test.ts > sniffImageType > detects WebP (RIFF....WEBP) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects a Windows executable renamed to .jpg (MZ header) 0ms
+ ✓ test/magicBytes.test.ts > sniffImageType > rejects an empty buffer 0ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > streams the text of the model, uncached 106ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > sends each piece as soon as the model writes it, not all at the end 46ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 401 without a valid token, before the limiter and the model 27ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 400 for {} 20ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 400 for {"draft":"   ngắn   "} 22ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 400 for {"draft":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"} 21ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 400 for {"draft":42} 17ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 429 above the limit, without calling the model 14ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 503 when Redis is down: every call costs money, so it does not run without a limit 12ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 503 when the API key is not configured, and still 401 for strangers 23ms
+ ✓ test/securityHeaders.test.ts > security headers > are complete on a 200 response 41ms
+ ✓ test/securityHeaders.test.ts > security headers > are complete on a 401 response 25ms
+ ✓ test/securityHeaders.test.ts > security headers > are complete on a 400 from Zod response 14ms
+ ✓ test/securityHeaders.test.ts > security headers > are complete on a 404 response 7ms
+ ✓ test/securityHeaders.test.ts > security headers > are complete on a 500 response, which does not leak the error 13ms
+ ✓ test/securityHeaders.test.ts > unreadable request bodies are the caller’s fault, not a server error > 400 for malformed JSON 9ms
+ ✓ test/securityHeaders.test.ts > unreadable request bodies are the caller’s fault, not a server error > 413 for a JSON body above the limit 6ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 502 without details when the model fails before the first word 15ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > 502 without details when the model writes nothing 16ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > cuts the connection when the model fails halfway, so half a sentence never looks complete 25ms
+ ✓ test/captions.test.ts > POST /api/v2/captions/suggest > stops the model when the client disconnects 64ms
+ ✓ test/captions.test.ts > request sent to Gemini > carries the limits and keeps the draft apart from the instructions 21ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/posts still answers 201 and keeps the document 47ms
+ ✓ test/publishFailure.test.ts > real-time publish failure > /api/v2/stories still answers 201 and keeps the document 8ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has timestamps and the { createdAt: 1 } index 2ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post has a compound index with createdAt descending 0ms
+ ✓ test/models.test.ts > Mongoose schema contract > Post enforces one document per author and clientRequestId 1ms
+ ✓ test/models.test.ts > Mongoose schema contract > Story is removed by a TTL index exactly at expiresAt 0ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > sends one event when the route and the change stream report the same post together 2ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > lets the second reporter deliver when the first attempt failed 1ms
+ ✓ test/realtime.test.ts > createDedupedPublisher > treats the same clientRequestId from two authors, and posts without one, as different posts 0ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > replica set 0ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > sharded cluster 0ms
+ ✓ test/realtime.test.ts > supportsChangeStreams > standalone server 0ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > 429 with Retry-After in whole seconds, and no signature 27ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > counts per signed-in user and never counts a request without a valid token 17ms
+ ✓ test/rateLimit.test.ts > rate limit on POST /api/v2/media/sign > still signs, and logs, when Redis is unavailable 4ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > previous window still weighs too much 0ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > current window is full 0ms
+ ✓ test/rateLimit.test.ts > retryAfterMs > never below 1 ms 0ms
+
+ Test Files  17 passed (17)
+      Tests  137 passed (137)
+   Start at  03:42:14
+   Duration  3.19s (import 77%, tests 18%, transform 5%, worker 1%)
+
+===== apps/web
+
+ RUN  v5.1.2 <repo>/apps/web
+
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > feed and stories share ONE Pusher connection 25ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > disconnects only after the LAST lease is released 2ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > releasing the same lease twice does not break the counter 1ms
+ ✓ src/lib/realtime.test.ts > acquirePusher (shared connection with ref counting) > creates a fresh connection after everything was released (StrictMode remount) 1ms
+ ✓ src/lib/submission.test.ts > nextSubmission > keeps the id when the same content is retried 10ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the caption changes 2ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file name changes 1ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id when the file version changes 0ms
+ ✓ src/lib/submission.test.ts > nextSubmission > creates a new id after a successful submission (previous is cleared) 0ms
+ ✓ src/lib/imageFile.test.ts > readImageType > trusts the bytes, not the name or the declared type 5ms
+ ✓ src/lib/imageFile.test.ts > readImageType > reads only the first bytes of the file 9ms
+ ✓ src/lib/frameBatcher.test.ts > createFrameBatcher > renders once per frame however many tokens arrive, and loses none 7ms
+ ✓ src/lib/frameBatcher.test.ts > createFrameBatcher > does nothing in a frame without new text 1ms
+ ✓ src/lib/frameBatcher.test.ts > createFrameBatcher > finish() renders the rest without waiting for a frame, so a hidden tab still gets the whole text 1ms
+ ✓ src/lib/frameBatcher.test.ts > createFrameBatcher > cancel() drops what was waiting 0ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > returns the validated signature on HTTP 200 58ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > sends only metadata (no binary) with a Bearer token 3ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws UploadError with status 401 when the token is rejected 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > tells the user how long to wait when the server rate limits signing 3ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the signature ttl is longer than 1 hour (contract Slide 30) 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > throws when the server leaks an unexpected payload shape 1ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > rejects disallowed MIME types before any network call 6ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > rejects an executable renamed to .jpg before any network call 2ms
+ ✓ src/lib/mediaUpload.test.ts > requestUploadSignature > asks for a signature with the real type when the extension is wrong 1ms
+ ✓ src/lib/mediaUpload.test.ts > buildCloudinaryFormData > echoes exactly the signed params and never includes an API secret 1ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > reports upload progress in percent and uploads straight to Cloudinary 3ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects with the HTTP status when Cloudinary refuses the signature 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > sends right away when online and leaves nothing in the queue 18ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > only queues the post while offline, without touching the network 4ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > marks the post failed after a timeout, then retry sends the same clientRequestId 3ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > does not upload the image again when only the save step failed 2ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > two sends of the same post at once share one request 1ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > accepts the shape returned by the API 9ms
+ ✓ src/lib/stories.test.ts > StorySchema (contract with /api/v2/stories) > rejects a story without expiresAt 1ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > prepends a new story and ignores a duplicate _id (Pusher echo) 2ms
+ ✓ src/lib/stories.test.ts > mergeById / mergeManyById (stories) > keeps realtime stories first on initial load 1ms
+ ✓ src/lib/stories.test.ts > activeStories > drops stories whose expiresAt is in the past or exactly now 1ms
+ ✓ src/lib/stories.test.ts > activeStories > returns the same array when nothing expired (no extra re-render) 0ms
+ ✓ src/lib/sendPost.test.ts > sendPost > skips signing and uploading when the image is already on the CDN 77ms
+ ✓ src/lib/postSync.test.ts > transition > starts a pending post and counts the attempt 4ms
+ ✓ src/lib/postSync.test.ts > transition > ignores start while the post is syncing 1ms
+ ✓ src/lib/postSync.test.ts > transition > ignores start while the post is failed 0ms
+ ✓ src/lib/postSync.test.ts > transition > puts the post back in the queue after a network error 0ms
+ ✓ src/lib/postSync.test.ts > transition > gives up on the network after the last automatic attempt 0ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a timeout error 1ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a http error 0ms
+ ✓ src/lib/postSync.test.ts > transition > asks the user after a invalid error 0ms
+ ✓ src/lib/postSync.test.ts > transition > remembers the uploaded image so a retry skips the upload 0ms
+ ✓ src/lib/postSync.test.ts > transition > retry resets the attempts and keeps the same clientRequestId 1ms
+ ✓ src/lib/postSync.test.ts > backoffMs > doubles from 2 seconds and never exceeds one minute 0ms
+ ✓ src/lib/postSync.test.ts > toSyncFailure > treats a fetch TypeError as a network loss 0ms
+ ✓ src/lib/postSync.test.ts > toSyncFailure > keeps the kind and message of UploadError 0ms
+ ✓ src/lib/mediaUpload.test.ts > uploadToCloudinary > rejects when the user cancels through AbortController 23ms
+ ✓ src/lib/sendPost.test.ts > sendPost > ends a hanging save with a timeout error and aborts the request 53ms
+ ✓ src/lib/sendPost.test.ts > sendPost > also times out when the token never arrives (a step that ignores AbortSignal) 3ms
+ ✓ src/lib/sendPost.test.ts > sendPost > stops immediately when the user cancels, without waiting for the timeout 2ms
+ ✓ src/lib/sendPost.test.ts > sendPost > reports HTTP 500 with its status 4ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > hands over each piece as it arrives, even when a Vietnamese letter is cut in two 177ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > stores one row per clientRequestId: writing again updates it 30ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > lists only the posts of the given user, oldest first 19ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > removes a post and reports a missing one as null 3ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > stores the image with the post, keeps it on later updates and deletes both together 5ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses an image that is larger than 5MB 5ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses an image that is not an allowed type 2ms
+ ✓ src/lib/outbox.test.ts > outbox store (IndexedDB) > refuses to store an entry that breaks the schema 2ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > stores one row per clientRequestId: writing again updates it 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > lists only the posts of the given user, oldest first 0ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > removes a post and reports a missing one as null 0ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > stores the image with the post, keeps it on later updates and deletes both together 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses an image that is larger than 5MB 1ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses an image that is not an allowed type 0ms
+ ✓ src/lib/outbox.test.ts > outbox store (memory fallback) > refuses to store an entry that breaks the schema 0ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > still has the queued post after the database is reopened (page reload) 1ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > upgrades a version 1 database without losing the queued posts 2ms
+ ✓ src/lib/outbox.test.ts > outbox persistence > skips a corrupt row instead of blocking the other queued posts 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > discarding aborts the running request and does not bring the post back 78ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > resumes a post whose previous session closed in the middle of sending 2ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine > keeps working when the browser refuses to write to the store 2ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > shows the temporary card on top while the post is being created 3ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > hides the temporary card once the real post with the same clientRequestId is in state 2ms
+ ✓ src/lib/optimistic.test.ts > applyOptimisticPost (useOptimistic reducer) > keeps the temporary card when other posts (different clientRequestId) arrive 0ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > puts a waiting post on top, marked as queued 4ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > never leaves a failed post as a stuck card in the feed 1ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > drops the queued card once the real post is in the feed 0ms
+ ✓ src/lib/queuedFeed.test.ts > withQueuedPosts > keeps the queued card when another author happens to use the same clientRequestId 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > prepends a new post to the top of the feed 3ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > ignores a duplicate _id (optimistic insert + Pusher echo) 1ms
+ ✓ src/lib/feed.test.ts > mergePost (delta sync) > does not mutate the previous array 1ms
+ ✓ src/lib/feed.test.ts > mergePosts (initial load) > keeps realtime posts first and skips ids already present 1ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > explains HTTP 429 26ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > explains HTTP 503 3ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > explains HTTP 502 2ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > explains HTTP 401 1ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > fails, rather than ending normally, when the connection breaks halfway 2ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > inserts f_auto,q_auto and a width limit right after /image/upload/ 1ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves blob: previews of optimistic cards untouched 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinaryImage > leaves non-Cloudinary URLs untouched 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > builds one candidate per width 0ms
+ ✓ src/lib/cloudinaryUrl.test.ts > cloudinarySrcSet > returns undefined for non-Cloudinary URLs (no srcset attribute) 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > sends the queued posts in order when the window goes online 106ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a burst of online events still sends each post once 61ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > flushes posts left over from the previous session on startup 1ms
+ ✓ src/lib/captionStream.test.ts > streamCaption > gives up when no text arrives for a while, but not while text keeps coming 192ms
+ ✓ src/lib/captionStream.test.ts > CaptionDraftSchema > needs enough text to rewrite 1ms
+ ✓ src/lib/theme.test.ts > theme choice > stores a choice only when it differs from the operating system 1ms
+ ✓ src/lib/theme.test.ts > theme choice > still switches when the operating system has changed to the stored choice 0ms
+ ✓ src/lib/theme.test.ts > theme choice > ignores the stored value null 0ms
+ ✓ src/lib/theme.test.ts > theme choice > ignores the stored value "" 0ms
+ ✓ src/lib/theme.test.ts > theme choice > ignores the stored value "blue" 0ms
+ ✓ src/lib/theme.test.ts > theme choice > ignores the stored value "DARK" 0ms
+ ✓ src/lib/theme.test.ts > theme choice > ignores the stored value {"theme":"dark"} 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > restores the image after a reload and uploads it only when the network is back 60ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > asks the user when the image of an old queued post is missing 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > two tabs coming online together send the post once 124ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > cleans up a post that another tab was sending, without waiting for the next online event 3ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a Pusher echo settles the post while the HTTP response is still hanging 59ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > a late echo clears the failure banner of a post the server did save 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > does not settle on the same clientRequestId from another author 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > does not resend on startup when the initial feed already contains the post 0ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > retries with a growing delay while the network keeps failing, then stops and asks the user 1ms
+ ✓ src/lib/outboxEngine.test.ts > outbox engine: automatic sync > stopping (sign-out) aborts the request, keeps the post queued and ignores later online events 58ms
+
+ Test Files  16 passed (16)
+      Tests  121 passed (121)
+   Start at  03:42:18
+   Duration  1.18s (import 47%, tests 39%, transform 10%, worker 4%)
+
