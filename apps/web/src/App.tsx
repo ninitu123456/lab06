@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
+import { StoriesCarousel } from './components/StoriesCarousel';
 import { useAuth } from './hooks/useAuth';
 import { useSocialFeed } from './hooks/useSocialFeed';
+import { useStories } from './hooks/useStories';
 import type { AuthMode } from './types/auth';
 import './App.css';
 
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
+  const { stories, status: storiesStatus } = useStories();
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -51,6 +54,7 @@ export default function App() {
       {/* Thay <center> (HTML4 obsolete) bằng <main> + CSS flex. */}
       <main className="app-main">
         <div className="feed-column">
+          <StoriesCarousel stories={stories} status={storiesStatus} />
           {user ? (
             <PostComposer user={user} onCreated={addPost} />
           ) : (

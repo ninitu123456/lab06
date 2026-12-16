@@ -224,3 +224,111 @@ textarea:focus-visible {
   height: 12px;
   accent-color: #1d4ed8;
 }
+
+/* ===== Homework 1 — Stories ===== */
+.stories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stories h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.stories__status {
+  margin: 0;
+  color: #52525b;
+  min-height: 1.5em;
+}
+
+.stories__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0.5rem;
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.stories__list li {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
+.stories__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 88px;
+  padding: 0.25rem;
+  border: none;
+  background: transparent;
+}
+
+.stories__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #1d4ed8;
+  background: #e4e4e7;
+}
+
+.stories__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: #18181b;
+}
+
+.story-viewer {
+  width: min(480px, 92vw);
+  border: none;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.story-viewer::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+
+.story-viewer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.story-viewer__header h3 {
+  margin: 0;
+}
+
+.story-viewer__meta {
+  margin: 0.25rem 0 0;
+  color: #52525b;
+  font-size: 0.875rem;
+}
+
+.story-viewer__media {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #18181b;
+}
+
+.story-viewer__caption {
+  margin: 0;
+}
+
+.story-viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

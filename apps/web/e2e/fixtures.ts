@@ -19,9 +19,31 @@ export const POSTS = [
   },
 ];
 
+// Story hết hạn năm 2099 -> luôn "còn hạn" khi chạy test.
+export const STORIES = [
+  {
+    _id: '665f0000000000000000a002',
+    authorUid: 'uid-2',
+    username: 'tanvuu_fan',
+    mediaUrl: 'https://res.cloudinary.com/demo/image/upload/evidence-feed/story-b.jpg',
+    caption: 'Khởi động trước trận',
+    expiresAt: '2099-12-31T00:00:00.000Z',
+    createdAt: '2026-12-12T06:00:00.000Z',
+  },
+  {
+    _id: '665f0000000000000000a001',
+    authorUid: 'uid-1',
+    username: 'himass_witness',
+    mediaUrl: 'https://res.cloudinary.com/demo/image/upload/evidence-feed/story-a.jpg',
+    expiresAt: '2099-12-31T00:00:00.000Z',
+    createdAt: '2026-12-12T05:30:00.000Z',
+  },
+];
+
 /** Cô lập test khỏi mạng thật: mock REST API, chặn ảnh CDN, chặn Pusher (cả WebSocket lẫn HTTP fallback). */
 async function isolateNetwork(page: Page) {
   await page.route('**/api/v2/posts', (route) => route.fulfill({ json: POSTS }));
+  await page.route('**/api/v2/stories', (route) => route.fulfill({ json: STORIES }));
   await page.route('https://res.cloudinary.com/**', (route) => route.fulfill({ status: 204 }));
   await page.route(/pusher\.com/, (route) => route.abort());
   await page.routeWebSocket(/pusher\.com/, (ws) => ws.close());
