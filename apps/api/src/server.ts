@@ -21,6 +21,9 @@ const app = createApp({
   publishInserted: async (post) => {
     await pusher.trigger('posts', 'inserted', post);
   },
+  publishStoryInserted: async (story) => {
+    await pusher.trigger('stories', 'inserted', story);
+  },
   isAllowedMediaUrl: (url) =>
     url.startsWith(cloudinaryPrefix) && url.includes(`/${env.CLOUDINARY_FOLDER}/`),
 });

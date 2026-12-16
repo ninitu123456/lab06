@@ -1,13 +1,19 @@
 import express, { type RequestHandler } from 'express';
 import { createMediaRouter } from './routes/media.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
+import { createStoriesRouter, type StoriesDeps } from './routes/stories.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { mongoPostRepository } from './repositories/postRepository.js';
+import { mongoStoryRepository } from './repositories/storyRepository.js';
 
 export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   authGuard: RequestHandler;
+  publishStoryInserted: StoriesDeps['publishStoryInserted'];
   /** Mặc định dùng MongoDB; test truyền repo in-memory. */
   postRepo?: PostsDeps['postRepo'];
+  storyRepo?: StoriesDeps['storyRepo'];
+  /** Mặc định đồng hồ thật; test truyền đồng hồ giả. */
+  now?: () => Date;
 }
 
 export function createApp(deps: AppDeps) {
@@ -21,6 +27,14 @@ export function createApp(deps: AppDeps) {
   });
   app.use('/api/v2/media', createMediaRouter(deps.authGuard));
   app.use('/api/v2/posts', createPostsRouter({ ...deps, postRepo: deps.postRepo ?? mongoPostRepository }));
+  app.use(
+    '/api/v2/stories',
+    createStoriesRouter({
+      ...deps,
+      storyRepo: deps.storyRepo ?? mongoStoryRepository,
+      now: deps.now ?? (() => new Date()),
+    }),
+  );
 
   app.use(errorHandler);
   return app;

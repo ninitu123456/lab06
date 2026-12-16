@@ -15,3 +15,10 @@ export const CreatePostSchema = z.object({
   // UUID do client sinh cho mỗi lần đăng (idempotency + ghép card optimistic).
   clientRequestId: z.uuid().optional(),
 });
+
+// Story: ảnh bắt buộc, caption ngắn không bắt buộc (HW1).
+export const CreateStorySchema = z.object({
+  mediaUrl: z.url(),
+  caption: z.string().trim().max(150).optional(),
+  clientRequestId: z.uuid().optional(),
+});

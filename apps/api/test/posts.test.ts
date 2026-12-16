@@ -19,6 +19,7 @@ function setup() {
     authGuard,
     resolveUsername: async (_uid, fallback) => fallback ?? 'anon',
     publishInserted,
+    publishStoryInserted: async () => {},
     isAllowedMediaUrl: () => true,
     postRepo: createInMemoryPostRepository(),
   });

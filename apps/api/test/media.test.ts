@@ -13,6 +13,7 @@ const app = createApp({
   authGuard,
   resolveUsername: async () => 'tu_test',
   publishInserted: async () => {},
+  publishStoryInserted: async () => {},
   isAllowedMediaUrl: () => true,
 });
 
