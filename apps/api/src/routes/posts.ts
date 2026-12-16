@@ -2,12 +2,12 @@ import { Router, type RequestHandler } from 'express';
 import { sendReplay } from '../lib/idempotency.js';
 import { publishBestEffort } from '../lib/publish.js';
 import { CreatePostSchema } from '../lib/schemas.js';
-import { DuplicateClientRequestError, type PostRepository } from '../repositories/postRepository.js';
+import { DuplicateClientRequestError, type PostRecord, type PostRepository } from '../repositories/postRepository.js';
 
 export interface PostsDeps {
   authGuard: RequestHandler;
   resolveUsername: (uid: string, fallback?: string) => Promise<string>;
-  publishInserted: (post: unknown) => Promise<void>;
+  publishInserted: (post: PostRecord) => Promise<void>;
   isAllowedMediaUrl: (url: string) => boolean;
   postRepo: PostRepository;
 }

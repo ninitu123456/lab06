@@ -5,6 +5,8 @@ import { adminAuth } from './lib/firebaseAdmin.js';
 import { createDatabase } from './lib/prisma.js';
 import { pusher } from './lib/pusher.js';
 import { createAuthGuard } from './middleware/auth.js';
+import { supportsChangeStreams, watchPosts } from './realtime/changeStream.js';
+import { createDedupedPublisher } from './realtime/dedupedPublisher.js';
 import { createPrismaAuditLogRepository } from './repositories/auditLogRepository.js';
 import { mongoPostRepository } from './repositories/postRepository.js';
 import { createPrismaUserRepository } from './repositories/userRepository.js';
@@ -20,6 +22,11 @@ const cloudinaryPrefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME
 const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
 if (!database) console.warn('[api] DATABASE_URL is not set: users and moderation are disabled');
 
+// Route và change stream dùng chung bộ phát này nên mỗi bài chỉ có một sự kiện 'inserted'.
+const publishInserted = createDedupedPublisher(async (post) => {
+  await pusher.trigger('posts', 'inserted', post);
+});
+
 const moderation = database
   ? createModerationService(mongoPostRepository, createPrismaAuditLogRepository(database))
   : undefined;
@@ -32,9 +39,7 @@ const app = createApp({
     const record = await adminAuth.getUser(uid);
     return record.displayName ?? fallback ?? 'anonymous';
   },
-  publishInserted: async (post) => {
-    await pusher.trigger('posts', 'inserted', post);
-  },
+  publishInserted,
   publishStoryInserted: async (story) => {
     await pusher.trigger('stories', 'inserted', story);
   },
@@ -45,6 +50,20 @@ const app = createApp({
 // Mongoose 8: không còn useNewUrlParser / useUnifiedTopology, không callback.
 await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
 console.log('[api] MongoDB connected');
+
+if (!env.CHANGE_STREAM_ENABLED) {
+  console.log('[api] change stream disabled (CHANGE_STREAM_ENABLED=false)');
+} else if (supportsChangeStreams(await mongoose.connection.db!.admin().command({ hello: 1 }))) {
+  watchPosts({
+    onInserted: publishInserted,
+    onUpdated: async (post) => {
+      await pusher.trigger('posts', 'updated', post);
+    },
+  });
+  console.log('[api] change stream on posts started');
+} else {
+  console.warn('[api] change stream unavailable: MongoDB is not a replica set, only posts created here are broadcast');
+}
 
 // Ghi bù nhật ký cho các lần kiểm duyệt bị ngắt giữa chừng: lúc khởi động và định kỳ.
 if (moderation) {

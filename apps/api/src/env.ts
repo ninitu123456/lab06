@@ -18,6 +18,8 @@ const ServerEnvSchema = z.object({
   // Bonus A2. Thiếu một trong hai thì tính năng tương ứng tắt (có log), các route HW1 vẫn chạy.
   DATABASE_URL: optionalUrl('postgresql://', 'postgres://'),
   REDIS_URL: optionalUrl('redis://', 'rediss://'),
+  // Change stream cần MongoDB replica set; server tự kiểm tra và bỏ qua nếu không hỗ trợ.
+  CHANGE_STREAM_ENABLED: z.stringbool().default(true),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
 
   FIREBASE_PROJECT_ID: z.string().min(1),

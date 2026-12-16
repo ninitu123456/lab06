@@ -8,6 +8,7 @@ export default defineConfig({
     environment: 'node',
     include: ['test/integration/**/*.itest.ts'],
     globalSetup: ['test/integration/globalSetup.ts'],
+    testTimeout: 15_000, // dài hơn vi.waitFor (5 giây) để báo đúng assertion bị sai
     fileParallelism: false, // các file dùng chung một database test
     env: {
       ...unit.test?.env,

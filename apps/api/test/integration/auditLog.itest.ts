@@ -76,13 +76,21 @@ describe('audit log repository', () => {
   });
 
   it('answers a history query from the (target_id, action_timestamp) index', async () => {
-    await db.$executeRaw`
-      INSERT INTO moderation_audit_log (correlation_id, target_id, target_type, action, outcome, actor_uid)
-      SELECT gen_random_uuid(), 'bulk-' || n, 'post', 'verify', 'requested', 'uid-bulk' FROM generate_series(1, 5000) AS n`;
-    await db.$executeRaw`ANALYZE moderation_audit_log`;
-    const plan = await db.$queryRaw<Record<string, string>[]>`
-      EXPLAIN SELECT * FROM moderation_audit_log WHERE target_id = 'bulk-42' ORDER BY action_timestamp DESC LIMIT 20`;
-    const text = plan.map((line) => line['QUERY PLAN']).join('\n');
+    // Nhật ký không xoá được dòng nào, nên dữ liệu mẫu phải được rollback: để lại 5000 dòng dở dang sẽ làm
+    // `reconcile` trong moderation.itest.ts quá hạn khi file đó chạy sau file này.
+    let text = '';
+    const undo = new Error('rollback');
+    const run = db.$transaction(async (tx) => {
+      await tx.$executeRaw`
+        INSERT INTO moderation_audit_log (correlation_id, target_id, target_type, action, outcome, actor_uid)
+        SELECT gen_random_uuid(), 'bulk-' || n, 'post', 'verify', 'requested', 'uid-bulk' FROM generate_series(1, 5000) AS n`;
+      await tx.$executeRaw`ANALYZE moderation_audit_log`;
+      const plan = await tx.$queryRaw<Record<string, string>[]>`
+        EXPLAIN SELECT * FROM moderation_audit_log WHERE target_id = 'bulk-42' ORDER BY action_timestamp DESC LIMIT 20`;
+      text = plan.map((line) => line['QUERY PLAN']).join('\n');
+      throw undo;
+    });
+    await expect(run).rejects.toBe(undo);
     expect(text).toContain('moderation_audit_log_target_id_action_timestamp_idx');
     expect(text).not.toContain('Seq Scan');
   });
