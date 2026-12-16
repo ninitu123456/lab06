@@ -11,6 +11,10 @@ const optionalUrl = (...schemes: string[]) =>
       .optional(),
   );
 
+/** Đúng dạng trình duyệt gửi trong header Origin: không có đường dẫn, không có dấu / ở cuối, không có `*`. */
+const isWebOrigin = (value: string) =>
+  /^https?:\/\//.test(value) && URL.canParse(value) && new URL(value).origin === value;
+
 const ServerEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -21,7 +25,12 @@ const ServerEnvSchema = z.object({
   // Change stream cần MongoDB replica set; server tự kiểm tra và bỏ qua nếu không hỗ trợ.
   CHANGE_STREAM_ENABLED: z.stringbool().default(true),
   UPLOAD_SIGN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
-  WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  // Nhiều origin thì cách nhau bằng dấu phẩy.
+  WEB_ORIGIN: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((value) => value.split(',').map((origin) => origin.trim()))
+    .pipe(z.array(z.string().refine(isWebOrigin, { error: 'expected an origin such as https://example.com' }))),
 
   FIREBASE_PROJECT_ID: z.string().min(1),
   // Đường dẫn tới file service-account JSON nằm NGOÀI repo.

@@ -32,3 +32,18 @@ describe('optional data stores in env', () => {
     expect((error as Error).message).not.toContain('hidden-value');
   });
 });
+
+describe('WEB_ORIGIN', () => {
+  it('reads a comma-separated list', async () => {
+    vi.stubEnv('WEB_ORIGIN', 'http://localhost:5173, https://feed.example.com');
+    expect((await loadEnv()).WEB_ORIGIN).toEqual(['http://localhost:5173', 'https://feed.example.com']);
+  });
+
+  it.each(['*', 'https://feed.example.com/', 'https://feed.example.com/app', 'feed.example.com', 'http://a.example,', ''])(
+    'rejects %j, which a browser would never send as an Origin',
+    async (value) => {
+      vi.stubEnv('WEB_ORIGIN', value);
+      await expect(loadEnv()).rejects.toThrow('WEB_ORIGIN');
+    },
+  );
+});

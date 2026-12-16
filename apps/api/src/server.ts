@@ -38,6 +38,7 @@ const moderation = database
   : undefined;
 
 const app = createApp({
+  allowedOrigins: env.WEB_ORIGIN,
   authGuard,
   userRepo: database ? createPrismaUserRepository(database) : undefined,
   moderation,

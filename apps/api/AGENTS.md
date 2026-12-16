@@ -28,3 +28,4 @@
 
 ## Hardening (Bonus A4)
 - `securityHeaders` đứng đầu chuỗi middleware để response lỗi cũng có header. Không đặt route nào trước nó.
+- Origin được gọi API nằm ở `WEB_ORIGIN` (danh sách, Zod kiểm tra). Không dùng `*`, không phản chiếu lại Origin bất kỳ. Thêm method hoặc header mới thì sửa `src/middleware/cors.ts`.

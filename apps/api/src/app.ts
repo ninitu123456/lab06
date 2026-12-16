@@ -4,6 +4,7 @@ import { createMediaRouter } from './routes/media.js';
 import { createModerationRouter } from './routes/moderation.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
 import { createStoriesRouter, type StoriesDeps } from './routes/stories.js';
+import { createCors } from './middleware/cors.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRequireRole } from './middleware/requireRole.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
@@ -15,6 +16,8 @@ import type { ModerationService } from './services/moderation.js';
 
 export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   authGuard: RequestHandler;
+  /** Các origin của web được gọi API từ trình duyệt. Không khai báo thì từ chối mọi request có Origin. */
+  allowedOrigins?: readonly string[];
   publishStoryInserted: StoriesDeps['publishStoryInserted'];
   /** Mặc định dùng MongoDB; test truyền repo in-memory. */
   postRepo?: PostsDeps['postRepo'];
@@ -34,6 +37,7 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
+  app.use(createCors(deps.allowedOrigins ?? []));
   // Chỉ JSON nhỏ đi qua server (metadata); binary đi thẳng lên Cloudinary.
   app.use(express.json({ limit: '10kb' }));
 
