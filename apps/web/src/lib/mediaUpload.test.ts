@@ -52,6 +52,14 @@ describe('requestUploadSignature', () => {
     });
   });
 
+  it('tells the user how long to wait when the server rate limits signing', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Too many' }, { status: 429, headers: { 'Retry-After': '7' } })));
+    await expect(requestUploadSignature(jpeg, 'token')).rejects.toMatchObject({
+      status: 429,
+      message: expect.stringContaining('7 giây'),
+    });
+  });
+
   it('throws when the signature ttl is longer than 1 hour (contract Slide 30)', async () => {
     vi.stubGlobal('fetch', mockFetch(200, { ...signed, ttl: 7200 }));
     await expect(requestUploadSignature(jpeg, 'token')).rejects.toBeInstanceOf(UploadError);

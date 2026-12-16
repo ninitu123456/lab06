@@ -3,7 +3,9 @@ import multer from 'multer';
 import { signDirectUpload, uploadAvatarBuffer } from '../lib/cloudinary.js';
 import { sniffImageType } from '../lib/magicBytes.js';
 import { ALLOWED_MEDIA_TYPES, MAX_MEDIA_BYTES, SignRequestSchema } from '../lib/schemas.js';
+import type { RateLimiter } from '../lib/rateLimiter.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { createRateLimit } from '../middleware/rateLimit.js';
 
 // Multer >= 2.3.0 (đã vá GHSA-qvfw-j98x-7q72). Memory storage CHỈ cho avatar nhỏ.
 const avatarUpload = multer({
@@ -16,11 +18,12 @@ const avatarUpload = multer({
   },
 });
 
-export function createMediaRouter(authGuard: RequestHandler) {
+export function createMediaRouter(authGuard: RequestHandler, signLimiter?: RateLimiter) {
   const router = Router();
+  const signGuards = signLimiter ? [authGuard, createRateLimit(signLimiter)] : [authGuard];
 
   // POST /api/v2/media/sign — bước 1 của direct upload.
-  router.post('/sign', authGuard, (req, res) => {
+  router.post('/sign', ...signGuards, (req, res) => {
     SignRequestSchema.parse(req.body); // sai MIME hoặc > 5MB -> ZodError -> 400
     res.json(signDirectUpload());
   });

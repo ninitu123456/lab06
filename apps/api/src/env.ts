@@ -20,6 +20,7 @@ const ServerEnvSchema = z.object({
   REDIS_URL: optionalUrl('redis://', 'rediss://'),
   // Change stream cần MongoDB replica set; server tự kiểm tra và bỏ qua nếu không hỗ trợ.
   CHANGE_STREAM_ENABLED: z.stringbool().default(true),
+  UPLOAD_SIGN_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
 
   FIREBASE_PROJECT_ID: z.string().min(1),

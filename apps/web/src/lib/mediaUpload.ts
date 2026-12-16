@@ -51,6 +51,10 @@ export async function requestUploadSignature(
   });
 
   // Luôn kiểm tra res.ok TRƯỚC khi đọc body (Challenge D, Slide 28).
+  if (res.status === 429) {
+    const seconds = Number(res.headers.get('Retry-After'));
+    throw new UploadError(`Bạn tải ảnh lên quá nhanh, hãy thử lại sau ${seconds > 0 ? `${seconds} giây` : 'ít phút'}`, 429);
+  }
   if (!res.ok) throw new UploadError(`Ký upload thất bại (HTTP ${res.status})`, res.status);
 
   const parsed = SignResponseSchema.safeParse(await res.json());

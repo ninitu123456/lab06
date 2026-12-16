@@ -1,4 +1,5 @@
 import express, { type RequestHandler } from 'express';
+import type { RateLimiter } from './lib/rateLimiter.js';
 import { createMediaRouter } from './routes/media.js';
 import { createModerationRouter } from './routes/moderation.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
@@ -21,6 +22,8 @@ export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   userRepo?: UserRepository;
   /** Không có thì các route kiểm duyệt trả 503. */
   moderation?: ModerationService;
+  /** Không có (chưa cấu hình Redis) thì không giới hạn số lần xin chữ ký upload. */
+  signLimiter?: RateLimiter;
   /** Mặc định đồng hồ thật; test truyền đồng hồ giả. */
   now?: () => Date;
 }
@@ -35,7 +38,7 @@ export function createApp(deps: AppDeps) {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
-  app.use('/api/v2/media', createMediaRouter(authGuard));
+  app.use('/api/v2/media', createMediaRouter(authGuard, deps.signLimiter));
   app.use('/api/v2/posts', createPostsRouter({ ...deps, authGuard, postRepo: deps.postRepo ?? mongoPostRepository }));
   app.use(
     '/api/v2/posts',

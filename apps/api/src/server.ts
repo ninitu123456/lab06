@@ -3,6 +3,8 @@ import { env } from './env.js';
 import { createApp } from './app.js';
 import { adminAuth } from './lib/firebaseAdmin.js';
 import { createDatabase } from './lib/prisma.js';
+import { createRedisRateLimiter } from './lib/rateLimiter.js';
+import { createRedis } from './lib/redis.js';
 import { pusher } from './lib/pusher.js';
 import { createAuthGuard } from './middleware/auth.js';
 import { supportsChangeStreams, watchPosts } from './realtime/changeStream.js';
@@ -22,6 +24,10 @@ const cloudinaryPrefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME
 const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
 if (!database) console.warn('[api] DATABASE_URL is not set: users and moderation are disabled');
 
+const redis = env.REDIS_URL ? createRedis(env.REDIS_URL) : null;
+if (redis) redis.connect().catch(() => {}); // lỗi đã được log ở listener; client tự nối lại, server không phải chờ
+else console.warn('[api] REDIS_URL is not set: upload signing is not rate limited');
+
 // Route và change stream dùng chung bộ phát này nên mỗi bài chỉ có một sự kiện 'inserted'.
 const publishInserted = createDedupedPublisher(async (post) => {
   await pusher.trigger('posts', 'inserted', post);
@@ -35,6 +41,9 @@ const app = createApp({
   authGuard,
   userRepo: database ? createPrismaUserRepository(database) : undefined,
   moderation,
+  signLimiter: redis
+    ? createRedisRateLimiter(redis, { name: 'sign', limit: env.UPLOAD_SIGN_LIMIT_PER_MINUTE, windowMs: 60_000 })
+    : undefined,
   resolveUsername: async (uid, fallback) => {
     const record = await adminAuth.getUser(uid);
     return record.displayName ?? fallback ?? 'anonymous';
