@@ -12,6 +12,11 @@ describe('findMeasuredIssues', () => {
     expect(kinds({ rules: { 'button-name': 2 } }, { rules: { 'button-name': 2 } })).toEqual([['a11y:button-name', 'existing', 'critical']]);
   });
 
+  it('names the WCAG criterion the way people write it', () => {
+    const [issue] = findMeasuredIssues({ head: snapshot({ rules: { 'button-name': 1 } }) });
+    expect(issue?.recommendation).toBe('Sửa theo tiêu chí WCAG 4.1.2.');
+  });
+
   it('never claims a regression without a base build to compare with', () => {
     expect(kinds({ rules: { 'button-name': 1 }, inp: 900 })).toEqual([
       ['a11y:button-name', 'existing', 'critical'],

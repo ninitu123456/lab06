@@ -59,6 +59,7 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 - Agent loop phải có `stopWhen: isStepCount(n)`; tool ghi/sửa phải có `toolApproval: 'user-approval'`.
 - `packages/a11y-dev-agent`: `propose_a11y_patch` là tool duy nhất được ghi file. `scan_env_secrets` chỉ báo TÊN file `.env*` chưa được gitignore, không bao giờ mở file. Key Gemini không được truyền xuống tiến trình MCP con.
 - `apps/api`: `moderation_audit_log` chỉ ghi thêm. Không gỡ trigger, không sửa migration đã push; đổi schema bằng migration mới.
+- `packages/mcp-pr-reviewer`: bot review chỉ đọc. `GEMINI_API_KEY` chỉ là GitHub secret, chỉ job `review` nhận; bot không được approve, merge hay push.
 - `apps/mandan-tracker`: `SENTRY_AUTH_TOKEN` và `VERCEL_TOKEN` chỉ là GitHub secret; thêm domain gọi mạng mới phải cập nhật CSP trong `vercel.json`.
 
 ## 7. Boundaries — Strictly Forbidden

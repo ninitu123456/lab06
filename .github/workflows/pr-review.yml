@@ -1,0 +1,176 @@
+name: PR Review
+
+# `pull_request`, KHÔNG dùng `pull_request_target`: PR từ fork chạy với token chỉ đọc và không có secret nào.
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'apps/api/**'
+      - 'packages/**'
+      - '.github/workflows/pr-review.yml'
+
+permissions: {}
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  # Job 1 chạy code của PR (npm ci, vite build) nên không nhận secret và không có quyền ghi.
+  preview:
+    name: preview build (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: head
+            ref: ${{ github.event.pull_request.head.sha }}
+          - version: base
+            ref: ${{ github.event.pull_request.base.sha }}
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      # Giá trị GIẢ để build được, không phải secret.
+      VITE_FIREBASE_API_KEY: ci-placeholder
+      VITE_FIREBASE_AUTH_DOMAIN: ci-placeholder.firebaseapp.com
+      VITE_FIREBASE_PROJECT_ID: ci-placeholder
+      VITE_FIREBASE_APP_ID: '1:000000000000:web:ci'
+      VITE_PUSHER_KEY: ci-placeholder
+      VITE_PUSHER_CLUSTER: ap1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      # Không bật cache npm: code của PR không được ghi vào cache mà job review đọc lại.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+      - run: npx vite build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ matrix.version }}
+          path: apps/web/dist
+          retention-days: 3
+
+  # Job 2 chỉ chạy code của nhánh gốc (đã được duyệt). Bản build của PR chỉ chạy bên trong trình duyệt.
+  review:
+    name: review (MCP, axe, Chrome, Gemini)
+    needs: preview
+    # Bản gốc không build được thì vẫn review, chỉ thiếu phần so sánh. Thiếu bản của PR thì bước tải artifact sẽ lỗi.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-head
+          path: preview/head
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: preview-base
+          path: preview/base
+
+      - name: Install the reviewer and the preview server
+        run: |
+          npm ci --prefix packages/mcp-pr-reviewer
+          npm ci --prefix apps/web
+      # Không cần --with-deps: máy của GitHub có sẵn Chrome nên đã đủ thư viện hệ thống.
+      - name: Install Chromium
+        working-directory: packages/mcp-pr-reviewer
+        run: npx playwright install chromium
+
+      - name: Serve both preview builds
+        working-directory: apps/web
+        run: |
+          # --bypass-lock: Vite 8 không cho chạy hai preview của cùng một dự án nếu thiếu cờ này.
+          serve() { npx vite preview --outDir "$GITHUB_WORKSPACE/preview/$1" --host 127.0.0.1 --port "$2" --strictPort --bypass-lock & }
+          serve head 4173
+          if [ -d "$GITHUB_WORKSPACE/preview/base" ]; then serve base 4174; fi
+          curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:4173/
+
+      - name: Start the MCP server
+        working-directory: packages/mcp-pr-reviewer
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm start &
+          # Không gửi Origin thì server trả 403: nhận được 403 nghĩa là server đã chạy và lớp chặn hoạt động.
+          for _ in $(seq 1 20); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://127.0.0.1:3335/mcp || true)
+            if [ "$status" = 403 ]; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::MCP server did not start"; exit 1
+
+      - name: Review
+        working-directory: packages/mcp-pr-reviewer
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_PREVIEW_URL: http://127.0.0.1:4174/
+          # Rỗng với PR từ fork hoặc khi chưa tạo secret: bước Gemini được bỏ qua, bảng chỉ có số đo.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          REVIEW_FILE: ${{ github.workspace }}/review.md
+        run: npm run review
+      - name: Show the review on the run page
+        run: cat review.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review
+          path: review.md
+          retention-days: 7
+
+  # Job 3 là nơi duy nhất có quyền ghi, và chỉ ghi được comment: không có contents: write nên không merge, không push.
+  comment:
+    name: comment on the pull request
+    needs: review
+    # Token của PR từ fork không ghi được comment. Kết quả vẫn nằm ở trang tóm tắt của run.
+    if: ${{ !cancelled() && needs.review.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: review
+          path: review
+      - run: npm ci --prefix packages/mcp-pr-reviewer
+      - name: Create or update the review comment
+        working-directory: packages/mcp-pr-reviewer
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVIEW_FILE: ${{ github.workspace }}/review/review.md
+        run: npm run comment

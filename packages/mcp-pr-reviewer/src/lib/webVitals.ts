@@ -8,7 +8,7 @@ import { withPreviewPage } from './browser.js';
 /** Máy CI nhanh hơn điện thoại của người dùng: làm chậm CPU để vấn đề lộ ra. Cùng hệ số mobile của Lighthouse. */
 const CPU_SLOWDOWN = 4;
 const MAX_INTERACTIONS = 5;
-const CLICK_TIMEOUT_MS = 3_000;
+const CLICK_TIMEOUT_MS = 1_000;
 
 export const WebVitalsSchema = z.object({
   url: z.string(),
@@ -74,6 +74,7 @@ async function interact(page: Page): Promise<number> {
       );
     if (!clicked) continue;
     await nextPaint(page);
+    await page.keyboard.press('Escape'); // nút vừa bấm có thể đã mở hộp thoại che các nút còn lại
     done += 1;
   }
   return done;

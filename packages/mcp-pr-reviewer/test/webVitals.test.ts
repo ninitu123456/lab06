@@ -12,6 +12,8 @@ const PAGES: Record<string, string> = {
   '/slow': page(`<button id="go">Bấm</button><script>go.onclick = () => { ${block(300)} go.textContent = "Xong"; };</script>`),
   '/shift': page(`<p id="text">${'Nội dung '.repeat(200)}</p>
     <script>setTimeout(() => text.insertAdjacentHTML('beforebegin', '<div style="height:400px">Quảng cáo</div>'), 200);</script>`),
+  '/dialog': page(`<button id="show">Mở</button><button id="next">Kế tiếp</button><dialog id="box"><p>Hộp thoại</p></dialog>
+    <script>document.getElementById('show').onclick = () => box.showModal();</script>`),
   '/leave': page('<button id="go">Đi</button><script>go.onclick = () => { location.href = "/fast"; };</script>'),
 };
 
@@ -47,6 +49,10 @@ describe('measure_web_vitals in real Chromium', () => {
     expect(shifted.lcp_ms).toBeGreaterThan(0);
     expect(shifted.cls).toBeGreaterThan(0.1);
     expect(shifted).toMatchObject({ interactions: 0, inp_ms: null, inp_element: null });
+  });
+
+  it('closes a dialog so the next buttons can be clicked too', async () => {
+    expect((await measure('/dialog')).interactions).toBe(2);
   });
 
   it('keeps measuring the page when a button tries to leave it', async () => {

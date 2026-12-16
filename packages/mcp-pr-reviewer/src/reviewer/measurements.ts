@@ -38,6 +38,9 @@ export async function takeSnapshot(toolbox: Toolbox, url: string): Promise<Snaps
   return { audit, vitals: await read(toolbox, MEASURE_WEB_VITALS, url, WebVitalsSchema) };
 }
 
+/** axe ghi tiêu chí 4.1.2 là "wcag412". */
+const criterion = (tag: string) => tag.replace(/^wcag(\d)(\d)(\d+)$/, '$1.$2.$3');
+
 const IMPACT: Record<string, Severity> = { critical: 'critical', serious: 'high', moderate: 'medium', minor: 'low' };
 
 function accessibilityIssues({ head, base }: Measurements): MeasuredIssue[] {
@@ -49,7 +52,7 @@ function accessibilityIssues({ head, base }: Measurements): MeasuredIssue[] {
       severity: IMPACT[violation.impact] ?? 'medium',
       title: `${violation.help} (axe: ${violation.rule})`,
       evidence: `${base ? `${before} → ` : ''}${violation.node_count} phần tử, ví dụ ${violation.nodes[0]?.target ?? 'không rõ'}`,
-      recommendation: `Sửa theo tiêu chí ${violation.wcag.join(', ') || 'WCAG 2.2 AA'}.`,
+      recommendation: `Sửa theo tiêu chí WCAG ${violation.wcag.map(criterion).join(', ') || '2.2 AA'}.`,
     };
   });
 }

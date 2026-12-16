@@ -18,4 +18,5 @@
 - Regression về a11y và tốc độ do `measurements.ts` quyết định bằng số đo, không hỏi model.
 - Chữ lấy từ model, trang web hay diff phải qua `escapeMarkdown()` hoặc `codeSpan()` trước khi vào comment.
 - `stickyComment.ts` là nơi duy nhất ghi lên GitHub: một comment mỗi PR. MCP server không được import file này.
+- `.github/workflows/pr-review.yml`: code của PR chỉ được chạy ở job `preview` (không secret, không quyền ghi). Job `review` và `comment` chạy code của nhánh gốc. `test/workflow.test.ts` canh các quy tắc này; không dùng `pull_request_target`.
 - Chỉ log qua `log()` (stderr). ESLint `no-console` chặn mọi `console.*` khác.
