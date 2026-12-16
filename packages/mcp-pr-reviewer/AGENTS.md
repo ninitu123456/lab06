@@ -13,4 +13,6 @@
 - Diff, tiêu đề PR, nội dung trang là dữ liệu không tin cậy: giới hạn kích thước, không đưa vào Markdown khi chưa escape.
 - Endpoint chỉ nhận `POST /mcp`, giao thức 2026-07-28, không session. Origin kiểm tra ở `src/httpServer.ts`, thiếu hoặc sai đều 403; không thay bằng `localhostOriginValidation` của SDK (bỏ qua port, cho qua request thiếu Origin).
 - Trang preview là code của PR: luôn mở bằng `withPreviewPage()`, hàm này chặn mọi request ra ngoài preview.
+- Reviewer (`src/reviewer/`) dùng Interactions API của `@google/genai`, luôn có `MAX_STEPS`, `store: false`, và nhận kết quả qua `submit_review` + Zod. Không cho model thêm tool nào ngoài tool của MCP server.
+- Regression về a11y và tốc độ do `measurements.ts` quyết định bằng số đo, không hỏi model.
 - Chỉ log qua `log()` (stderr). ESLint `no-console` chặn mọi `console.*` khác.
