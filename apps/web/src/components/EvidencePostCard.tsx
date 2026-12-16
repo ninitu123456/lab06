@@ -25,7 +25,7 @@ export const EvidencePostCard = memo(function EvidencePostCard({ post }: Evidenc
   const alt = post.caption ? `Ảnh bằng chứng: ${post.caption}` : `Ảnh bằng chứng của ${post.username}`;
 
   return (
-    <article className="post-card" aria-labelledby={titleId} aria-busy={pending || undefined}>
+    <article className="post-card" aria-labelledby={titleId} aria-busy={(pending && !post.queued) || undefined}>
       <header className="post-card__header">
         <h3 id={titleId} className="post-card__author">
           {post.username}
@@ -35,7 +35,7 @@ export const EvidencePostCard = memo(function EvidencePostCard({ post }: Evidenc
 
       <img
         className="post-card__media"
-        src={cloudinaryImage(post.mediaUrl, 640)}
+        src={cloudinaryImage(post.mediaUrl, 640) || undefined}
         srcSet={cloudinarySrcSet(post.mediaUrl, IMAGE_WIDTHS)}
         sizes="(max-width: 640px) 100vw, 640px"
         width={640}

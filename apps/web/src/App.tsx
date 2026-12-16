@@ -1,21 +1,24 @@
-import { useOptimistic, useState } from 'react';
+import { useMemo, useOptimistic, useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
 import { StoriesCarousel } from './components/StoriesCarousel';
 import { StoryComposer } from './components/StoryComposer';
 import { useAuth } from './hooks/useAuth';
+import { useOutbox } from './hooks/useOutbox';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import { useStories } from './hooks/useStories';
-import { applyOptimisticPost } from './lib/feed';
+import { applyOptimisticPost, withQueuedPosts } from './lib/feed';
 import type { AuthMode } from './types/auth';
 import './App.css';
 
 export default function App() {
   const { user, initializing, signIn, signUp, signOut } = useAuth();
   const { posts, status, addPost } = useSocialFeed();
+  const { engine, queued } = useOutbox(user, addPost);
+  const feed = useMemo(() => withQueuedPosts(posts, queued), [posts, queued]);
   // React 19: card tạm hiện ngay khi bấm Đăng; reducer bỏ card tạm khi bài thật cùng clientRequestId đã về.
-  const [visiblePosts, addOptimisticPost] = useOptimistic(posts, applyOptimisticPost);
+  const [visiblePosts, addOptimisticPost] = useOptimistic(feed, applyOptimisticPost);
   const { stories, status: storiesStatus, addStory } = useStories();
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -59,15 +62,24 @@ export default function App() {
       <main className="app-main">
         <div className="feed-column">
           <StoriesCarousel stories={stories} status={storiesStatus} />
-          {user ? (
+          {user && engine ? (
             <>
               <StoryComposer user={user} onCreated={addStory} />
-              <PostComposer user={user} onOptimistic={addOptimisticPost} onCreated={addPost} />
+              <PostComposer
+                user={user}
+                outbox={engine}
+                failedPosts={queued.filter((post) => post.status === 'failed')}
+                onOptimistic={addOptimisticPost}
+              />
             </>
           ) : (
             <p className="hint">Đăng nhập để đăng bằng chứng mới.</p>
           )}
-          <PostStream posts={visiblePosts} status={status} />
+          <PostStream
+            posts={visiblePosts}
+            status={status}
+            onDiscard={(clientRequestId) => void engine?.discard(clientRequestId)}
+          />
         </div>
       </main>
 

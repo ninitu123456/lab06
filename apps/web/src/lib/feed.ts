@@ -1,3 +1,4 @@
+import type { QueuedPost } from './outboxEngine';
 import type { Post } from '../types/post';
 
 /** Bất kỳ document nào có _id (Post, Story...). */
@@ -41,8 +42,46 @@ export function activeStories<T extends { expiresAt: string }>(stories: T[], now
   return active.length === stories.length ? stories : active;
 }
 
-/** Bài trên feed: bài thật, hoặc card tạm (pending) do useOptimistic thêm vào khi đang đăng. */
-export type FeedPost = Post & { pending?: boolean };
+/**
+ * Bài trên feed: bài thật, hoặc card tạm chưa lưu xong (`pending`).
+ * `queued`: chưa gửi được vì mất mạng, đang nằm trong hàng đợi.
+ */
+export type FeedPost = Post & { pending?: boolean; queued?: boolean };
+
+/** _id của card tạm; giống nhau giữa useOptimistic và hàng đợi nên React giữ nguyên DOM của card. */
+export const temporaryPostId = (clientRequestId: string) => `optimistic-${clientRequestId}`;
+
+/**
+ * Đặt các bài trong hàng đợi lên đầu feed. Bỏ bài `failed` (đã có banner riêng, không để card kẹt)
+ * và bài mà bản thật đã có trong feed.
+ */
+export function withQueuedPosts(posts: Post[], queued: QueuedPost[]): FeedPost[] {
+  const cards = queued
+    .filter((entry) => entry.status !== 'failed')
+    .filter((entry) => !posts.some((post) => isSameSubmission(post, entry)))
+    .map(
+      (entry): FeedPost => ({
+        _id: temporaryPostId(entry.clientRequestId),
+        authorUid: entry.authorUid,
+        username: entry.username,
+        caption: entry.caption,
+        mediaUrl: entry.previewUrl ?? '',
+        clientRequestId: entry.clientRequestId,
+        createdAt: entry.createdAt,
+        pending: true,
+        queued: entry.status === 'pending',
+      }),
+    );
+  return cards.length === 0 ? posts : [...cards.reverse(), ...posts];
+}
+
+/** clientRequestId chỉ duy nhất trong phạm vi một tác giả (giống unique index phía server). */
+export function isSameSubmission(
+  a: { authorUid: string; clientRequestId?: string },
+  b: { authorUid: string; clientRequestId?: string },
+): boolean {
+  return a.clientRequestId !== undefined && a.clientRequestId === b.clientRequestId && a.authorUid === b.authorUid;
+}
 
 /**
  * Reducer cho React 19 useOptimistic.

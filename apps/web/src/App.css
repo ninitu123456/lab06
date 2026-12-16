@@ -345,3 +345,56 @@ textarea:focus-visible {
   color: #52525b;
   font-size: 0.875rem;
 }
+
+/* ===== Bonus A1 — Offline queue ===== */
+.post-stream__queued {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sync-badge {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #b45309;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.failed-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.failed-posts__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  background: #fef2f2;
+}
+
+.failed-posts__message {
+  margin: 0;
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+  color: #991b1b;
+}
+
+.failed-posts__actions {
+  display: flex;
+  gap: 0.5rem;
+}

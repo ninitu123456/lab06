@@ -1,16 +1,18 @@
 import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
-import type { FeedPost } from '../lib/feed';
-import { UploadError } from '../lib/mediaUpload';
-import { sendPost, type SendPhase } from '../lib/sendPost';
+import { FailedPosts } from './FailedPosts';
+import { temporaryPostId, type FeedPost } from '../lib/feed';
+import type { Draft, OutboxEngine, QueuedPost, SendCallbacks, SendOutcome } from '../lib/outboxEngine';
+import type { SendPhase } from '../lib/sendPost';
 import { nextSubmission, type Submission } from '../lib/submission';
-import { ALLOWED_MEDIA_TYPES, ComposerSchema, type Post } from '../types/post';
+import { ALLOWED_MEDIA_TYPES, ComposerSchema } from '../types/post';
 
 interface PostComposerProps {
   user: User;
+  outbox: OutboxEngine;
+  failedPosts: QueuedPost[];
   /** Thêm card tạm ngay lập tức (React 19 useOptimistic) — phải gọi trong transition. */
   onOptimistic: (temp: FeedPost) => void;
-  onCreated: (post: Post) => void;
 }
 
 type Phase = 'idle' | SendPhase;
@@ -22,10 +24,7 @@ const PHASE_LABEL: Record<Phase, string> = {
   saving: 'Đang lưu bài…',
 };
 
-/** Thời gian giữ blob preview sau khi đăng xong, để card tạm không bị vỡ ảnh lúc chuyển sang card thật. */
-const PREVIEW_REVOKE_DELAY_MS = 5_000;
-
-export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProps) {
+export function PostComposer({ user, outbox, failedPosts, onOptimistic }: PostComposerProps) {
   const baseId = useId();
   const captionId = `${baseId}-caption`;
   const mediaId = `${baseId}-media`;
@@ -36,20 +35,53 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
   const [isPending, startTransition] = useTransition();
-  const abortRef = useRef<AbortController | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   // Lần đăng chưa thành công gần nhất: bấm lại cùng nội dung thì dùng lại clientRequestId.
   const submissionRef = useRef<Submission | null>(null);
 
   // isPending bật NGAY khi bấm (trước cả lúc xin token) -> chặn double-submit từ phía client.
   const busy = isPending || phase !== 'idle';
 
+  /** Chạy một lượt gửi (đăng mới hoặc thử lại): card tạm hiện ngay và tự gỡ khi lượt gửi kết thúc. */
+  const runSend = (
+    card: { clientRequestId: string; username: string; caption: string; mediaUrl: string },
+    send: (callbacks: SendCallbacks) => Promise<SendOutcome>,
+  ) => {
+    setError(null);
+    setProgress(0);
+    setSendingId(card.clientRequestId);
+
+    startTransition(async () => {
+      onOptimistic({
+        ...card,
+        _id: temporaryPostId(card.clientRequestId),
+        authorUid: user.uid,
+        createdAt: new Date().toISOString(),
+        pending: true,
+      });
+
+      const outcome = await send({ onPhase: setPhase, onProgress: setProgress });
+
+      // Đã gửi xong hoặc đã nằm an toàn trong hàng đợi: form sẵn sàng cho bài mới.
+      // Thất bại hoặc bị huỷ: giữ nội dung để người dùng sửa, bấm lại vẫn dùng đúng clientRequestId cũ.
+      const done = outcome === 'synced' || outcome === 'queued';
+      if (done && submissionRef.current?.clientRequestId === card.clientRequestId) {
+        submissionRef.current = null;
+        formRef.current?.reset();
+      }
+      setSendingId(null);
+      setPhase('idle');
+    });
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const form = event.currentTarget;
 
     // Native browser FormData chỉ dùng để ĐỌC form (không import package Node 'form-data').
-    const formData = new FormData(form);
+    const formData = new FormData(event.currentTarget);
     const result = ComposerSchema.safeParse({
       caption: formData.get('caption'),
       media: formData.get('media'),
@@ -63,53 +95,35 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
     // 1 id cho 1 nội dung đăng: dùng để (1) server chống tạo trùng kể cả khi bấm lại, (2) ghép card tạm với bài thật.
     submissionRef.current = nextSubmission(submissionRef.current, caption, media);
     const { clientRequestId } = submissionRef.current;
-    const previewUrl = URL.createObjectURL(media);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setError(null);
-    setProgress(0);
+    const draft: Draft = {
+      clientRequestId,
+      username: user.displayName ?? user.email ?? 'Bạn',
+      caption,
+      media,
+    };
+    runSend(
+      { clientRequestId, username: draft.username, caption, mediaUrl: outbox.previewFor(clientRequestId, media) },
+      (callbacks) => outbox.submit(draft, callbacks),
+    );
+  };
 
-    startTransition(async () => {
-      // Card tạm hiện ngay; React tự gỡ nó khi transition kết thúc (thành công hay lỗi).
-      onOptimistic({
-        _id: `optimistic-${clientRequestId}`,
-        authorUid: user.uid,
-        username: user.displayName ?? user.email ?? 'Bạn',
-        caption,
-        mediaUrl: previewUrl,
-        clientRequestId,
-        createdAt: new Date().toISOString(),
-        pending: true,
-      });
+  const handleRetry = (post: QueuedPost) => {
+    const { clientRequestId, username, caption, previewUrl } = post;
+    // Banner biến mất sau khi bấm: giữ focus trong form (WCAG 2.4.3).
+    submitRef.current?.focus();
+    runSend({ clientRequestId, username, caption, mediaUrl: previewUrl ?? '' }, (callbacks) =>
+      outbox.retry(clientRequestId, callbacks),
+    );
+  };
 
-      try {
-        // Xin chữ ký → upload thẳng Cloudinary → lưu bài; mỗi bước có timeout nên card tạm không bao giờ kẹt.
-        const created = await sendPost({
-          clientRequestId,
-          caption,
-          media,
-          getIdToken: () => user.getIdToken(),
-          signal: controller.signal,
-          onPhase: setPhase,
-          onProgress: setProgress,
-        });
-
-        // Cập nhật sau await phải bọc lại trong startTransition để đi cùng lúc với việc gỡ card tạm.
-        submissionRef.current = null;
-        startTransition(() => onCreated(created));
-        form.reset();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Đăng bài thất bại');
-      } finally {
-        abortRef.current = null;
-        setPhase('idle');
-        window.setTimeout(() => URL.revokeObjectURL(previewUrl), PREVIEW_REVOKE_DELAY_MS);
-      }
-    });
+  const handleDiscard = (clientRequestId: string) => {
+    submitRef.current?.focus();
+    void outbox.discard(clientRequestId);
   };
 
   return (
     <form
+      ref={formRef}
       className="composer"
       onSubmit={handleSubmit}
       aria-describedby={error ? errorId : undefined}
@@ -147,15 +161,17 @@ export function PostComposer({ user, onOptimistic, onCreated }: PostComposerProp
         </p>
       )}
 
+      <FailedPosts posts={failedPosts} busy={busy} onRetry={handleRetry} onDiscard={(post) => handleDiscard(post.clientRequestId)} />
+
       <div className="actions">
         {busy && (
-          <button type="button" onClick={() => abortRef.current?.abort(new UploadError('Đã huỷ đăng bài', null, 'aborted'))}>
+          <button type="button" onClick={() => sendingId && handleDiscard(sendingId)}>
             Huỷ
           </button>
         )}
         {/* aria-disabled (KHÔNG dùng disabled): nút đang giữ focus mà bị disabled thì focus rơi ra <body> (WCAG 2.4.3).
             Bấm lặp đã bị chặn bằng `if (busy) return` trong handleSubmit. */}
-        <button type="submit" aria-disabled={busy}>
+        <button ref={submitRef} type="submit" aria-disabled={busy}>
           {PHASE_LABEL[phase]}
         </button>
       </div>
