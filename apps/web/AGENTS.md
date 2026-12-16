@@ -17,3 +17,4 @@
 - Đổi cấu trúc IndexedDB: tăng `OUTBOX_DB_VERSION` và thêm một bước mới trong `upgrade()`; không sửa bước cũ, vì máy người dùng có thể còn bài đang chờ.
 - Chọn ảnh luôn dùng `ImageField`; nhận dạng ảnh bằng `readImageType` (`src/lib/imageFile.ts`), không dùng `file.type`. Bước này chỉ báo lỗi sớm, bước quyết định nằm ở API.
 - Màu chỉ lấy từ token trong `src/index.css` (`light-dark()`), không viết mã màu trong component hay `App.css`. Thêm màn hình mới thì thêm vào `e2e/screens.ts` để axe kiểm tra tương phản ở cả hai theme.
+- Mọi phần tử bấm được tối thiểu 44x44 px, không gỡ `outline`. Nút đang chạy dùng `aria-disabled`, không dùng `disabled` (mất focus). Hộp thoại mới phải có trong `e2e/keyboard.e2e.ts`.

@@ -69,9 +69,7 @@ button[aria-disabled='true'] {
   cursor: not-allowed;
 }
 
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
+:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }

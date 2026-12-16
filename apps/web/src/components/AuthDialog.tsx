@@ -51,6 +51,7 @@ export function AuthDialog({ mode, open, onClose, onSignIn, onSignUp }: AuthDial
   // Input không controlled -> gõ phím không gây re-render hay side effect nào.
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
     const raw = Object.fromEntries(new FormData(event.currentTarget));
     const schema = mode === 'signup' ? SignUpSchema : SignInSchema;
     const result = schema.safeParse(raw);
@@ -153,7 +154,8 @@ export function AuthDialog({ mode, open, onClose, onSignIn, onSignUp }: AuthDial
           <button type="button" onClick={handleClose}>
             Huỷ
           </button>
-          <button type="submit" disabled={submitting}>
+          {/* aria-disabled, không dùng disabled: nút đang giữ focus mà bị disabled thì focus rơi ra ngoài (WCAG 2.4.3). */}
+          <button type="submit" aria-disabled={submitting}>
             {submitting ? 'Đang xử lý…' : title}
           </button>
         </div>

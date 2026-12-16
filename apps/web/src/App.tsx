@@ -1,4 +1,4 @@
-import { useMemo, useOptimistic, useState } from 'react';
+import { useMemo, useOptimistic, useRef, useState } from 'react';
 import { AuthDialog } from './components/AuthDialog';
 import { PostComposer } from './components/PostComposer';
 import { PostStream } from './components/PostStream';
@@ -7,6 +7,7 @@ import { StoryComposer } from './components/StoryComposer';
 import { ThemeToggle } from './components/ThemeToggle';
 import { useAuth } from './hooks/useAuth';
 import { useOutbox } from './hooks/useOutbox';
+import { useSessionFocus } from './hooks/useSessionFocus';
 import { useSocialFeed } from './hooks/useSocialFeed';
 import { useStories } from './hooks/useStories';
 import { applyOptimisticPost, withQueuedPosts } from './lib/feed';
@@ -24,6 +25,9 @@ export default function App() {
   const [dialogMode, setDialogMode] = useState<AuthMode>('signin');
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const keepFocus = useSessionFocus(titleRef, [user, dialogOpen]);
+
   const openDialog = (mode: AuthMode) => {
     setDialogMode(mode);
     setDialogOpen(true);
@@ -32,7 +36,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1 className="logo">S3T Evidence Feed</h1>
+        <h1 ref={titleRef} className="logo" tabIndex={-1}>S3T Evidence Feed</h1>
 
         <div className="app-header__controls">
           <ThemeToggle />
@@ -44,7 +48,8 @@ export default function App() {
                 <span>
                   Xin chào, <strong>{user.displayName ?? user.email}</strong>
                 </span>
-                <button type="button" onClick={signOut}>
+                {/* key: không có thì React dùng lại nút "Đăng ký" làm nút này, và focus nằm sẵn trên "Đăng xuất". */}
+                <button key="sign-out" type="button" onClick={() => void keepFocus(signOut)()}>
                   Đăng xuất
                 </button>
               </>
@@ -91,8 +96,8 @@ export default function App() {
         mode={dialogMode}
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        onSignIn={signIn}
-        onSignUp={signUp}
+        onSignIn={keepFocus(signIn)}
+        onSignUp={keepFocus(signUp)}
       />
     </div>
   );
