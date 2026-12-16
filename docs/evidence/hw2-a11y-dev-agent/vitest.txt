@@ -1,0 +1,114 @@
+$ npx vitest run --reporter=verbose   (cwd: packages/a11y-dev-agent, 2026-12-16 20:04, node v24.22.1)
+
+ RUN  v5.1.2 lab06/packages/a11y-dev-agent
+
+ ✓ test/entries.test.ts > treats a OneDrive reparse point (a "link" to itself) as the file it is 76ms
+ ✓ test/entries.test.ts > does not follow a real link and survives a broken one 46ms
+ ✓ test/report.test.ts > buildReport > has a header with model, URL and step budget 8ms
+ ✓ test/report.test.ts > buildReport > lists masked secrets and WCAG violations in tables 1ms
+ ✓ test/report.test.ts > buildReport > shows applied patches with their diff and rejected patches with the requested file 1ms
+ ✓ test/report.test.ts > buildReport > ends with the agent conclusion 1ms
+ ✓ test/report.test.ts > buildReport > says so when a tool was never called 1ms
+ ✓ test/sourceTools.test.ts > searchSource > finds a distinctive snippet with repo-relative path and 1-based line 15ms
+ ✓ test/sourceTools.test.ts > searchSource > refuses a source dir outside the repo 6ms
+ ✓ test/sourceTools.test.ts > readSource > returns numbered lines for the requested range 18ms
+ ✓ test/sourceTools.test.ts > readSource > blocks .env files and traversal 3ms
+ ✓ test/patch.test.ts > buildPatch > replaces exactly one snippet and returns a unified diff 11ms
+ ✓ test/patch.test.ts > buildPatch > refuses when the snippet is missing or ambiguous 6ms
+ ✓ test/patch.test.ts > buildPatch > treats $ sequences in the replacement literally 3ms
+ ✓ test/patch.test.ts > syntaxErrors > accepts valid TSX and reports broken TSX 135ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > flags a hardcoded secret assigned to a secret-named variable and masks it 28ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > flags secret-named object properties too 4ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > ignores secrets that only appear inside comments (regex-only scanners fail here) 3ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > ignores placeholders, human text and names that merely contain "password" 4ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > detects private keys, cloud API keys and credentialed connection strings in string literals 2ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > flags secret-looking VITE_* vars but not public ones 6ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > flags process.env in browser code only 9ms
+ ✓ test/secretScanner.test.ts > scanSource — AST based > reports 1-based line and column of the offending node 3ms
+ ✓ test/secretScanner.test.ts > helpers > mask keeps at most 4 leading characters 1ms
+ ✓ test/secretScanner.test.ts > helpers > isClientFile recognises browser code 0ms
+ ✓ test/patch.test.ts > syntaxErrors > skips non-code files 1ms
+ ✓ test/patch.test.ts > resolveInsideRoot (sandbox) > allows files inside the root 1ms
+ ✓ test/patch.test.ts > resolveInsideRoot (sandbox) > blocks traversal, env files, .git and node_modules 4ms
+ ✓ test/patch.test.ts > applyPatch (writes to disk) > writes the fix and returns the diff 61ms
+ ✓ test/secretScanner.test.ts > scanDirectory > returns clean for a project without secrets 59ms
+ ✓ test/wcagAudit.test.ts > assertAllowedUrl (SSRF guard) > accepts localhost URLs 6ms
+ ✓ test/wcagAudit.test.ts > assertAllowedUrl (SSRF guard) > rejects remote hosts, non-http schemes and garbage 3ms
+ ✓ test/wcagAudit.test.ts > assertAllowedUrl (SSRF guard) > honours an explicit allow-list 0ms
+ ✓ test/wcagAudit.test.ts > parseUnnamedControls (ARIA snapshot) > finds interactive roles without an accessible name 3ms
+ ✓ test/wcagAudit.test.ts > parseUnnamedControls (ARIA snapshot) > returns nothing for a fully named tree 1ms
+ ✓ test/patch.test.ts > applyPatch (writes to disk) > dryRun returns the diff without touching the file 85ms
+ ✓ test/patch.test.ts > applyPatch (writes to disk) > does not write a patch that breaks TSX syntax 92ms
+ ✓ test/agent.test.ts > toolApproval: propose_a11y_patch needs a human > pauses on propose_a11y_patch and does NOT touch the file before approval 133ms
+ ✓ test/patch.test.ts > applyPatch (writes to disk) > refuses paths outside the sandbox and missing files 106ms
+ ✓ test/secretScanner.test.ts > scanDirectory > never reads .env files and skips node_modules 287ms
+ ✓ test/envFiles.test.ts > env-file-not-ignored > reports .env files that git does not ignore, by name only 416ms
+ ✓ test/cli.test.ts > createLineAsker > reads answers line by line and returns "" (= reject) on EOF 12ms
+ ✓ test/cli.test.ts > isYes > only accepts y / yes 2ms
+ ✓ test/secretScanner.test.ts > scanDirectory > uses forward-slash relative paths in findings 220ms
+ ✓ test/secretScanner.test.ts > scanDirectory > throws for a missing directory 52ms
+ ✓ test/approvals.test.ts > collectApprovals > returns validated patch requests with their toolCallId 45ms
+ ✓ test/approvals.test.ts > collectApprovals > puts malformed input from the LLM into `invalid` instead of showing it 11ms
+ ✓ test/approvals.test.ts > collectApprovals > flags unexpected tools asking for approval 1ms
+ ✓ test/agentEnv.test.ts > childEnv (least privilege for the MCP child process) > passes the repo root, system vars and A11Y_* options but never API keys or other secrets 8ms
+ ✓ test/agentEnv.test.ts > loadAgentEnv > fails fast with a clear message when the Gemini key is missing 7ms
+ ✓ test/agentEnv.test.ts > loadAgentEnv > applies defaults and resolves the repo root 2ms
+ ✓ test/agent.test.ts > toolApproval: propose_a11y_patch needs a human > writes the file only after an explicit approval 438ms
+ ✓ test/agent.test.ts > toolApproval: propose_a11y_patch needs a human > leaves the file untouched when the human rejects 57ms
+ ✓ test/agent.test.ts > toolApproval: propose_a11y_patch needs a human > read-only tools run without approval 67ms
+ ✓ test/agent.test.ts > multi-round approvals keep the whole history (regression #19 from Exercise 2.2) > applies two patches approved in two rounds 107ms
+ ✓ test/agent.test.ts > stopWhen: isStepCount(15) > stops a runaway model that never stops calling tools 31ms
+ ✓ test/transcript.test.ts > extractToolResults > reads MCP results, denials, MCP errors and local tool results 4ms
+ ✓ test/transcript.test.ts > describeToolResult > prints one symbol per status 1ms
+ ✓ test/envFiles.test.ts > env-file-not-ignored > is clean when .gitignore covers the .env files 573ms
+ ✓ test/envFiles.test.ts > env-file-not-ignored > still reports a .env that is already tracked, even if .gitignore matches it 208ms
+ ✓ test/envFiles.test.ts > env-file-not-ignored > reports with a note when the directory is not in a git repository 85ms
+ ✓ test/envFiles.test.ts > env-file-not-ignored > does not follow links (a link can point at .env or outside the scanned folder) 117ms
+stderr | test/http.test.ts > Streamable HTTP transport > rejects a cross-site origin with 403 (DNS rebinding guard)
+[a11y-dev-agent] rejected POST /mcp origin=https://evil.example
+
+ ✓ test/http.test.ts > Streamable HTTP transport > accepts an initialize request from a localhost origin 119ms
+ ✓ test/http.test.ts > Streamable HTTP transport > rejects a cross-site origin with 403 (DNS rebinding guard) 10ms
+ ✓ test/http.test.ts > Streamable HTTP transport > returns 404 outside /mcp 5ms
+stderr | test/server.test.ts > a11y-dev-agent MCP server > scan_env_secrets returns isError (not a crash) for a missing directory
+[a11y-dev-agent] scan_env_secrets: does/not/exist-hw2
+
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > completes the MCP handshake and reports its name/version 3ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > sends usage instructions to the client 1ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > lists exactly the 3 Homework 2 tools 14ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > exposes the read-only tools with input and output schemas 4ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > marks propose_a11y_patch as a MUTATING (destructive) tool 3ms
+stderr | test/server.test.ts > a11y-dev-agent MCP server > scan_env_secrets returns isError (not a crash) for a missing directory
+[a11y-dev-agent] scan_env_secrets failed: ENOENT: no such file or directory, stat 'lab06\packages\a11y-dev-agent\does\not\exist-hw2'
+
+stderr | test/server.test.ts > a11y-dev-agent MCP server > scan_env_secrets refuses directories outside the repo root
+[a11y-dev-agent] scan_env_secrets: ../../..
+[a11y-dev-agent] scan_env_secrets failed: Path escapes the repo root: ../../..
+
+stderr | test/server.test.ts > a11y-dev-agent MCP server > audit_wcag_route refuses non-local hosts without launching a browser
+[a11y-dev-agent] audit_wcag_route: https://example.com/
+
+stderr | test/server.test.ts > a11y-dev-agent MCP server > audit_wcag_route refuses non-local hosts without launching a browser
+[a11y-dev-agent] audit_wcag_route failed: Host not allowed: example.com (allowed: localhost, 127.0.0.1, [::1])
+
+stderr | test/server.test.ts > a11y-dev-agent MCP server > propose_a11y_patch refuses to escape the repo root
+[a11y-dev-agent] propose_a11y_patch: ../../outside.ts (dryRun=false) — test
+
+stderr | test/server.test.ts > a11y-dev-agent MCP server > propose_a11y_patch refuses to escape the repo root
+[a11y-dev-agent] propose_a11y_patch refused: Path escapes the repo root: ../../outside.ts
+
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > scan_env_secrets returns isError (not a crash) for a missing directory 50ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > scan_env_secrets refuses directories outside the repo root 3ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > audit_wcag_route refuses non-local hosts without launching a browser 4ms
+ ✓ test/server.test.ts > a11y-dev-agent MCP server > propose_a11y_patch refuses to escape the repo root 5ms
+ ✓ test/wcagAudit.test.ts > auditUrl (real Chromium) > reports axe violations and unnamed controls on a broken page 1563ms
+ ✓ test/stdio.test.ts > keeps stdout pure JSON-RPC, even when a tool fails 2905ms
+ ✓ test/wcagAudit.test.ts > auditUrl (real Chromium) > passes an accessible page 715ms
+
+ Test Files  15 passed (15)
+      Tests  77 passed (77)
+   Start at  20:04:23
+   Duration  3.62s (import 48%, tests 45%, transform 6%, worker 1%)
+
+
+exit code: 0

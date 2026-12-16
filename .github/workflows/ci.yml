@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [apps/web, apps/api, packages/mcp-audit-server, packages/qa-agent]
+        package: [apps/web, apps/api, packages/mcp-audit-server, packages/qa-agent, packages/a11y-dev-agent]
     defaults:
       run:
         working-directory: ${{ matrix.package }}
@@ -56,6 +56,10 @@ jobs:
       - name: Install audit server deps (qa-agent integration test spawns it)
         if: matrix.package == 'packages/qa-agent'
         run: npm ci --prefix ../mcp-audit-server
+
+      - name: Install Chromium (a11y-dev-agent audits real pages in its tests)
+        if: matrix.package == 'packages/a11y-dev-agent'
+        run: npx playwright install --with-deps chromium
 
       - name: TypeScript strict check (tsc --noEmit)
         run: npm run typecheck
@@ -120,7 +124,8 @@ jobs:
         run: |
           for f in AGENTS.md AI_FAILURE_AUDIT.md TASK_DECOMPOSITION.md \
                    apps/web/AGENTS.md apps/api/AGENTS.md \
-                   packages/mcp-audit-server/AGENTS.md packages/qa-agent/AGENTS.md; do
+                   packages/mcp-audit-server/AGENTS.md packages/qa-agent/AGENTS.md \
+                   packages/a11y-dev-agent/AGENTS.md apps/mandan-tracker/AGENTS.md; do
             test -s "$f" || { echo "::error file=$f::missing governance file"; exit 1; }
           done
 

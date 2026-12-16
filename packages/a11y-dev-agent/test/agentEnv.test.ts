@@ -26,6 +26,7 @@ describe('loadAgentEnv', () => {
       GEMINI_MODEL: 'gemini-3.5-flash',
       TARGET_URL: 'http://localhost:5173/',
       SOURCE_DIR: 'apps/web/src',
+      secretScanDir: 'apps/web',
       repoRootAbs: path.resolve('../..'),
     });
   });

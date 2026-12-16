@@ -13,6 +13,8 @@ const EnvSchema = z.object({
 export type AgentEnv = z.infer<typeof EnvSchema> & {
   /** Repo root tuyệt đối — sandbox chung cho MCP server và tool cục bộ. */
   repoRootAbs: string;
+  /** Thư mục package chứa SOURCE_DIR: file .env nằm ở đây, không nằm trong src. */
+  secretScanDir: string;
 };
 
 export function loadAgentEnv(source: NodeJS.ProcessEnv = process.env): AgentEnv {
@@ -21,5 +23,9 @@ export function loadAgentEnv(source: NodeJS.ProcessEnv = process.env): AgentEnv 
     const missing = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
     throw new Error(`Missing/invalid env vars in packages/a11y-dev-agent/.env: ${missing}`);
   }
-  return { ...parsed.data, repoRootAbs: path.resolve(parsed.data.REPO_ROOT) };
+  return {
+    ...parsed.data,
+    repoRootAbs: path.resolve(parsed.data.REPO_ROOT),
+    secretScanDir: path.posix.dirname(parsed.data.SOURCE_DIR),
+  };
 }

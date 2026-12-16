@@ -116,3 +116,14 @@ Chạy ngày 2026-12-16. Ảnh tạo bằng [apps/web/evidence/hw1.evidence.ts](
 | [vitest-api.txt](hw1-media-social/vitest-api.txt), [vitest-web.txt](hw1-media-social/vitest-web.txt) | 34 test API, 37 test web |
 | [e2e-web.txt](hw1-media-social/e2e-web.txt) | 13 test Playwright |
 | [static-checks.txt](hw1-media-social/static-checks.txt) | typecheck, lint, build |
+
+## Homework 2 — Custom WebDev MCP Server & QA Agent
+
+Chạy ngày 2026-12-16. Đối chiếu từng yêu cầu: [docs/homework/hw2-a11y-dev-agent.md](../homework/hw2-a11y-dev-agent.md).
+
+| File | Mô tả |
+|---|---|
+| [mcp-tools-list-stdio.txt](hw2-a11y-dev-agent/mcp-tools-list-stdio.txt) | `tools/list` qua stdio: 3 tool, schema và annotations; log nằm ở stderr |
+| [http-origin-403.txt](hw2-a11y-dev-agent/http-origin-403.txt) | Origin lạ nhận 403, localhost nhận 200, server chỉ nghe 127.0.0.1 |
+| [vitest.txt](hw2-a11y-dev-agent/vitest.txt) | 77 test, gồm test chạy Chromium thật |
+| [static-checks.txt](hw2-a11y-dev-agent/static-checks.txt) | typecheck, lint |

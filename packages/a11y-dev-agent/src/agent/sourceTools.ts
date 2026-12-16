@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tool } from 'ai';
 import { z } from 'zod';
+import { entryKind } from '../lib/entries.js';
 import { resolveExistingFile, resolveInsideRoot, toRepoRelative } from '../lib/sandbox.js';
 
 const SEARCHABLE = new Set(['.ts', '.tsx', '.js', '.jsx', '.css']);
@@ -24,10 +25,10 @@ async function* walk(dir: string): AsyncGenerator<string> {
     return;
   }
   for (const entry of entries) {
-    if (entry.isSymbolicLink()) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory() && !SKIP_DIRS.has(entry.name)) yield* walk(full);
-    else if (entry.isFile() && !entry.name.startsWith('.env') && SEARCHABLE.has(path.extname(entry.name))) yield full;
+    const kind = await entryKind(entry, full);
+    if (kind === 'directory' && !SKIP_DIRS.has(entry.name)) yield* walk(full);
+    else if (kind === 'file' && !entry.name.startsWith('.env') && SEARCHABLE.has(path.extname(entry.name))) yield full;
   }
 }
 

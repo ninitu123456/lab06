@@ -525,3 +525,4 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Bài | Trạng thái | Tài liệu |
 |---|---|---|
 | HW1 — Media Social Platform | ✅ Hoàn thành (10 commit) | [docs/homework/hw1-media-social.md](docs/homework/hw1-media-social.md) |
+| HW2 — Custom WebDev MCP Server & QA Agent | ✅ Hoàn thành (10 commit) | [docs/homework/hw2-a11y-dev-agent.md](docs/homework/hw2-a11y-dev-agent.md) |

@@ -1,0 +1,26 @@
+Server: MCP_PORT=3399 npm run start:http
+
+$ curl -i -X POST http://127.0.0.1:3399/mcp -H 'Origin: https://evil.example' ... (initialize)
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+Transfer-Encoding: chunked
+
+{"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Origin: evil.example"},"id":null}
+
+$ curl -i -X POST http://127.0.0.1:3399/mcp -H 'Origin: http://localhost:5173' ... (initialize)
+HTTP/1.1 200 OK
+cache-control: no-cache, no-transform
+content-type: text/event-stream
+x-accel-buffering: no
+content-length: 383
+
+event: message
+data: {"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"a11y-dev-agent","version":"1.0.0"},"instructions":"Web-dev QA server. Use scan_env_secrets to find leaked secrets, audit_wcag_route to audit a running page, and propose_a11y_patch ONLY after the user approves a concrete fix."},"jsonrpc":"2.0","id":1}
+
+
+Socket đang lắng nghe:
+TCP 127.0.0.1:3399 LISTENING
+
+Log server (stderr):
+[a11y-dev-agent] Streamable HTTP listening on http://127.0.0.1:3399/mcp
+[a11y-dev-agent] rejected POST /mcp origin=https://evil.example

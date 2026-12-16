@@ -1,0 +1,4 @@
+$ npm run typecheck   (cwd: packages/a11y-dev-agent, 2026-12-16 20:04, node v24.22.1)
+exit code: 0
+$ npm run lint   (cwd: packages/a11y-dev-agent, 2026-12-16 20:04, node v24.22.1)
+exit code: 0

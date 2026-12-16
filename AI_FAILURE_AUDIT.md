@@ -495,3 +495,42 @@ it('returns signature', async () => {
 | (3) Root cause | Entry #27 được sửa tại một component mà không tìm cùng mẫu ở nơi khác. Các bài quét axe chỉ chạy trên trang lúc nghỉ, chưa quét lúc đang upload. |
 | (4) Verified manual fix | `aria-disabled` cho nút gửi, `readOnly` cho ô chữ, chỉ làm mờ ảnh của card tạm. E2E mới kiểm tra focus và chạy axe ngay trong lúc upload: fail trên code cũ, pass sau khi sửa. |
 | Commit fix | commit 10 của Homework 1 (cùng commit với entry này; `git log -S "post-stream__item--pending .post-card__media" --oneline`) |
+
+### Entry #30 — `@axe-core/playwright` không chạy được với page tạo từ `browser.newPage()`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 2 — Custom WebDev MCP Server & QA Agent |
+| Nhóm lỗi (Slide 29) | Khác — API usage |
+| (1) Prompt issued | Ngữ cảnh: tool `audit_wcag_route` trong `TASK_DECOMPOSITION.md`, theo code mẫu Slide 31 (`const page = await browser.newPage()`). |
+| (2) Faulty AI output | `const page = await browser.newPage(); await new AxeBuilder({ page }).analyze()` → lỗi `Please use browser.newContext()`. |
+| (3) Root cause | AI ghép code mẫu của slide với axe mà không biết `AxeBuilder` phải mở thêm một trang trong cùng context để gom kết quả. Context ngầm do `browser.newPage()` tạo ra không cho mở trang thứ hai. |
+| (4) Verified manual fix | `const context = await browser.newContext(); const page = await context.newPage();` trong `wcagAudit.ts`. Kiểm chứng: đổi lại thành `browser.newPage()` thì 2 test của `wcagAudit.test.ts` fail với đúng thông báo trên; với bản sửa thì pass. |
+| Commit fix | `9c73ded` |
+
+### Entry #31 — `scan_env_secrets` bỏ qua hẳn file `.env`, thiếu yêu cầu "uncommitted .env configurations" của Slide 20
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 2 — Custom WebDev MCP Server & QA Agent |
+| Nhóm lỗi (Slide 29) | Khác — Requirement drift |
+| (1) Prompt issued | Ngữ cảnh: task T2 của HW2 trong `TASK_DECOMPOSITION.md` — "AST … cộng regex bắt secret dạng chuỗi". Kế hoạch do AI viết không nhắc tới file `.env`. |
+| (2) Faulty AI output | `if (entry.name.startsWith('.env')) continue;` (commit `4c9d4fc`). Có file `.env` chưa được gitignore thì tool vẫn báo sạch. |
+| (3) Root cause | Để tránh lộ secret, AI chọn cách bỏ qua file `.env` và coi như xong, không đối chiếu lại với Slide 20. Test được viết theo kế hoạch nên không phát hiện phần thiếu. |
+| (4) Verified manual fix | `gitIgnoreStatus()` chạy `git check-ignore -q` cho từng file `.env*` (trừ `.env.example`), file chưa ignore được báo là `env-file-not-ignored` kèm tên file. Nội dung `.env` không bao giờ được mở. Kiểm chứng: 4 test trong `envFiles.test.ts` fail trên code cũ, pass sau khi sửa. |
+| Commit fix | commit 10 của Homework 2 (cùng commit với entry này; `git log -S "env-file-not-ignored" --oneline`) |
+
+### Entry #32 — Scanner báo "clean" khi chưa đọc phần lớn repo; lint đỏ mà không ai biết
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-16 |
+| Exercise | Homework 2 — Custom WebDev MCP Server & QA Agent |
+| Nhóm lỗi (Slide 29) | Khác — Silent failure / thiếu cổng CI |
+| (1) Prompt issued | Ngữ cảnh: scaffold `packages/a11y-dev-agent` và tool quét thư mục của HW2. |
+| (2) Faulty AI output | (a) `if (entry.isSymbolicLink()) continue;`: trong thư mục OneDrive scanner chỉ đọc 50 trên 155 file nhưng vẫn trả 0 phát hiện. (b) `npm run lint` có 12 lỗi `no-console` mà CI vẫn xanh. |
+| (3) Root cause | (a) OneDrive đổi file đã đồng bộ thành reparse point và Node báo chúng là symlink; tool không cho thấy số file đã bỏ qua. (b) AI tạo package mới nhưng không thêm vào matrix của `ci.yml`. |
+| (4) Verified manual fix | `entryKind()` so `realpath` để phân biệt symlink thật với file OneDrive; CLI dùng `print()` thay `console.log`; package được thêm vào matrix CI. Kiểm chứng: scanner đọc 159 file trên cùng repo, lint 0 lỗi, 77/77 test pass, có test giữ nguyên việc không đi theo symlink thật. |
+| Commit fix | commit 10 của Homework 2 (cùng commit với entry này; `git log -S "entryKind" --oneline`) |

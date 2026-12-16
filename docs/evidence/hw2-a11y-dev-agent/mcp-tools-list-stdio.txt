@@ -1,0 +1,357 @@
+MCP client gọi server thật qua stdio (src/stdio.ts). [stderr] = log, <- = JSON-RPC trên stdout.
+-> {"method":"tools/list"}
+[stderr] [a11y-dev-agent] stdio transport ready
+<- {
+ "result": {
+  "protocolVersion": "2025-06-18",
+  "capabilities": {
+   "tools": {
+    "listChanged": true
+   }
+  },
+  "serverInfo": {
+   "name": "a11y-dev-agent",
+   "version": "1.0.0"
+  },
+  "instructions": "Web-dev QA server. Use scan_env_secrets to find leaked secrets, audit_wcag_route to audit a running page, and propose_a11y_patch ONLY after the user approves a concrete fix."
+ },
+ "jsonrpc": "2.0",
+ "id": 0
+}
+<- {
+ "result": {
+  "tools": [
+   {
+    "name": "scan_env_secrets",
+    "title": "Scan env & secret leaks (AST + regex)",
+    "description": "Parses every JS/TS source file with the TypeScript AST and reports hardcoded secrets in string literals, secret-looking VITE_* env vars, and process.env used in browser code. Comments are ignored. Also reports .env files that git does not ignore (env-file-not-ignored, line 0), by file name only: .env files are never opened. Secret values are masked. Paths are sandboxed to the repo root. Read-only.",
+    "inputSchema": {
+     "type": "object",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "dir": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Directory to scan relative to the repo root, e.g. \"apps/web\" or \".\""
+      }
+     },
+     "required": [
+      "dir"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "outputSchema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "type": "object",
+     "properties": {
+      "dir": {
+       "type": "string"
+      },
+      "clean": {
+       "type": "boolean"
+      },
+      "filesScanned": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "envFilesChecked": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "findingCount": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "findings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "file": {
+          "type": "string"
+         },
+         "line": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "column": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "private-key",
+           "cloud-api-key",
+           "connection-string-credentials",
+           "hardcoded-secret",
+           "vite-secret-env",
+           "process-env-in-client",
+           "env-file-not-ignored"
+          ]
+         },
+         "excerpt": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "file",
+         "line",
+         "column",
+         "kind",
+         "excerpt"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "dir",
+      "clean",
+      "filesScanned",
+      "envFilesChecked",
+      "findingCount",
+      "findings"
+     ],
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "audit_wcag_route",
+    "title": "Audit a route for WCAG 2.2 AA (Playwright a11y tree + axe-core)",
+    "description": "Opens a locally running page in headless Chromium, reads its accessibility tree (ARIA snapshot) to find interactive controls without an accessible name, and runs axe-core with WCAG 2.0/2.1/2.2 A+AA rules. Only localhost URLs are allowed. Read-only.",
+    "inputSchema": {
+     "type": "object",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "url": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Full URL of the running page, e.g. \"http://localhost:5173/\""
+      }
+     },
+     "required": [
+      "url"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "outputSchema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "type": "object",
+     "properties": {
+      "url": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "passed": {
+       "type": "boolean"
+      },
+      "violationCount": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "violations": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "impact": {
+          "type": "string"
+         },
+         "help": {
+          "type": "string"
+         },
+         "helpUrl": {
+          "type": "string"
+         },
+         "wcag": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "nodes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "target": {
+             "type": "string"
+            },
+            "html": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "target",
+            "html"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "required": [
+         "id",
+         "impact",
+         "help",
+         "helpUrl",
+         "wcag",
+         "nodes"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "unnamedControls": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "role": {
+          "type": "string"
+         },
+         "line": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "text": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "role",
+         "line",
+         "text"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "ariaSnapshot": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "url",
+      "title",
+      "passed",
+      "violationCount",
+      "violations",
+      "unnamedControls",
+      "ariaSnapshot"
+     ],
+     "additionalProperties": false
+    }
+   },
+   {
+    "name": "propose_a11y_patch",
+    "title": "Apply an accessibility fix (MUTATING)",
+    "description": "WRITES a file in the repo: replaces ONE exact snippet (`search`, must occur exactly once) with `replace`, returns the unified diff, and refuses changes that break TS/TSX syntax. Paths are sandboxed to the repo (.env*, .git, node_modules are blocked). Call it only for a concrete WCAG fix found by audit_wcag_route; the user must approve every call. Use dryRun: true to preview the diff without writing.",
+    "inputSchema": {
+     "type": "object",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "file": {
+       "type": "string",
+       "minLength": 1,
+       "description": "File path relative to the repo root, e.g. \"apps/web/src/components/PostCard.tsx\""
+      },
+      "search": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Exact current code to replace (copy it verbatim, include enough context)"
+      },
+      "replace": {
+       "type": "string",
+       "description": "New code"
+      },
+      "reason": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Which WCAG problem this fixes, e.g. \"button-name: icon button has no label\""
+      },
+      "dryRun": {
+       "default": false,
+       "description": "true = only return the diff, do not write",
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "file",
+      "search",
+      "replace",
+      "reason"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": true,
+     "idempotentHint": false,
+     "openWorldHint": false
+    },
+    "outputSchema": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "type": "object",
+     "properties": {
+      "file": {
+       "type": "string"
+      },
+      "applied": {
+       "type": "boolean"
+      },
+      "reason": {
+       "type": "string"
+      },
+      "diff": {
+       "type": "string"
+      },
+      "linesAdded": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "linesRemoved": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "file",
+      "applied",
+      "reason",
+      "diff",
+      "linesAdded",
+      "linesRemoved"
+     ],
+     "additionalProperties": false
+    }
+   }
+  ]
+ },
+ "jsonrpc": "2.0",
+ "id": 1
+}

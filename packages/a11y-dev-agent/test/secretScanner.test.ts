@@ -33,6 +33,7 @@ describe('scanSource — AST based', () => {
     const code = [
       "const password = 'changeme';",
       "const apiKey = '';",
+      "const env = { VITE_FIREBASE_API_KEY: 'e2e-placeholder' };",
       "const labels = { passwordLabel: 'Mật khẩu của bạn', password: 'Nhập mật khẩu' };",
     ].join('\n');
     expect(scanSource('src/form.ts', code)).toEqual([]);
@@ -101,7 +102,7 @@ describe('scanDirectory', () => {
 
   it('returns clean for a project without secrets', async () => {
     await writeFile(path.join(dir, 'index.ts'), "export const url = '/api/v2/posts';\n");
-    expect(await scanDirectory(dir)).toEqual({ filesScanned: 1, findings: [] });
+    expect(await scanDirectory(dir)).toEqual({ filesScanned: 1, envFilesChecked: 0, findings: [] });
   });
 
   it('never reads .env files and skips node_modules', async () => {
@@ -111,7 +112,10 @@ describe('scanDirectory', () => {
     await writeFile(path.join(dir, 'node_modules', 'pkg', 'index.js'), `const apiSecret = '${FAKE_SECRET}';\n`);
     await writeFile(path.join(dir, 'app.ts'), 'export const ok = true;\n');
 
-    expect(await scanDirectory(dir)).toEqual({ filesScanned: 1, findings: [] });
+    const result = await scanDirectory(dir);
+    expect(result).toMatchObject({ filesScanned: 1, envFilesChecked: 2 });
+    expect(result.findings.map((f) => f.kind)).toEqual(['env-file-not-ignored', 'env-file-not-ignored']);
+    expect(JSON.stringify(result)).not.toContain(FAKE_SECRET);
   });
 
   it('uses forward-slash relative paths in findings', async () => {

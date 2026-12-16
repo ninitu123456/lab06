@@ -6,7 +6,10 @@ import type { ToolResultSummary } from './transcript.js';
 const ScanSchema = z.object({
   dir: z.string(),
   filesScanned: z.number(),
-  findings: z.array(z.object({ file: z.string(), line: z.number(), kind: z.string(), excerpt: z.string() })),
+  envFilesChecked: z.number(),
+  findings: z.array(
+    z.object({ file: z.string(), line: z.number(), kind: z.string(), excerpt: z.string(), note: z.string().optional() }),
+  ),
 });
 
 const AuditSchema = z.object({
@@ -69,11 +72,15 @@ export function buildReport(input: ReportInput): string {
 
   const scan = lastStructured(input.results, 'scan_env_secrets', ScanSchema);
   if (!scan) lines.push('', '_Agent không gọi scan_env_secrets._');
-  else if (scan.findings.length === 0) lines.push('', `Sạch — ${scan.filesScanned} file trong \`${scan.dir}\`.`);
+  else if (scan.findings.length === 0) lines.push('', `Sạch: ${scan.filesScanned} file trong \`${scan.dir}\`; ${scan.envFilesChecked === 0 ? 'không có file .env' : `${scan.envFilesChecked} file .env, tất cả đã được gitignore`}.`);
   else {
     lines.push('', `${scan.findings.length} phát hiện trong ${scan.filesScanned} file (\`${scan.dir}\`):`, '');
     lines.push('| File | Dòng | Loại | Trích (đã che) |', '|---|---|---|---|');
-    for (const f of scan.findings) lines.push(`| ${cell(f.file)} | ${f.line} | ${f.kind} | \`${cell(f.excerpt)}\` |`);
+    for (const f of scan.findings) {
+      const line = f.line > 0 ? f.line : 'cả file';
+      const note = f.note ? ` ${cell(f.note)}` : '';
+      lines.push(`| ${cell(f.file)} | ${line} | ${f.kind} | \`${cell(f.excerpt)}\`${note} |`);
+    }
   }
 
   lines.push('', '## 2. WCAG 2.2 AA (audit_wcag_route)');

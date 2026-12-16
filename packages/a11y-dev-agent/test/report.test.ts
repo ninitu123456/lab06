@@ -11,7 +11,11 @@ const results: ToolResultSummary[] = [
     structured: {
       dir: 'apps/web',
       filesScanned: 12,
-      findings: [{ file: 'src/lib/cfg.ts', line: 3, kind: 'hardcoded-secret', excerpt: 'apiKey = abcd****' }],
+      envFilesChecked: 1,
+      findings: [
+        { file: 'src/lib/cfg.ts', line: 3, kind: 'hardcoded-secret', excerpt: 'apiKey = abcd****' },
+        { file: '.env', line: 0, kind: 'env-file-not-ignored', excerpt: '.env', note: 'Not inside a git repository' },
+      ],
     },
   },
   {
@@ -65,6 +69,7 @@ describe('buildReport', () => {
 
   it('lists masked secrets and WCAG violations in tables', () => {
     expect(report).toContain('| src/lib/cfg.ts | 3 | hardcoded-secret | `apiKey = abcd****` |');
+    expect(report).toContain('| .env | cả file | env-file-not-ignored | `.env` Not inside a git repository |');
     expect(report).toContain('| button-name | critical | wcag2a, wcag412 | Buttons must have discernible text | `.like` |');
     expect(report).toContain('ARIA snapshot dòng 7');
   });

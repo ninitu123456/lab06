@@ -2,6 +2,8 @@ import type { Dirent } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
+import { entryKind } from './entries.js';
+import { gitIgnoreStatus, isEnvFile } from './envFiles.js';
 
 export type SecretKind =
   | 'private-key'
@@ -9,20 +11,25 @@ export type SecretKind =
   | 'connection-string-credentials'
   | 'hardcoded-secret'
   | 'vite-secret-env'
-  | 'process-env-in-client';
+  | 'process-env-in-client'
+  | 'env-file-not-ignored';
 
 export interface SecretFinding {
   /** Đường dẫn tương đối so với thư mục quét, dùng dấu `/`. */
   file: string;
+  /** 1-based; 0 = cả file (env-file-not-ignored: file không được mở). */
   line: number;
   column: number;
   kind: SecretKind;
-  /** Đã che giá trị secret (`abcd****`). */
+  /** Đã che giá trị secret (`abcd****`); với file .env chỉ là tên file. */
   excerpt: string;
+  note?: string;
 }
 
 export interface ScanResult {
   filesScanned: number;
+  /** Số file .env* đã kiểm tra trạng thái gitignore (không đọc nội dung). */
+  envFilesChecked: number;
   findings: SecretFinding[];
 }
 
@@ -47,7 +54,7 @@ const LITERAL_PATTERNS: ReadonlyArray<{ kind: SecretKind; re: RegExp }> = [
 const SECRET_NAME = /(?:secret|password|passwd|api_?key|private_?key|access_?token|auth_?token)$/i;
 /** Biến VITE_* mang tên này sẽ bị Vite nhúng thẳng vào bundle client. */
 const SECRET_ENV_NAME = /(?:SECRET|PRIVATE|PASSWORD|PASSWD|SERVICE_ACCOUNT|ACCESS_TOKEN)/;
-const PLACEHOLDER = /^(?:x+|\*+|changeme|change-me|your[-_].*|<.*>|example.*|placeholder|todo|test|dummy|redacted)$/i;
+const PLACEHOLDER = /^(?:x+|\*+|changeme|change-me|your[-_].*|<.*>|example.*|.*placeholder.*|1234567890\d*|todo|test|dummy|redacted)$/i;
 /** Code chạy trên trình duyệt: src của app web, hoặc file JSX/TSX. */
 const CLIENT_PATH = /(?:^|\/)(?:apps\/web\/src|client\/src|frontend\/src)\//;
 
@@ -160,7 +167,7 @@ export function scanSource(relPath: string, text: string): SecretFinding[] {
   return findings;
 }
 
-async function* walk(root: string, dir: string): AsyncGenerator<string> {
+async function* walk(dir: string): AsyncGenerator<string> {
   let entries: Dirent[];
   try {
     entries = await readdir(dir, { withFileTypes: true });
@@ -168,32 +175,48 @@ async function* walk(root: string, dir: string): AsyncGenerator<string> {
     return;
   }
   for (const entry of entries) {
-    if (entry.isSymbolicLink()) continue; // không đi theo symlink ra ngoài vùng quét
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) yield* walk(root, full);
-    } else if (entry.isFile()) {
-      // KHÔNG BAO GIỜ mở file .env* (secret thật nằm ở đó, đã gitignore).
-      if (entry.name.startsWith('.env')) continue;
-      if (SOURCE_EXTENSIONS.has(path.extname(entry.name))) yield full;
+    const kind = await entryKind(entry, full);
+    if (kind === 'directory') {
+      if (!SKIP_DIRS.has(entry.name)) yield* walk(full);
+    } else if (kind === 'file') {
+      yield full;
     }
   }
 }
 
-/** Quét cả thư mục. Ném lỗi nếu `dir` không tồn tại / không phải thư mục. */
-export async function scanDirectory(dir: string): Promise<ScanResult> {
+/**
+ * Quét cả thư mục. Ném lỗi nếu `dir` không tồn tại / không phải thư mục.
+ * `repoRoot`: nơi chạy `git check-ignore` cho các file .env* tìm thấy.
+ */
+export async function scanDirectory(dir: string, repoRoot: string = dir): Promise<ScanResult> {
   const root = path.resolve(dir);
   const info = await stat(root);
   if (!info.isDirectory()) throw new Error(`Not a directory: ${dir}`);
 
   const findings: SecretFinding[] = [];
   let filesScanned = 0;
-  for await (const file of walk(root, root)) {
+  let envFilesChecked = 0;
+  for await (const file of walk(root)) {
+    const name = path.basename(file);
+    const relPath = path.relative(root, file).split(path.sep).join('/');
+
+    // KHÔNG BAO GIỜ mở file .env*: chỉ hỏi git xem nó đã bị ignore chưa.
+    if (name.startsWith('.env')) {
+      if (!isEnvFile(name)) continue;
+      envFilesChecked += 1;
+      const { ignored, note } = await gitIgnoreStatus(file, path.resolve(repoRoot));
+      if (!ignored) {
+        findings.push({ file: relPath, line: 0, column: 0, kind: 'env-file-not-ignored', excerpt: name, ...(note ? { note } : {}) });
+      }
+      continue;
+    }
+
+    if (!SOURCE_EXTENSIONS.has(path.extname(name))) continue;
     const { size } = await stat(file);
     if (size > MAX_FILE_BYTES) continue;
-    const relPath = path.relative(root, file).split(path.sep).join('/');
     findings.push(...scanSource(relPath, await readFile(file, 'utf8')));
     filesScanned += 1;
   }
-  return { filesScanned, findings };
+  return { filesScanned, envFilesChecked, findings };
 }
