@@ -1,13 +1,40 @@
+import { useMemo, useState } from 'react';
+import { CompetitionFilter, type CompetitionFilterValue } from './components/CompetitionFilter';
+import { FormGuide } from './components/FormGuide';
+import { MatchTable } from './components/MatchTable';
+import { StatCards } from './components/StatCards';
+import { StreakHero } from './components/StreakHero';
+import { matchesFile } from './data/loadMatches';
+import { sortByDate, summarize } from './lib/streaks';
+
 export default function App() {
+  const [competition, setCompetition] = useState<CompetitionFilterValue>('all');
+
+  const matches = useMemo(
+    () => (competition === 'all' ? matchesFile.matches : matchesFile.matches.filter((m) => m.competition === competition)),
+    [competition],
+  );
+  const summary = useMemo(() => summarize(matches), [matches]);
+  const newestFirst = useMemo(() => sortByDate(matches).reverse(), [matches]);
+
   return (
     <>
       <header className="site-header">
-        <p className="site-header__club">Man Dan FC</p>
+        <p className="site-header__club">{matchesFile.club}</p>
       </header>
+
       <main className="site-main">
-        <h1>Streak Tracker</h1>
-        <p>Theo dõi chuỗi trận của Man Dan FC.</p>
+        <h1>Streak Tracker — mùa {matchesFile.season}</h1>
+        <CompetitionFilter value={competition} onChange={setCompetition} />
+        <StreakHero streak={summary.current} club={matchesFile.club} />
+        <StatCards summary={summary} />
+        <FormGuide form={summary.form} />
+        <MatchTable matches={newestFirst} />
       </main>
+
+      <footer className="site-footer">
+        <p>Dữ liệu: src/data/matches.json · Lab 6 Homework 3</p>
+      </footer>
     </>
   );
 }
