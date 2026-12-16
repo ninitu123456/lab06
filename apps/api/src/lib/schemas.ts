@@ -12,4 +12,6 @@ export const SignRequestSchema = z.object({
 export const CreatePostSchema = z.object({
   caption: z.string().trim().min(1).max(500),
   mediaUrl: z.url(),
+  // UUID do client sinh cho mỗi lần đăng (idempotency + ghép card optimistic).
+  clientRequestId: z.uuid().optional(),
 });

@@ -2,9 +2,12 @@ import express, { type RequestHandler } from 'express';
 import { createMediaRouter } from './routes/media.js';
 import { createPostsRouter, type PostsDeps } from './routes/posts.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { mongoPostRepository } from './repositories/postRepository.js';
 
-export interface AppDeps extends Omit<PostsDeps, 'authGuard'> {
+export interface AppDeps extends Omit<PostsDeps, 'authGuard' | 'postRepo'> {
   authGuard: RequestHandler;
+  /** Mặc định dùng MongoDB; test truyền repo in-memory. */
+  postRepo?: PostsDeps['postRepo'];
 }
 
 export function createApp(deps: AppDeps) {
@@ -17,7 +20,7 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true });
   });
   app.use('/api/v2/media', createMediaRouter(deps.authGuard));
-  app.use('/api/v2/posts', createPostsRouter(deps));
+  app.use('/api/v2/posts', createPostsRouter({ ...deps, postRepo: deps.postRepo ?? mongoPostRepository }));
 
   app.use(errorHandler);
   return app;

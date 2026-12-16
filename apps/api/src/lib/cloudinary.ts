@@ -9,6 +9,8 @@ cloudinary.config({
 });
 
 export const ALLOWED_FORMATS = 'jpg,png,webp';
+/** Contract Slide 30: chữ ký sống tối đa 1 giờ (Cloudinary từ chối timestamp cũ hơn 3600s). */
+export const SIGNATURE_TTL_SECONDS = 3600;
 
 /**
  * Ký upload trực tiếp (Slide 30). Chỉ ký tham số cố định do SERVER quyết định;
@@ -30,6 +32,7 @@ export function signDirectUpload() {
     signature,
     folder,
     allowedFormats: ALLOWED_FORMATS,
+    ttl: SIGNATURE_TTL_SECONDS,
   };
 }
 
