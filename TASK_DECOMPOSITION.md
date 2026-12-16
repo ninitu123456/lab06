@@ -713,3 +713,60 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Bot spam comment | Tìm comment cũ bằng dấu ẩn và tác giả là bot, sửa lại comment đó |
 
 **Trạng thái:** ✅ Bonus A3 hoàn tất ngày 2026-12-17 (10 commit). Còn chờ secret `GEMINI_API_KEY` để chạy bước Gemini thật. Tài liệu: [docs/bonus/a3-pr-reviewer.md](docs/bonus/a3-pr-reviewer.md).
+
+## Bonus A4 — Security, Magic-Byte Sniffing & INP Hardening (`apps/api`, `apps/web`)
+
+**Mục tiêu (Slide 39):** "Closing the gap between a working student app and an enterprise-ready 2026 release."
+
+| Yêu cầu trên Slide 39 | Trước A4 | Phải làm |
+|---|---|---|
+| Magic-byte sniffing (JPEG `FF D8 FF`, PNG `89 50 4E 47`), không tin `file.mimetype` | Chỉ có ở avatar (Exercise 1.2) | Kiểm tra cả ảnh bài viết và story: ở trình duyệt trước khi xin chữ ký, ở API trước khi lưu |
+| Header nghiêm ngặt: CSP, HSTS preload, nosniff | Chỉ có ở `apps/mandan-tracker` | Middleware cho mọi response của Express 5 |
+| CORS allowlist chi tiết | `WEB_ORIGIN` có trong env nhưng chưa được dùng | Preflight đúng, origin lạ bị từ chối |
+| Gom token AI bằng `requestAnimationFrame` hoặc `startTransition` | Chưa có tính năng streaming | Endpoint gợi ý mô tả ảnh, giao diện stream có gom cập nhật, đo INP |
+| Touch target tối thiểu 44×44 | CSS có `min-height` cho nút, chưa có test | Test mọi phần tử tương tác ở 360 px và 1280 px |
+| Tương phản ≥ 4.5:1 ở dark theme | Chưa có dark theme | Design token, hai theme, axe cho cả hai |
+| Vòng focus rõ, không bẫy bàn phím | Vòng focus `#f59e0b` chỉ tương phản 2.15:1 trên nền trắng | Vòng focus ≥ 3:1, E2E Tab, Shift+Tab, Esc cho mọi hộp thoại |
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 39) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Header bảo mật trên mọi response, kể cả 404 và lỗi | Strict Enterprise HTTP Headers | `apps/api/src/middleware/securityHeaders.ts` | Supertest: 200, 400, 401, 404 đều có đủ header |
+| T2 | CORS allowlist từ env (Zod) | Granular CORS allowlists | `apps/api/src/middleware/cors.ts`, `src/env.ts` | Supertest: origin đúng, origin lạ, `null`, preflight |
+| T3 | Thư viện chữ ký ảnh dùng chung; web kiểm tra byte đầu; API kiểm tra lại với Cloudinary | Magic-Byte File Sniffing | `packages/image-signature/`, `apps/web/src/lib/mediaUpload.ts`, `apps/api/src/lib/uploadedImage.ts` | File `.exe` đổi đuôi `.jpg` bị chặn ở cả hai phía; E2E: không có request xin chữ ký |
+| T4 | Design token, dark theme, nút chuyển có nhớ lựa chọn | Contrast ≥ 4.5:1 | `apps/web/src/index.css`, `src/lib/theme.ts` | axe `color-contrast` trên mọi màn hình ở cả hai theme |
+| T5 | Touch target, vòng focus, rà bẫy bàn phím | WCAG 2.2 AA, EAA | `apps/web/src/App.css`, `e2e/keyboard.e2e.ts`, `e2e/targets.e2e.ts` | Đo bounding box; Tab và Shift+Tab hết vòng trong từng hộp thoại |
+| T6 | Endpoint gợi ý mô tả, trả text theo dòng chảy | AI Token-Streaming | `apps/api/src/routes/captions.ts`, `src/lib/captionModel.ts` | Model giả của AI SDK: stream, lỗi giữa chừng, client ngắt kết nối, 401, 429, 503 |
+| T7 | Giao diện stream, gom cập nhật theo khung hình | INP Batching | `apps/web/src/lib/frameBatcher.ts`, `src/components/CaptionSuggestion.tsx` | Unit test đếm số lần cập nhật; E2E nhận gợi ý, dừng, lỗi |
+| T8 | Đo INP có và không gom, Lighthouse và axe hai theme | INP, WCAG | `apps/web/e2e/inp.e2e.ts`, `apps/web/scripts/` | Event Timing của Chrome, CPU làm chậm, server stream thật |
+| T9 | Bằng chứng, tài liệu | Verification | `docs/bonus/a4-hardening.md`, `docs/evidence/bonus-a4-hardening/` | Log header, CORS, magic byte, INP trước và sau |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Bonus A4 security, contrast and INP hardening` | Kế hoạch |
+| 2 | `feat(api): send strict security headers on every response` | T1 |
+| 3 | `feat(api): accept cross-origin requests only from an allowlist` | T2 |
+| 4 | `feat(media): block disguised files before signing and before saving` | T3 |
+| 5 | `feat(web): add design tokens and a remembered dark theme` | T4 |
+| 6 | `feat(web): guarantee 44px targets, visible focus and no keyboard traps` | T5 |
+| 7 | `feat(api): stream caption suggestions behind auth and a rate limit` | T6 |
+| 8 | `feat(web): render streamed captions once per frame` | T7 |
+| 9 | `test(web): measure INP with and without token batching` | T8 |
+| 10 | `docs(bonus-a4): verify Bonus A4 and record evidence` | T9 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Ảnh bài viết không đi qua Express, nên API không có byte để kiểm tra | Giữ nguyên kiến trúc upload thẳng. Trình duyệt kiểm tra byte trước khi xin chữ ký; API hỏi Cloudinary định dạng và dung lượng thật trước khi lưu |
+| Người dùng gọi thẳng API, bỏ qua bước kiểm tra ở trình duyệt | Bước ở trình duyệt chỉ để báo lỗi sớm. Bước quyết định nằm ở API |
+| Cloudinary không trả lời khi kiểm tra | Từ chối bằng 503 và cho thử lại. Không lưu ảnh chưa kiểm tra |
+| HSTS preload là cam kết lâu dài cho cả tên miền | Trình duyệt bỏ qua header này trên HTTP nên máy dev không bị ảnh hưởng. Việc đăng ký vào danh sách preload là của chủ tên miền, không làm ở đây |
+| Express tự ghi đè CSP khi trả trang 404 mặc định | Thêm handler 404 dạng JSON của app |
+| Chưa có `GOOGLE_GENERATIVE_AI_API_KEY` | Endpoint trả 503 và nói rõ chưa cấu hình; phần còn lại của app vẫn chạy. Test dùng model giả của AI SDK. Không ghi là đã chạy với Gemini thật |
+| Gọi AI tốn tiền | Bắt buộc đăng nhập, giới hạn theo người dùng, giới hạn độ dài. Redis hỏng thì từ chối, khác với upload |
+| Đo INP bằng cách dựng một bản "không gom" cố tình chậm | Hai bản dùng chung một component, chỉ khác hàm lên lịch. Trang đo nằm trong `e2e/`, không có trong bản build. Ghi đúng số đo được |
+| Theme tối chớp nền sáng khi tải trang | Đặt theme trước khi React chạy, bằng một file script nhỏ trong `<head>` |
