@@ -418,3 +418,52 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Test API phải có MongoDB | Repository pattern: route nhận repo qua tham số, test dùng repo in-memory |
 | Story hết hạn nhưng TTL monitor của MongoDB chạy ~60 giây/lần | Query luôn lọc thêm `expiresAt > now` |
 | Chữ ký upload bị dùng lại lâu | Cloudinary từ chối timestamp cũ hơn 1 giờ; API trả `ttl: 3600` để client biết |
+
+
+
+---
+
+## Homework 2 — Custom Web-Dev MCP Server & QA Agent (`packages/a11y-dev-agent`)
+
+**Mục tiêu:** Nâng 2 package của Exercise 2.1/2.2 thành một bộ công cụ QA thật (Slide 31). Gồm 1 MCP server có 3 tool: `scan_env_secrets` (AST + regex, thay regex thuần của 2.1), `audit_wcag_route` (đọc accessibility tree thật của trang bằng Playwright + axe-core), `propose_a11y_patch` (tool **MUTATING**: sinh unified diff rồi ghi file). Kèm 1 ToolLoopAgent (AI SDK v7 + Gemini) chạy tối đa 15 bước (`isStepCount(15)`) và bắt buộc người dùng duyệt trước khi tool mutating chạy (`toolApproval: { propose_a11y_patch: 'user-approval' }`).
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide 31) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| T1 | Khởi tạo package: `package.json`, `tsconfig`, ESLint, Vitest, `AGENTS.md`, MCP server v2 rỗng chạy qua stdio | MCP v2 server | `packages/a11y-dev-agent/*`, `src/server.ts` | `npm run typecheck`, server liệt kê 0 tool |
+| T2 | `scan_env_secrets`: AST (TypeScript compiler API) bắt `process.env.*` / `import.meta.env.*` không có tiền tố `VITE_` trong code client, cộng regex bắt secret dạng chuỗi (API key, private key, connection string) | AST + regex, không false positive trong comment / chuỗi thường | `src/tools/scanEnvSecrets.ts` | Vitest với fixture "bẩn" / "sạch" |
+| T3 | `audit_wcag_route`: mở route bằng Playwright, đọc ARIA snapshot + chạy axe-core, trả về danh sách vi phạm có selector | Playwright a11y tree | `src/tools/auditWcagRoute.ts` | Chạy trên trang fixture có lỗi cài sẵn |
+| T4 | `propose_a11y_patch`: nhận file + đoạn cần thay, sinh **unified diff**, kiểm tra cú pháp TSX sau khi vá rồi mới ghi file; annotation `destructiveHint: true` | Mutating tool + unified diff | `src/tools/proposeA11yPatch.ts` | Vitest: diff đúng, path ngoài repo bị chặn, code lỗi cú pháp không được ghi |
+| T5 | Sandbox đường dẫn (chỉ trong repo root), giới hạn kích thước file, Streamable HTTP có Origin guard | Security | `src/lib/sandbox.ts`, `src/http.ts` | Vitest: `../`, symlink, file > 1MB bị từ chối |
+| T6 | ToolLoopAgent: Gemini + `@ai-sdk/mcp` client, `stopWhen: isStepCount(15)`, `toolApproval: { propose_a11y_patch: 'user-approval' }` | Bounded agent + approval gate | `src/agent/agent.ts` | Agent dừng đúng ≤ 15 bước |
+| T7 | CLI duyệt patch: hiện diff, hỏi y/n, giữ nguyên lịch sử hội thoại qua các vòng duyệt (`result.responseMessages`) | Human-in-the-loop | `src/agent/cli.ts` | Từ chối → file không đổi |
+| T8 | Báo cáo kết quả (Markdown): secret, vi phạm WCAG, patch đã duyệt / bị từ chối | Report | `src/agent/report.ts` | Report đúng định dạng |
+| T9 | Test: Vitest cho 3 tool + agent dùng mock model (`MockLanguageModelV3`) | Test coverage | `test/*.test.ts` | `npm test` |
+| T10 | Kiểm chứng thật (Gemini thật trên `apps/web`) + bằng chứng + `AI_FAILURE_AUDIT` + job CI | Verification | `docs/homework/hw2-*.md`, `docs/evidence/hw2-*/` | Chạy toàn bộ pipeline |
+
+### Kế hoạch commit (10)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose Homework 2 a11y dev agent` | Kế hoạch |
+| 2 | `chore(a11y-agent): scaffold MCP v2 server package` | T1 |
+| 3 | `feat(a11y-agent): AST + regex scan_env_secrets tool` | T2 |
+| 4 | `feat(a11y-agent): Playwright audit_wcag_route tool` | T3 |
+| 5 | `feat(a11y-agent): mutating propose_a11y_patch with unified diff` | T4 |
+| 6 | `feat(a11y-agent): path sandbox and origin-guarded HTTP transport` | T5 |
+| 7 | `feat(a11y-agent): bounded ToolLoopAgent with approval gate` | T6 |
+| 8 | `feat(a11y-agent): approval CLI and markdown report` | T7, T8 |
+| 9 | `test(a11y-agent): tool and mock-model agent coverage` | T9 |
+| 10 | `docs(hw2): verify Homework 2 and record evidence` | T10 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| Regex báo nhầm secret trong comment / tên biến (bài học #11, #13 của 2.1) | Dùng AST: chỉ xét node `PropertyAccessExpression` thật; regex chỉ áp lên string literal |
+| Agent tự ghi file sai / phá code | Tool mutating luôn qua `toolApproval: 'user-approval'`; kiểm tra cú pháp TSX trước khi ghi; patch dạng unified diff để người duyệt đọc được |
+| Path traversal (`../../.env`) qua tham số tool | Resolve tuyệt đối + kiểm tra nằm trong repo root; chặn `.env*`, `node_modules`, `.git` |
+| Agent chạy vòng lặp vô hạn / tốn quota Gemini | `stopWhen: isStepCount(15)` |
+| Mất lịch sử hội thoại giữa các vòng duyệt (lỗi #19 của 2.2) | Nối `result.responseMessages` vào messages trước khi gửi quyết định duyệt |
+| Chrome sandbox khi chạy bằng root (CI / container) | Cờ `A11Y_BROWSER_NO_SANDBOX=true` chỉ bật khi cần |
