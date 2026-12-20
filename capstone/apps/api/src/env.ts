@@ -16,7 +16,8 @@ export const ServerEnvSchema = z.object({
     .transform((value) => value.split(',').map((origin) => origin.trim()))
     .pipe(z.array(z.string().refine(isWebOrigin, { error: 'expected an origin such as https://example.com' }))),
   FIREBASE_PROJECT_ID: z.string().min(1),
-  GOOGLE_APPLICATION_CREDENTIALS: z.string().min(1),
+  /** Không còn bắt buộc: verifyIdToken chỉ cần FIREBASE_PROJECT_ID. */
+  GOOGLE_APPLICATION_CREDENTIALS: z.string().min(1).optional(),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1),
   CLOUDINARY_API_KEY: z.string().min(1),

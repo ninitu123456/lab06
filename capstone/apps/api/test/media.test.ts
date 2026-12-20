@@ -11,7 +11,8 @@ const JPEG = b64(0xff, 0xd8, 0xff, 0xe0);
 const MP4 = b64(0, 0, 0, 0x20, ...[...'ftypisom'].map((c) => c.charCodeAt(0)));
 const EXE = b64(0x4d, 0x5a, 0x90, 0x00);
 
-const sign = (body: unknown, token: string = TOKENS.tu) =>
+// supertest .send() nhận string | object (không nhận unknown).
+const sign = (body: object, token: string = TOKENS.tu) =>
   request(app).post('/api/v2/media/sign').set('Authorization', `Bearer ${token}`).send(body);
 
 describe('POST /api/v2/media/sign', () => {

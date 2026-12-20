@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/react';
+import { useEffect } from 'react';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -7,6 +9,11 @@ export default function RouteErrorPage() {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   const title = notFound ? 'Không tìm thấy trang' : 'Đã có lỗi xảy ra';
   useDocumentTitle(title);
+
+  // Router tự bắt lỗi render/lazy -> Sentry.ErrorBoundary không thấy -> phải gửi tay (404 thì không).
+  useEffect(() => {
+    if (!notFound) Sentry.captureException(error);
+  }, [error, notFound]);
 
   return (
     <main id="main" className="error-page">

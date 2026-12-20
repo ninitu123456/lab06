@@ -5,6 +5,7 @@ import {
   DossierPatchSchema,
   type DossierRecord,
 } from '../domain/dossier.js';
+import { idParam } from '../lib/params.js';
 import type { Publisher } from '../lib/pusher.js';
 import { requireUser } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -42,7 +43,7 @@ export function createDossierRouter({ repo, authGuard, publisher }: DossierRoute
   });
 
   router.get('/:id', async (req, res) => {
-    res.json(await findOr404(req.params.id));
+    res.json(await findOr404(idParam(req)));
   });
 
   // Ghi: phải có Firebase Bearer token; authorUid lấy từ token, KHÔNG từ body.
@@ -56,9 +57,9 @@ export function createDossierRouter({ repo, authGuard, publisher }: DossierRoute
 
   router.patch('/:id', authGuard, async (req, res) => {
     const user = requireUser(req);
-    await findOwned(req.params.id, user.uid);
+    const dossier = await findOwned(idParam(req), user.uid);
     const patch = DossierPatchSchema.parse(req.body);
-    const updated = await repo.update(req.params.id, patch);
+    const updated = await repo.update(dossier._id, patch);
     if (!updated) throw new HttpError(404, 'Dossier not found');
     await publisher.publish(DOSSIER_CHANNEL, 'dossier.updated', { id: updated._id });
     res.json(updated);
@@ -66,7 +67,7 @@ export function createDossierRouter({ repo, authGuard, publisher }: DossierRoute
 
   router.delete('/:id', authGuard, async (req, res) => {
     const user = requireUser(req);
-    const dossier = await findOwned(req.params.id, user.uid);
+    const dossier = await findOwned(idParam(req), user.uid);
     await repo.remove(dossier._id);
     await publisher.publish(DOSSIER_CHANNEL, 'dossier.deleted', { id: dossier._id });
     res.json({ ok: true, id: dossier._id });

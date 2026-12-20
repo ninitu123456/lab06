@@ -1,0 +1,170 @@
+name: S3T Pulse CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'capstone/**'
+      - '.github/workflows/s3t-pulse.yml'
+  pull_request:
+    paths:
+      - 'capstone/**'
+      - '.github/workflows/s3t-pulse.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulse-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  # ===== Stage 1: chất lượng từng package (song song) =====
+  quality:
+    name: pulse · ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            dir: capstone/apps/web
+            build: true
+          - name: api
+            dir: capstone/apps/api
+            build: false
+          - name: mcp-audit
+            dir: capstone/packages/mcp-audit
+            build: false
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - if: matrix.build
+        run: npm run build
+
+  # ===== Stage 2a: Playwright + axe trên bản build thật (API mock, không cần secret) =====
+  e2e:
+    name: pulse · Playwright + axe
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            capstone/apps/web/package-lock.json
+            capstone/tests/e2e/package-lock.json
+      - run: npm ci
+        working-directory: capstone/apps/web
+      - run: npm ci
+        working-directory: capstone/tests/e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: capstone/tests/e2e
+      - run: npm test
+        working-directory: capstone/tests/e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-playwright-report
+          path: capstone/tests/e2e/playwright-report
+          retention-days: 7
+
+  # ===== Stage 2b: Lighthouse >= 95 cho 4 hạng mục =====
+  lighthouse:
+    name: pulse · Lighthouse CI (>= 95)
+    needs: quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: capstone/apps/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: capstone/apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx lhci autorun --upload.target=temporary-public-storage
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-lighthouse
+          path: capstone/apps/web/.lighthouseci
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ===== Stage 3: deploy web lên Vercel (API: Railway tự deploy sau khi CI xanh) =====
+  deploy-web:
+    name: pulse · deploy web to Vercel
+    needs: [e2e, lighthouse]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'pulse-production' || 'pulse-preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.PULSE_VERCEL_PROJECT_ID }}
+      VERCEL_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      PROD_FLAG: ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Chạy ở repo root: project Vercel đặt Root Directory = capstone/apps/web.
+      - name: Pull Vercel settings + env (VITE_*)
+        run: npx --yes vercel@latest pull --yes --environment=$VERCEL_ENV --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Build (upload hidden source maps to Sentry, then delete them)
+        run: npx --yes vercel@latest build $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.PULSE_SENTRY_PROJECT }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+      - name: Deploy prebuilt output
+        id: deploy
+        run: |
+          url=$(npx --yes vercel@latest deploy --prebuilt $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Deployed web to $VERCEL_ENV: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # ===== Stage 4: smoke test trên domain production =====
+  smoke:
+    name: pulse · smoke test (web + API through rewrite)
+    needs: deploy-web
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      WEB_URL: ${{ vars.PULSE_WEB_URL }}
+    steps:
+      - name: Web serves the SPA and llms.txt
+        run: |
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$WEB_URL/" | grep -q '<div id="root">'
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors "$WEB_URL/llms.txt" | grep -q 'WebMCP tools'
+      - name: API is healthy behind /api rewrite (Vercel -> Railway)
+        run: |
+          curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$WEB_URL/api/health" | tee health.json
+          grep -q '"ok":true' health.json
+          echo "### Smoke OK: $WEB_URL" >> "$GITHUB_STEP_SUMMARY"

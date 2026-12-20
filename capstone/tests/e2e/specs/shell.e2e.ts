@@ -12,6 +12,8 @@ test.describe('app shell', () => {
   test('the first Tab reaches the skip link, which moves focus to <main>', async ({ page }) => {
     await mockApi(page);
     await page.goto('/');
+    // Route lazy (commit 14): chờ trang thật thay cho màn "Đang tải…" rồi mới bấm Tab.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: 'Bỏ qua tới nội dung chính' });
     await expect(skip).toBeFocused();

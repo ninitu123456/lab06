@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { derivePosterUrl, ReelCreateSchema, type ReelRecord } from '../domain/reel.js';
+import { idParam } from '../lib/params.js';
 import { requireUser } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import type { ReelRepository } from '../repositories/reelRepository.js';
@@ -25,7 +26,7 @@ export function createReelRouter({ repo, authGuard }: ReelRouterDeps) {
   });
 
   router.get('/:id', async (req, res) => {
-    res.json(await findOr404(req.params.id));
+    res.json(await findOr404(idParam(req)));
   });
 
   // Video đã nằm trên Cloudinary (signed upload); ở đây chỉ lưu metadata + telemetry.
@@ -42,7 +43,7 @@ export function createReelRouter({ repo, authGuard }: ReelRouterDeps) {
 
   router.delete('/:id', authGuard, async (req, res) => {
     const user = requireUser(req);
-    const reel = await findOr404(req.params.id);
+    const reel = await findOr404(idParam(req));
     if (reel.authorUid !== user.uid) throw new HttpError(403, 'Only the author can delete this reel');
     await repo.remove(reel._id);
     res.json({ ok: true, id: reel._id });

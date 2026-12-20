@@ -1,30 +1,32 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter } from 'react-router';
-import AgentPage from '../pages/AgentPage';
-import DossierListPage from '../pages/DossierListPage';
-import DossierPage from '../pages/DossierPage';
-import HomePage from '../pages/HomePage';
-import NotFoundPage from '../pages/NotFoundPage';
-import PetitionPage from '../pages/PetitionPage';
-import ReelsPage from '../pages/ReelsPage';
-import TrackerPage from '../pages/TrackerPage';
 import RootLayout from './RootLayout';
 import RouteErrorPage from './RouteErrorPage';
 
-/** React Router v7 (data mode): 1 layout chung + route con cho từng module. */
+/** Code splitting: mỗi trang là 1 chunk riêng, chỉ tải khi người dùng mở trang đó. */
+const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default });
+
+/** React Router v7 (data mode): 1 layout chung + route con lazy cho từng module. */
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
+    // Hiện trong lúc tải chunk của trang đầu tiên.
+    hydrateFallbackElement: (
+      <p className="route-loading" role="status">
+        Đang tải S3T Pulse…
+      </p>
+    ),
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'dossiers', element: <DossierListPage /> },
-      { path: 'dossier/:id', element: <DossierPage /> },
-      { path: 'reels', element: <ReelsPage /> },
-      { path: 'petition', element: <PetitionPage /> },
-      { path: 'tracker', element: <TrackerPage /> },
-      { path: 'agent', element: <AgentPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { index: true, lazy: page(() => import('../pages/HomePage')) },
+      { path: 'dossiers', lazy: page(() => import('../pages/DossierListPage')) },
+      { path: 'dossier/:id', lazy: page(() => import('../pages/DossierPage')) },
+      { path: 'reels', lazy: page(() => import('../pages/ReelsPage')) },
+      { path: 'petition', lazy: page(() => import('../pages/PetitionPage')) },
+      { path: 'tracker', lazy: page(() => import('../pages/TrackerPage')) },
+      { path: 'agent', lazy: page(() => import('../pages/AgentPage')) },
+      { path: '*', lazy: page(() => import('../pages/NotFoundPage')) },
     ],
   },
 ]);
