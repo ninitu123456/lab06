@@ -81,3 +81,6 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 - Exercise: tối đa 3 commit (0.1–0.2 theo luật cũ 5 commit; 3.2 dùng 2 commit). Homework: đúng 10 commit mỗi bài. Bonus A1–A4: cũng 10 commit mỗi bài, tài liệu ở `docs/bonus/`. Luôn: commit 1 = `TASK_DECOMPOSITION`, commit cuối = kiểm chứng thật + bằng chứng + `AI_FAILURE_AUDIT`.
 - Mọi lỗi/hallucination của AI phải được ghi vào `AI_FAILURE_AUDIT.md` (4 phần: prompt, output sai, root cause, bản sửa đã kiểm chứng + hash commit).
 - PR mô tả: thay đổi gì, vì sao, đã chạy lệnh kiểm chứng nào, ảnh chụp nếu đổi UI.
+
+## Mini project S3T Pulse (`capstone/`)
+- Có AGENTS.md riêng tại `capstone/AGENTS.md` (ưu tiên trong thư mục đó). Kế hoạch 15 commit: mục "MINI PROJECT" trong `TASK_DECOMPOSITION.md`.
