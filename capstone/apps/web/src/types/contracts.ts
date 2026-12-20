@@ -59,6 +59,15 @@ export const PetitionSchema = z.object({
   signatureCount: z.number().int().min(0),
   goal: z.number().int().positive(),
 });
+export const PetitionListSchema = z.array(PetitionSchema);
 export type Petition = z.infer<typeof PetitionSchema>;
+
+/** Payload Pusher `pulse-petitions` / `signature.count` (phát từ change stream). */
+export const PetitionSignatureEventSchema = z.object({
+  id: z.string().min(1),
+  signatureCount: z.number().int().min(0),
+});
+
+export const MySignatureSchema = z.object({ signed: z.boolean() });
 
 export const ApiErrorBodySchema = z.object({ error: z.string() });

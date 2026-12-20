@@ -1,0 +1,76 @@
+/* ===== Petition (commit 8) ===== */
+.petition-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space);
+}
+
+.petition-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.petition-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.petition-card__text {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--color-text-muted);
+}
+
+.petition-card__count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.petition-card__count strong {
+  font-size: 1.5rem;
+}
+
+.petition-card__progress {
+  width: 100%;
+  height: 0.875rem;
+  accent-color: var(--color-primary);
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.live-badge::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.live-badge--on::before {
+  background: #16a34a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-badge--on::before {
+    animation: live-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}

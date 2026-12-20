@@ -3,12 +3,14 @@ import { createCloudinarySigner } from '../src/lib/cloudinary.js';
 import { createSafePublisher } from '../src/lib/pusher.js';
 import { createAuthGuard } from '../src/middleware/auth.js';
 import { createMemoryDossierRepository } from '../src/repositories/memoryDossierRepository.js';
+import { createMemoryPetitionRepository } from '../src/repositories/memoryPetitionRepository.js';
 
 /** Giá trị GIẢ chỉ dùng cho test — không phải secret thật. */
 export const TEST_SECRET = 'test-secret-not-real';
 export const TEST_NOW_MS = 1_765_600_000_000;
+export const PETITION_ID = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 
-/** 2 người dùng giả để test quyền tác giả. */
+/** 2 người dùng giả để test quyền tác giả / ký trùng. */
 export const TOKENS = { tu: 'token-tu', other: 'token-other' } as const;
 
 export interface PublishedEvent {
@@ -20,6 +22,9 @@ export interface PublishedEvent {
 export function buildTestApp(overrides: Partial<AppDeps> = {}) {
   const published: PublishedEvent[] = [];
   const dossiers = createMemoryDossierRepository(() => new Date('2026-12-20T08:00:00.000Z'));
+  const petitions = createMemoryPetitionRepository([
+    { _id: PETITION_ID, title: 'Petition thử nghiệm', description: 'Dữ liệu test', signatureCount: 0, goal: 3 },
+  ]);
 
   const app = createApp({
     authGuard: createAuthGuard(async (token) => {
@@ -35,8 +40,9 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
       published.push({ channel, event, data });
     }),
     dossiers,
+    petitions,
     ...overrides,
   });
 
-  return { app, dossiers, published };
+  return { app, dossiers, petitions, published };
 }

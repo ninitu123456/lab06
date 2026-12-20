@@ -4,8 +4,10 @@ import type { Publisher } from './lib/pusher.js';
 import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import type { DossierRepository } from './repositories/dossierRepository.js';
+import type { PetitionRepository } from './repositories/petitionRepository.js';
 import { createDossierRouter } from './routes/dossiers.js';
 import { createMediaRouter } from './routes/media.js';
+import { createPetitionRouter } from './routes/petitions.js';
 
 export interface AppDeps {
   /** Firebase Bearer guard (test truyền guard giả). */
@@ -16,6 +18,8 @@ export interface AppDeps {
   publisher: Publisher;
   /** Lưu trữ hồ sơ (Mongo khi chạy thật, in-memory khi test). */
   dossiers: DossierRepository;
+  /** Lưu trữ petition + chữ ký. */
+  petitions: PetitionRepository;
 }
 
 /** Factory: mọi phụ thuộc được inject -> test bằng supertest không cần MongoDB/Firebase/Cloudinary/Pusher thật. */
@@ -40,6 +44,7 @@ export function createApp(deps: AppDeps) {
     '/api/v2/dossiers',
     createDossierRouter({ repo: deps.dossiers, authGuard: deps.authGuard, publisher: deps.publisher }),
   );
+  app.use('/api/v2/petitions', createPetitionRouter({ repo: deps.petitions, authGuard: deps.authGuard }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
