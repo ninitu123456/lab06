@@ -8,6 +8,7 @@ import { createAuthGuard } from './middleware/auth.js';
 import { startPetitionStream } from './realtime/petitionStream.js';
 import { createMongoDossierRepository } from './repositories/mongoDossierRepository.js';
 import { createMongoPetitionRepository, prepareMongoPetitions } from './repositories/mongoPetitionRepository.js';
+import { createMongoReelRepository } from './repositories/mongoReelRepository.js';
 
 const env = loadEnv(process.env);
 
@@ -29,6 +30,7 @@ const app = createApp({
   publisher,
   dossiers: createMongoDossierRepository(),
   petitions: createMongoPetitionRepository(),
+  reels: createMongoReelRepository(),
 });
 
 // Mongoose 8: không còn useNewUrlParser / useUnifiedTopology, không callback.

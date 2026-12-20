@@ -38,6 +38,7 @@ export const TelemetryFrameSchema = z.object({
   recoilX: z.number(),
   recoilY: z.number(),
 });
+export type TelemetryFrame = z.infer<typeof TelemetryFrameSchema>;
 
 export const ReelSchema = z.object({
   _id: z.string().min(1),
@@ -47,10 +48,18 @@ export const ReelSchema = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   durationSec: z.number().positive(),
-  telemetry: z.array(TelemetryFrameSchema),
+  telemetry: z.array(TelemetryFrameSchema).max(3600),
 });
 export const ReelListSchema = z.array(ReelSchema);
 export type Reel = z.infer<typeof ReelSchema>;
+
+/** Danh sách reel không kèm telemetry (tải nhanh); chi tiết mới có telemetry. */
+export const ReelSummarySchema = ReelSchema.omit({ telemetry: true });
+export const ReelSummaryListSchema = z.array(ReelSummarySchema);
+export type ReelSummary = z.infer<typeof ReelSummarySchema>;
+
+export const ReelInputSchema = ReelSchema.omit({ _id: true, posterUrl: true });
+export type ReelInput = z.infer<typeof ReelInputSchema>;
 
 export const PetitionSchema = z.object({
   _id: z.string().min(1),

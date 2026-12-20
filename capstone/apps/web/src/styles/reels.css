@@ -1,0 +1,108 @@
+/* ===== Reels + HUD (commit 9) ===== */
+.reels-layout {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+@container shell (min-width: 56rem) {
+  .reels-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.reel-player {
+  margin: 0;
+}
+
+.reel-player__stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.reel-player__stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  margin: 0 auto;
+}
+
+/* Phủ lên video nhưng không chặn click vào thanh điều khiển. */
+.reel-hud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.reel-player__caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.reel-player__caption strong {
+  color: var(--color-text);
+  font-size: 1.125rem;
+}
+
+.reel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reel-thumb {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reel-thumb[aria-current='true'] {
+  border: 2px solid var(--color-primary);
+}
+
+.reel-thumb img {
+  width: 96px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+
+.reel-thumb small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+}
+
+.checkbox input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
