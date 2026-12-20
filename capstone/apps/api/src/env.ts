@@ -17,6 +17,16 @@ export const ServerEnvSchema = z.object({
     .pipe(z.array(z.string().refine(isWebOrigin, { error: 'expected an origin such as https://example.com' }))),
   FIREBASE_PROJECT_ID: z.string().min(1),
   GOOGLE_APPLICATION_CREDENTIALS: z.string().min(1),
+
+  CLOUDINARY_CLOUD_NAME: z.string().min(1),
+  CLOUDINARY_API_KEY: z.string().min(1),
+  CLOUDINARY_API_SECRET: z.string().min(1),
+  CLOUDINARY_FOLDER: z.string().min(1).default('s3t-pulse'),
+
+  PUSHER_APP_ID: z.string().min(1),
+  PUSHER_KEY: z.string().min(1),
+  PUSHER_SECRET: z.string().min(1),
+  PUSHER_CLUSTER: z.string().min(1),
 });
 
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;

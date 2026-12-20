@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { createCloudinarySigner } from '../src/lib/cloudinary.js';
+import { createSafePublisher } from '../src/lib/pusher.js';
 import { createAuthGuard } from '../src/middleware/auth.js';
 
 // Guard giả: chỉ 'token-tu' hợp lệ (thay cho Firebase Admin trong test).
@@ -9,7 +11,11 @@ const authGuard = createAuthGuard(async (token) => {
   return { uid: 'uid-tu', email: 'tu@example.com', name: 'tu_test' };
 });
 
-const app = createApp({ authGuard });
+const app = createApp({
+  authGuard,
+  signMedia: createCloudinarySigner({ cloudName: 'c', apiKey: 'k', apiSecret: 'not-a-real-secret', folder: 's3t-pulse' }),
+  publisher: createSafePublisher(async () => {}),
+});
 
 describe('s3t-pulse-api', () => {
   it('GET /api/health is public', async () => {
