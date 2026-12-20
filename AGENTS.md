@@ -84,3 +84,5 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng các bước trên; PR chỉ
 
 ## Mini project S3T Pulse (`capstone/`)
 - Có AGENTS.md riêng tại `capstone/AGENTS.md` (ưu tiên trong thư mục đó). Kế hoạch 15 commit: mục "MINI PROJECT" trong `TASK_DECOMPOSITION.md`.
+- Tổng quan, cách chạy, rubric: `capstone/README.md`. Live: https://s3t-pulse.vercel.app. CI: `.github/workflows/s3t-pulse.yml`.
+- Trước khi commit trong `capstone/`: chạy đủ `npm run typecheck`, `npm run lint`, `npm test` của package đã sửa (không chỉ `npm test` — xem AI audit #68, #69).

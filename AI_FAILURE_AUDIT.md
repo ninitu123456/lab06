@@ -950,3 +950,122 @@ it('returns signature', async () => {
 | (3) Root cause | Viết theo trí nhớ về API rộng hơn kiểu thật của thư viện, hoặc quên rằng Playwright nạp file test hai lần. |
 | (4) Verified manual fix | Sửa theo đúng kiểu của thư viện, không tắt quy tắc nào. |
 | Commit fix | Sửa trước khi commit |
+
+
+
+### Entry #65 — Parameter property bị `erasableSyntaxOnly` chặn
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 4 (P3) |
+| Nhóm lỗi (Slide 29) | Khác — TypeScript config drift |
+| (1) Prompt issued | "Viết `ApiError` cho `apiClient.ts` của capstone web, TS strict." |
+| (2) Faulty AI output | `constructor(message: string, readonly status: number)` → `TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled`. |
+| (3) Root cause | AI viết theo thói quen TS cũ; tsconfig của Vite 8 bật `erasableSyntaxOnly` (chỉ cho cú pháp xoá được khi bỏ kiểu), parameter property sinh code JS nên bị cấm. |
+| (4) Verified manual fix | Khai báo `readonly status: number;` thành field và gán trong constructor; `npm run build` qua. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `0b35495` |
+
+### Entry #66 — `vi.fn()` làm mất chữ ký generic của `requestUserInteraction`
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 11 (P10, WebMCP) |
+| Nhóm lỗi (Slide 29) | Loose API Mocking |
+| (1) Prompt issued | "Test `requestConsent` bọc dialog trong `client.requestUserInteraction` khi agent cung cấp." |
+| (2) Faulty AI output | `const requestUserInteraction = vi.fn(<T,>(cb: () => Promise<T>) => cb());` → `TS2322: Mock<...> is not assignable ... 'unknown' is not assignable to type 'T'`. |
+| (3) Root cause | Kiểu `Mock` của Vitest không giữ được hàm generic; kiểu trả về bị suy thành `Promise<unknown>`. |
+| (4) Verified manual fix | Dùng hàm generic thật + biến đếm số lần gọi; `npm run build` và `npm test` qua. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `b5c4bd5` |
+
+### Entry #67 — Form hồ sơ tràn ngang 24px ở 320px
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 7 (CSS), phát hiện ở commit 13 |
+| Nhóm lỗi (Slide 29) | Khác — WCAG 1.4.10 Reflow |
+| (1) Prompt issued | "Viết CSS cho form hồ sơ có ô upload ảnh bằng chứng." |
+| (2) Faulty AI output | `<fieldset class="uploader">` + `input[type=file]` không giới hạn bề rộng. Playwright: `scrollWidth - innerWidth = 24` ở `/dossier/:id` (chỉ trang của tác giả). |
+| (3) Root cause | `<fieldset>` mặc định `min-inline-size: min-content`; ô chọn file có bề rộng nội tại ~250px; cộng padding vượt 320px. Test thủ công trên desktop không thấy. |
+| (4) Verified manual fix | `.uploader { min-inline-size: 0 }`, `input[type=file] { width: 100%; min-width: 0; max-width: 100% }`; E2E 31/31. |
+| Commit fix | `17d6eaf` |
+
+### Entry #68 — API chỉ chạy `npm test`, lỗi typecheck/lint tồn tại từ commit 6–9
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 6–9, phát hiện ở commit 14 |
+| Nhóm lỗi (Slide 29) | Khác — Static checks |
+| (1) Prompt issued | Hướng dẫn từng commit của API chỉ yêu cầu chạy `npm install` + `npm test`. |
+| (2) Faulty AI output | `req.params.id` sau `authGuard` có kiểu `string \| string[] \| undefined` (TS2345 × 7); `supertest.send(body: unknown)` (TS2345); destructure `_secret`, `_key` không dùng (`no-unused-vars`). |
+| (3) Root cause | Vitest không kiểm tra kiểu. Khi có middleware đứng trước handler, type Express 5 không suy ra params từ chuỗi route; ESLint của API không bỏ qua biến có tiền tố `_`. |
+| (4) Verified manual fix | Helper `idParam(req)` (chỉ nhận chuỗi, còn lại → 404), `body: object`, hàm `without()` cho test env; thêm job `quality` chạy typecheck + lint cho cả 3 package. |
+| Commit fix | `65b9dbb` |
+
+### Entry #69 — Đọc ref trong lúc render (`react-hooks/refs`) làm job web đỏ
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 11, phát hiện ở CI commit 14 |
+| Nhóm lỗi (Slide 29) | Deprecated React patterns |
+| (1) Prompt issued | "Đăng ký tool WebMCP 1 lần, đọc trạng thái đăng nhập lúc tool chạy." |
+| (2) Faulty AI output | `useMemo(() => createPulseTools({ isSignedIn: () => authRef.current.status === 'signedIn', ... }))` → `Cannot access refs during render` (eslint-plugin-react-hooks v7, React Compiler rules). |
+| (3) Root cause | Mẫu "latest ref" cũ; rule mới cấm truyền closure đọc ref vào hàm gọi trong lúc render. Ở máy chỉ chạy `test`/`build`, chưa chạy `lint` cho web. |
+| (4) Verified manual fix | Bỏ ref, đưa `auth` vào deps của `useMemo`; tool được tạo lại và đăng ký lại (bản cũ gỡ qua `AbortSignal`). Lint 0 lỗi, E2E WebMCP 4/4. |
+| Commit fix | `d4f77c1` |
+
+### Entry #70 — Test skip link bấm Tab khi route lazy chưa tải xong
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 14 (code splitting) |
+| Nhóm lỗi (Slide 29) | Khác — Flaky test |
+| (1) Prompt issued | "Tách code theo route bằng `lazy` để giảm bundle." |
+| (2) Faulty AI output | Test cũ `goto('/')` rồi bấm `Tab` ngay → skip link `inactive` (5s timeout). |
+| (3) Root cause | Với route lazy, trang hiện `hydrateFallbackElement` trong lúc tải chunk; layout (có skip link) chưa có trong DOM khi phím Tab được gửi. |
+| (4) Verified manual fix | Chờ `<h1>` hiển thị trước khi bấm Tab (giống các test khác); 31/31. |
+| Commit fix | `65b9dbb` |
+
+### Entry #71 — Firebase Admin `applicationDefault()` làm API chết trên Railway
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 5, phát hiện khi deploy |
+| Nhóm lỗi (Slide 29) | Storage / secret handling |
+| (1) Prompt issued | "Firebase Admin v10+ Bearer guard cho Express." |
+| (2) Faulty AI output | `initializeApp({ credential: applicationDefault(), projectId })` + env bắt buộc `GOOGLE_APPLICATION_CREDENTIALS` (file service account). Railway log: `Missing/invalid env vars ... GOOGLE_APPLICATION_CREDENTIALS`, deploy CRASHED. |
+| (3) Root cause | `verifyIdToken` chỉ cần `projectId` để tải public key của Google; service account là thừa và buộc phải đưa một file bí mật lên server. |
+| (4) Verified manual fix | `initializeApp({ projectId })`, biến credentials thành tuỳ chọn; production: `/api/health` 200, đăng nhập và ký petition chạy. |
+| Commit fix | `65b9dbb` |
+
+### Entry #72 — WebMCP: API trong ghi nhớ của AI đã lỗi thời
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 11 (P10) |
+| Nhóm lỗi (Slide 29) | MCP Spec Drift |
+| (1) Prompt issued | "WebMCP tools có `requestUserInteraction` cho thao tác ghi." |
+| (2) Faulty AI output | Bản nháp dùng `navigator.modelContext.provideContext(...)` và giả định `agent.requestUserInteraction` luôn có. |
+| (3) Root cause | Spec còn thay đổi: tài liệu Chrome hiện dùng `document.modelContext.registerTool(tool, { signal })`, có `consequentialHint`, không còn nhắc `requestUserInteraction`. |
+| (4) Verified manual fix | Đọc tài liệu Chrome trước khi viết; dò cả `document`/`navigator`; tool ghi gắn `consequentialHint` **và** luôn hiện dialog của trang (bọc trong `requestUserInteraction` nếu agent có); nút đồng ý chỉ nhận `isTrusted`. E2E stub `document.modelContext`: 5 tool đăng ký, đường agent vẫn cần đồng ý. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở `b5c4bd5` |
+
+### Entry #73 — Deploy: token Vercel cũ và Railway bỏ qua commit sau khi Re-run
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — commit 14 (P13) |
+| Nhóm lỗi (Slide 29) | Khác — Deploy config |
+| (1) Prompt issued | "Workflow deploy web lên Vercel, API lên Railway có Wait for CI." |
+| (2) Faulty AI output | (a) Dùng lại `VERCEL_TOKEN` của HW3 → `Project not found` dù Project ID và Team ID đúng (đã đối chiếu qua Vercel API). (b) Nói "CI xanh thì Railway tự deploy" → 2 deploy của commit 14 bị SKIPPED vì lần push đầu CI đỏ; *Re-run* trên GitHub không kích hoạt lại Railway, smoke `/api/health` 404 (`Application not found`). |
+| (3) Root cause | (a) Token cũ không có quyền với project mới tạo. (b) Railway quyết định deploy/skip tại thời điểm push, không theo dõi lần chạy lại. |
+| (4) Verified manual fix | Tạo token mới phạm vi team; chạy *Deploy Latest Commit* cho `pulse-api` → SUCCESS, `/api/health` 200 qua Vercel. Ghi giới hạn này vào `capstone/README.md` và `capstone/AGENTS.md`. |
+| Commit fix | Cấu hình ngoài repo; tài liệu ở commit docs(pulse) |

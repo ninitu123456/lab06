@@ -854,3 +854,35 @@ Dữ liệu hồ sơ và trận đấu là **dữ liệu mẫu, hư cấu, trung
 | Agent tự ghi dữ liệu | WebMCP: mọi tool có tác dụng phụ phải qua `requestUserInteraction`; MCP: `toolApproval: 'user-approval'` + giới hạn 15 bước |
 | Lộ secret (phạt −20) | Secret chỉ ở `.env` (gitignore) / GitHub & Railway secrets; client chỉ có biến `VITE_*` public |
 | Nội dung liên quan người thật | Toàn bộ dữ liệu là mẫu hư cấu, trung lập |
+
+
+### Kết quả thực hiện (2026-12-20)
+
+| # | Commit thật | Hash | Task |
+|---|---|---|---|
+| 1 | docs(plan): decompose S3T Pulse mini project | `2c09972` | Kế hoạch ✅ |
+| 2 | chore(pulse-web): scaffold React 19 strict web app with router and tests | `6b493e2` | P1 ✅ |
+| 3 | feat(pulse-web): accessible app shell with landmarks, container drawer and themes | `074015e` | P2 ✅ |
+| 4 | feat(pulse-web): split context store, abortable data hooks and Zod contracts | `0b35495` | P3 ✅ |
+| 5 | chore(pulse-api): scaffold Express 5 API with Mongoose 8 and Firebase guard | `9f90869` | P4 ✅ |
+| 6 | feat(pulse-api): Cloudinary signed uploads with magic bytes and Pusher | `72035f4` | P5 ✅ |
+| 7 | feat(pulse): dossier routes with CRUD and form state machine | `ed0313d` | P6 ✅ |
+| 8 | feat(pulse): atomic petition signatures streamed live via change streams | `72f4f10` | P7 ✅ |
+| 9 | feat(pulse-web): 60fps handcam reels and recoil telemetry HUD | `d86af6f` | P8 ✅ |
+| 10 | feat(pulse-web): Man Dan FC crisis tracker | `4c11b91` | P9 ✅ |
+| 11 | feat(pulse-web): WebMCP tools behind user consent and llms.txt | `b5c4bd5` | P10 ✅ |
+| 12 | feat(pulse-mcp): MCP server v2 QA agent with bounded loop and approval | `beec9f0` | P11 ✅ |
+| 13 | test(pulse): Playwright accessibility and flow suite | `17d6eaf` | P12 ✅ |
+| 14 | ci(pulse): quality gates, Lighthouse, Sentry and staged deploy | `65b9dbb` | P13 ✅ |
+| 14b | fix(pulse-web): build WebMCP tools without reading refs during render | `d4f77c1` | Sửa lỗi CI bắt được (AI audit #69) |
+| 15 | docs(pulse): architecture, six-lab matrix, evidence and AI failure audit | commit này | P14 ✅ |
+
+**Tiêu chí hoàn thành**
+- [x] Live: https://s3t-pulse.vercel.app, `/api/health` 200 qua rewrite Vercel → Railway → Atlas
+- [x] CI 5 giai đoạn xanh: quality (3 package) → e2e + Lighthouse ≥ 95 → deploy → smoke
+- [x] axe 0 vi phạm WCAG 2.2 AA ở 7 trang × 2 theme; Reflow 320px
+- [x] WebMCP: tool ghi chỉ chạy sau khi người dùng bấm thật; MCP agent: `isStepCount(15)` + `toolApproval`
+- [x] 0 secret trong repo; secret server ở Railway/GitHub; client chỉ `VITE_*` public
+- [x] 9 lỗi AI ghi vào `AI_FAILURE_AUDIT.md` (Entry #65–#73)
+
+**Lệch so với kế hoạch:** thêm 1 commit sửa (`d4f77c1`) vì CI bắt lỗi lint — tổng 16 commit. Thay MongoDB local bằng Atlas M0 (Singapore) từ commit 8 để có replica set cho change stream.

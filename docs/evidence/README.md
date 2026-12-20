@@ -206,3 +206,14 @@ Tài liệu: [docs/bonus/a4-hardening.md](../bonus/a4-hardening.md). Tạo lại
 | [inp.txt](bonus-a4-hardening/inp.txt) | INP có và không gom cập nhật, 5 lần chạy mỗi kiểu |
 | [axe-results.txt](bonus-a4-hardening/axe-results.txt) | 7 màn hình × 2 theme: 0 vi phạm |
 | [vitest.txt](bonus-a4-hardening/vitest.txt), [playwright.txt](bonus-a4-hardening/playwright.txt), [static-checks.txt](bonus-a4-hardening/static-checks.txt) | Log test và kiểm tra tĩnh |
+
+
+## Mini project — S3T Pulse
+
+Kiểm chứng ngày 2026-12-20 trên bản production và CI. Chi tiết: [capstone-s3t-pulse/README.md](capstone-s3t-pulse/README.md) · Tổng quan dự án: [capstone/README.md](../../capstone/README.md).
+
+| Bằng chứng | Nội dung |
+|---|---|
+| https://s3t-pulse.vercel.app/api/health | `200 {"ok":true,"service":"s3t-pulse-api"}` qua Vercel rewrite → Railway → Atlas |
+| [S3T Pulse CI/CD](https://github.com/ninitu123456/lab06/actions/workflows/s3t-pulse.yml) | quality (web, api, mcp-audit) → Playwright + axe, Lighthouse ≥ 95 → deploy → smoke |
+| Test | web 127 Vitest · e2e 31 Playwright · mcp-audit 17 Vitest |
