@@ -217,3 +217,4 @@ Kiểm chứng ngày 2026-12-20 trên bản production và CI. Chi tiết: [caps
 | https://s3t-pulse.vercel.app/api/health | `200 {"ok":true,"service":"s3t-pulse-api"}` qua Vercel rewrite → Railway → Atlas |
 | [S3T Pulse CI/CD](https://github.com/ninitu123456/lab06/actions/workflows/s3t-pulse.yml) | quality (web, api, mcp-audit) → Playwright + axe, Lighthouse ≥ 95 → deploy → smoke |
 | Test | web 127 Vitest · e2e 31 Playwright · mcp-audit 17 Vitest |
+| [Ảnh 01–20](capstone-s3t-pulse/README.md#ảnh) | 19 ảnh PNG (terminal, UI, live, GitHub; ảnh 18 bị bỏ vì máy không có ffmpeg), tái tạo bằng `cd capstone/tests/e2e && npm run evidence` |

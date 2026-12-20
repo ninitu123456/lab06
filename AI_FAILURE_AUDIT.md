@@ -1069,3 +1069,29 @@ it('returns signature', async () => {
 | (3) Root cause | (a) Token cũ không có quyền với project mới tạo. (b) Railway quyết định deploy/skip tại thời điểm push, không theo dõi lần chạy lại. |
 | (4) Verified manual fix | Tạo token mới phạm vi team; chạy *Deploy Latest Commit* cho `pulse-api` → SUCCESS, `/api/health` 200 qua Vercel. Ghi giới hạn này vào `capstone/README.md` và `capstone/AGENTS.md`. |
 | Commit fix | Cấu hình ngoài repo; tài liệu ở commit docs(pulse) |
+
+### Entry #74 — Evidence S3T Pulse: Vite 8 chặn preview thứ hai dù khác cổng
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — ảnh bằng chứng (`npm run evidence`) |
+| Nhóm lỗi (Slide 29) | Khác — Tool version drift |
+| (1) Prompt issued | "Tạo ảnh PNG bằng chứng cho S3T Pulse: chạy lệnh thật (gồm `npm test` của e2e, `npx lhci autorun`) rồi chụp UI trên bản preview local." |
+| (2) Faulty AI output | `playwright.evidence.config.ts` bật preview evidence ở cổng 4176 và cho rằng khác cổng là đủ để chạy song song với preview 4175 của `npm test` và lhci. Lần chạy đầu: test 04 đỏ, `Error: Found another Vite preview process for this project at http://127.0.0.1:4176/ ... Pass --bypass-lock`, 16 test còn lại không chạy. |
+| (3) Root cause | Vite 8 ghi "command lock" trong `node_modules/.vite/lock` và từ chối tiến trình `preview` thứ hai của cùng project, bất kể cổng. AI dựa vào hành vi của Vite cũ, không đọc lại CLI của bản đang cài (8.4.4). |
+| (4) Verified manual fix | Đọc `scanCommandLocks` trong `vite/dist/node/cli.js`; thêm `--bypass-lock` chỉ cho preview của evidence (không ghi lock), không đụng lệnh của `npm test` và lhci. Chạy lại `npm run evidence`: `npm test` lồng bên trong 31/31 pass, lhci 3 URL × 3 lần chạy xong, 19 ảnh được tạo (ảnh 18 bỏ vì máy không có ffmpeg). |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở commit `docs(pulse): add screenshot evidence for S3T Pulse` |
+
+### Entry #75 — Evidence S3T Pulse: đoán sai nội dung trang GitHub Actions
+
+| Trường | Nội dung |
+|---|---|
+| Ngày | 2026-12-20 |
+| Exercise | Mini project S3T Pulse — ảnh bằng chứng (`npm run evidence`) |
+| Nhóm lỗi (Slide 29) | Hallucination — giả định giao diện bên ngoài |
+| (1) Prompt issued | "Chụp trang workflow s3t-pulse.yml, lần chạy mới nhất xanh (repo public, không đăng nhập)." |
+| (2) Faulty AI output | Ảnh 20 assert rằng trang hiện SHA 7 ký tự của run mới nhất (`getByText('53c6da6')`). Test đỏ: `element(s) not found`. |
+| (3) Root cause | Run mới nhất (#3) chạy thủ công, GitHub hiển thị `#3: by <user>` thay vì `Commit <sha>`. AI giả định mọi dòng đều có SHA mà không xem cây accessibility của trang. |
+| (4) Verified manual fix | Đọc `error-context.md` (snapshot ARIA); so dòng đầu danh sách theo tên truy cập `completed successfully: Run <run_number> of S3T Pulse CI/CD`, lấy `run_number`, `status`, `conclusion` từ GitHub REST API công khai. Chạy lại test 20: pass, ảnh khớp run #3 xanh. |
+| Commit fix | Sửa trước khi commit; bản đúng nằm ở commit `docs(pulse): add screenshot evidence for S3T Pulse` |
