@@ -10,6 +10,7 @@ export const EvidenceItemSchema = z.object({
   label: z.string().trim().min(1).max(120),
   mediaUrl: z.url().optional(),
 });
+export type EvidenceItem = z.infer<typeof EvidenceItemSchema>;
 
 export const DossierSchema = z.object({
   _id: z.string().min(1),
@@ -23,6 +24,12 @@ export const DossierSchema = z.object({
 });
 export const DossierListSchema = z.array(DossierSchema);
 export type Dossier = z.infer<typeof DossierSchema>;
+
+/** Dữ liệu form gửi lên POST/PATCH (khớp DossierCreateSchema của API). */
+export const DossierInputSchema = DossierSchema.pick({ title: true, summary: true, status: true }).extend({
+  evidence: z.array(EvidenceItemSchema).max(10),
+});
+export type DossierInput = z.infer<typeof DossierInputSchema>;
 
 export const TelemetryFrameSchema = z.object({
   /** Giây tính từ đầu video. */

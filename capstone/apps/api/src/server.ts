@@ -5,6 +5,7 @@ import { createCloudinarySigner } from './lib/cloudinary.js';
 import { createFirebaseVerifier } from './lib/firebaseAdmin.js';
 import { createPusherPublisher } from './lib/pusher.js';
 import { createAuthGuard } from './middleware/auth.js';
+import { createMongoDossierRepository } from './repositories/mongoDossierRepository.js';
 
 const env = loadEnv(process.env);
 
@@ -22,6 +23,7 @@ const app = createApp({
     secret: env.PUSHER_SECRET,
     cluster: env.PUSHER_CLUSTER,
   }),
+  dossiers: createMongoDossierRepository(),
 });
 
 // Mongoose 8: không còn useNewUrlParser / useUnifiedTopology, không callback.

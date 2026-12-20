@@ -1,21 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
-import { createCloudinarySigner } from '../src/lib/cloudinary.js';
-import { createSafePublisher } from '../src/lib/pusher.js';
-import { createAuthGuard } from '../src/middleware/auth.js';
+import { buildTestApp, TOKENS } from './helpers.js';
 
-// Guard giả: chỉ 'token-tu' hợp lệ (thay cho Firebase Admin trong test).
-const authGuard = createAuthGuard(async (token) => {
-  if (token !== 'token-tu') throw new Error('invalid');
-  return { uid: 'uid-tu', email: 'tu@example.com', name: 'tu_test' };
-});
-
-const app = createApp({
-  authGuard,
-  signMedia: createCloudinarySigner({ cloudName: 'c', apiKey: 'k', apiSecret: 'not-a-real-secret', folder: 's3t-pulse' }),
-  publisher: createSafePublisher(async () => {}),
-});
+const { app } = buildTestApp();
 
 describe('s3t-pulse-api', () => {
   it('GET /api/health is public', async () => {
@@ -36,7 +23,7 @@ describe('s3t-pulse-api', () => {
   });
 
   it('200 with the verified identity for a valid token', async () => {
-    const res = await request(app).get('/api/v2/me').set('Authorization', 'Bearer token-tu');
+    const res = await request(app).get('/api/v2/me').set('Authorization', `Bearer ${TOKENS.tu}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ uid: 'uid-tu', email: 'tu@example.com', name: 'tu_test' });
   });

@@ -1,31 +1,17 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
-import { createCloudinarySigner, SIGNATURE_TTL_SECONDS } from '../src/lib/cloudinary.js';
-import { createSafePublisher } from '../src/lib/pusher.js';
-import { createAuthGuard } from '../src/middleware/auth.js';
+import { SIGNATURE_TTL_SECONDS } from '../src/lib/cloudinary.js';
+import { buildTestApp, TEST_NOW_MS, TEST_SECRET, TOKENS } from './helpers.js';
 
-const SECRET = 'test-secret-not-real';
-const authGuard = createAuthGuard(async (token) => {
-  if (token !== 'token-tu') throw new Error('invalid');
-  return { uid: 'uid-tu' };
-});
+const { app } = buildTestApp();
 
-const app = createApp({
-  authGuard,
-  signMedia: createCloudinarySigner(
-    { cloudName: 'test-cloud', apiKey: '111111111111111', apiSecret: SECRET, folder: 's3t-pulse' },
-    () => 1_765_600_000_000,
-  ),
-  publisher: createSafePublisher(async () => {}),
-});
-
-const b64 = (...values: number[]) => Buffer.from(new Uint8Array([...values, ...new Array(16).fill(0)].slice(0, 16))).toString('base64');
+const b64 = (...values: number[]) =>
+  Buffer.from(new Uint8Array([...values, ...new Array(16).fill(0)].slice(0, 16))).toString('base64');
 const JPEG = b64(0xff, 0xd8, 0xff, 0xe0);
 const MP4 = b64(0, 0, 0, 0x20, ...[...'ftypisom'].map((c) => c.charCodeAt(0)));
 const EXE = b64(0x4d, 0x5a, 0x90, 0x00);
 
-const sign = (body: unknown, token = 'token-tu') =>
+const sign = (body: unknown, token: string = TOKENS.tu) =>
   request(app).post('/api/v2/media/sign').set('Authorization', `Bearer ${token}`).send(body);
 
 describe('POST /api/v2/media/sign', () => {
@@ -41,14 +27,14 @@ describe('POST /api/v2/media/sign', () => {
     expect(res.body).toMatchObject({
       cloudName: 'test-cloud',
       apiKey: '111111111111111',
-      timestamp: 1_765_600_000,
+      timestamp: TEST_NOW_MS / 1000,
       folder: 's3t-pulse/images',
       allowedFormats: 'jpg,png,webp',
       resourceType: 'image',
       ttl: SIGNATURE_TTL_SECONDS,
     });
     expect(res.body.signature).toMatch(/^[a-f0-9]{40,64}$/);
-    expect(JSON.stringify(res.body)).not.toContain(SECRET);
+    expect(JSON.stringify(res.body)).not.toContain(TEST_SECRET);
   });
 
   it('signs a video into the videos folder', async () => {

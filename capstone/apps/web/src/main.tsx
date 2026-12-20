@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { router } from './app/router';
 import { initTheme } from './app/theme';
+import { AuthProvider } from './auth/AuthProvider';
 import { PulseProvider } from './state/PulseStore';
 import './index.css';
+import './styles/forms.css';
 
 // Áp theme TRƯỚC khi render -> không nháy màu (không cần script inline, hợp CSP script-src 'self').
 initTheme();
@@ -15,8 +17,10 @@ if (!container) throw new Error('Root container #root missing in index.html');
 
 createRoot(container).render(
   <StrictMode>
-    <PulseProvider>
-      <RouterProvider router={router} />
-    </PulseProvider>
+    <AuthProvider>
+      <PulseProvider>
+        <RouterProvider router={router} />
+      </PulseProvider>
+    </AuthProvider>
   </StrictMode>,
 );

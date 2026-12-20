@@ -3,6 +3,8 @@ import type { SignMedia } from './lib/cloudinary.js';
 import type { Publisher } from './lib/pusher.js';
 import { requireUser } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import type { DossierRepository } from './repositories/dossierRepository.js';
+import { createDossierRouter } from './routes/dossiers.js';
 import { createMediaRouter } from './routes/media.js';
 
 export interface AppDeps {
@@ -10,8 +12,10 @@ export interface AppDeps {
   authGuard: RequestHandler;
   /** Ký upload Cloudinary (test truyền signer với secret giả). */
   signMedia: SignMedia;
-  /** Gửi sự kiện real-time (dùng từ commit 8). */
+  /** Gửi sự kiện real-time. */
   publisher: Publisher;
+  /** Lưu trữ hồ sơ (Mongo khi chạy thật, in-memory khi test). */
+  dossiers: DossierRepository;
 }
 
 /** Factory: mọi phụ thuộc được inject -> test bằng supertest không cần MongoDB/Firebase/Cloudinary/Pusher thật. */
@@ -32,6 +36,10 @@ export function createApp(deps: AppDeps) {
   });
 
   app.use('/api/v2/media', createMediaRouter(deps.authGuard, deps.signMedia));
+  app.use(
+    '/api/v2/dossiers',
+    createDossierRouter({ repo: deps.dossiers, authGuard: deps.authGuard, publisher: deps.publisher }),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);
