@@ -773,3 +773,84 @@ Tài liệu: `docs/homework/` · Bằng chứng: `docs/evidence/hw<n>-*/`. Commi
 | Theme tối chớp nền sáng khi tải trang | Đặt theme trước khi React chạy, bằng một file script nhỏ trong `<head>` |
 
 **Trạng thái:** ✅ Bonus A4 hoàn tất ngày 2026-12-17 (10 commit). Còn chờ `GOOGLE_GENERATIVE_AI_API_KEY` để chạy gợi ý mô tả với Gemini thật. Tài liệu: [docs/bonus/a4-hardening.md](docs/bonus/a4-hardening.md).
+
+
+
+
+---
+
+# MINI PROJECT — S3T Pulse: Verified Civic & Media Hub (Slide 40–44)
+
+**Mục tiêu:** Gộp kiến thức Lab 1 → Lab 6 vào một nền tảng full-stack có 2 track — **Track A #JusticeForHimassTanVuu** (Reels Handcam 60fps, Recoil Telemetry HUD, hồ sơ bằng chứng, petition `$inc` real-time) và **Track B Man Dan FC** (chuỗi thua, khoảng cách áp chót, phản ứng fan) — cùng **hệ 2 agent**: WebMCP trong trình duyệt (có xin đồng ý người dùng) và MCP Server v2 + ToolLoopAgent cho QA. Có CI, Sentry, deploy live. Làm một mình, đặt trong `capstone/` của repo `lab06`. Tổng **15 commit**.
+
+Dữ liệu hồ sơ và trận đấu là **dữ liệu mẫu, hư cấu, trung lập** (không thông tin cá nhân thật, không cáo buộc người thật). Video Reels tự sinh bằng `ffmpeg`, không dùng footage có bản quyền.
+
+### Kiến trúc 4 lớp (Slide 42)
+
+| Lớp | Công nghệ | Thư mục |
+|---|---|---|
+| Frontend | React 19 `createRoot`, React Router v7, TS strict (0 `any`), Zod, Split Context + `useReducer`, native `<dialog>` | `capstone/apps/web` |
+| Backend & Media API | Express 5 async, Firebase v10 Bearer (401), Cloudinary signed upload, Pusher, change streams | `capstone/apps/api` |
+| Data | MongoDB 8 (Mongoose 8): Post, Reel, Dossier, Petition; index `createdAt`, `clientRequestId` | Atlas, DB `s3t_pulse` |
+| Dual-Agent | WebMCP + `requestUserInteraction` + `/llms.txt`; MCP Server v2 + ToolLoopAgent (`isStepCount(15)`, `toolApproval`) | `capstone/apps/web/src/webmcp`, `capstone/packages/mcp-audit` |
+
+### Ma trận 6 lab → module (Slide 41)
+
+| Lab | Kiến thức | Module trong S3T Pulse | Commit |
+|---|---|---|---|
+| Lab 1 | HTML5 ngữ nghĩa, Grid/Flex, WCAG AA | App shell có landmark, skip link, touch target 44px, drawer `@container` | 3 |
+| Lab 2 | ES6+, DOM, async/await, React cơ bản | Điều hướng bàn phím tuỳ biến, validate phía client | 3, 7 |
+| Lab 3 | Hooks, vòng đời, CSS Modules / token | Design token sáng/tối, custom hook dữ liệu + `AbortController`, view lọc dẫn xuất | 3, 4 |
+| Lab 4 | React Router v7, form, REST | Route `/dossier/:id`, form state machine, CRUD Express 5 + Mongoose 8 | 7 |
+| Lab 5 | Split Context, Reels 60fps, Change Streams, WebMCP | Store Split Context, Reels Handcam, petition `$inc` + change stream, WebMCP | 4, 8, 9, 11 |
+| Lab 6 | TS strict, signed media, MCP v2, CI | Cloudinary signer, Man Dan FC tracker, MCP QA agent, GitHub Actions + Sentry | 6, 10, 12, 14 |
+
+### Phân rã task (WBS)
+
+| ID | Task | Yêu cầu (Slide) | File dự kiến | Cách kiểm chứng |
+|---|---|---|---|---|
+| P1 | Scaffold web + AGENTS.md capstone | 42–43 | `capstone/apps/web/*`, `capstone/AGENTS.md` | `npm run build` |
+| P2 | App shell accessible + theme + router | 41 (Lab 1/3/4), 44 | `src/app/*`, `src/styles/*` | axe 0 vi phạm, Tab/Shift+Tab |
+| P3 | Store Split Context + hooks + Zod | 41 (Lab 3/5), 42 | `src/state/*`, `src/hooks/*`, `src/types/*` | Vitest reducer/hook |
+| P4 | API scaffold + Firebase guard | 42, 44 | `capstone/apps/api/*` | supertest 401 |
+| P5 | Signed upload + Pusher | 42, 44 | `routes/media.ts`, `lib/pusher.ts` | test 400/401, 0 secret ở client |
+| P6 | Dossier CRUD + form state machine | 41 (Lab 4) | `routes/dossiers.ts`, `pages/Dossier*` | Vitest + supertest |
+| P7 | Petition `$inc` + change stream | 40, 42 | `routes/petitions.ts`, `lib/changeStream.ts` | test ký trùng, cập nhật live |
+| P8 | Reels 60fps + Telemetry HUD | 40, 42 | `pages/Reels*`, `components/TelemetryHud*` | không layout shift, phím tắt |
+| P9 | Man Dan FC Crisis Tracker | 40 | `pages/Tracker*`, `lib/streaks.ts` | Vitest chuỗi thua / áp chót |
+| P10 | WebMCP + consent + llms.txt | 42, 44 | `src/webmcp/*`, `public/llms.txt` | tool ghi bắt buộc qua dialog |
+| P11 | MCP Server v2 + ToolLoopAgent | 42, 44 | `capstone/packages/mcp-audit/*` | test giới hạn 15 bước + duyệt |
+| P12 | Playwright a11y + flow suite | 43–44 | `capstone/tests/e2e/*` | `npx playwright test` |
+| P13 | CI + Lighthouse + Sentry + deploy | 43–44 | `.github/workflows/s3t-pulse.yml` | run xanh, URL live |
+| P14 | README + bằng chứng + AI audit | 44 | `capstone/README.md`, `docs/capstone/*` | đối chiếu rubric 4 × 25 điểm |
+
+### Kế hoạch commit (15)
+
+| # | Commit | Task |
+|---|---|---|
+| 1 | `docs(plan): decompose S3T Pulse mini project` | Kế hoạch |
+| 2 | `chore(pulse-web): scaffold React 19 strict web app with router and tests` | P1 |
+| 3 | `feat(pulse-web): accessible app shell with landmarks, container drawer and themes` | P2 |
+| 4 | `feat(pulse-web): split context store, abortable data hooks and Zod contracts` | P3 |
+| 5 | `chore(pulse-api): scaffold Express 5 API with Mongoose 8 and Firebase guard` | P4 |
+| 6 | `feat(pulse-api): Cloudinary signed uploads with magic bytes and Pusher` | P5 |
+| 7 | `feat(pulse): dossier routes with CRUD and form state machine` | P6 |
+| 8 | `feat(pulse): atomic petition signatures streamed live via change streams` | P7 |
+| 9 | `feat(pulse-web): 60fps handcam reels and recoil telemetry HUD` | P8 |
+| 10 | `feat(pulse-web): Man Dan FC crisis tracker` | P9 |
+| 11 | `feat(pulse-web): WebMCP tools behind user consent and llms.txt` | P10 |
+| 12 | `feat(pulse-mcp): MCP server v2 QA agent with bounded loop and approval` | P11 |
+| 13 | `test(pulse): Playwright accessibility and flow suite` | P12 |
+| 14 | `ci(pulse): quality gates, Lighthouse, Sentry and staged deploy` | P13 |
+| 15 | `docs(pulse): architecture, six-lab matrix, evidence and AI failure audit` | P14 |
+
+### Rủi ro & quyết định
+
+| Rủi ro | Quyết định |
+|---|---|
+| 15 commit cho phạm vi 6 lab | Tái dùng code đã kiểm chứng từ lab05 (WebMCP, Reels) và lab06 (Firebase, Cloudinary, tracker, MCP), chỉnh cho capstone, ghi nguồn |
+| Change stream cần replica set | Dùng MongoDB Atlas (replica set sẵn); không có thì tắt bằng cờ và log rõ ràng |
+| Reels giật / layout shift | Khung có tỉ lệ cố định, `IntersectionObserver` play/pause, `preload="metadata"`, không đổi kích thước khi tải |
+| Agent tự ghi dữ liệu | WebMCP: mọi tool có tác dụng phụ phải qua `requestUserInteraction`; MCP: `toolApproval: 'user-approval'` + giới hạn 15 bước |
+| Lộ secret (phạt −20) | Secret chỉ ở `.env` (gitignore) / GitHub & Railway secrets; client chỉ có biến `VITE_*` public |
+| Nội dung liên quan người thật | Toàn bộ dữ liệu là mẫu hư cấu, trung lập |
