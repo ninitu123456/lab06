@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+/** Hợp đồng dữ liệu dùng chung web <-> api. Mọi response/payload real-time phải qua các schema này. */
+
+export const DOSSIER_STATUSES = ['open', 'verified', 'archived'] as const;
+export type DossierStatus = (typeof DOSSIER_STATUSES)[number];
+
+export const EvidenceItemSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().trim().min(1).max(120),
+  mediaUrl: z.url().optional(),
+});
+
+export const DossierSchema = z.object({
+  _id: z.string().min(1),
+  title: z.string().trim().min(3).max(140),
+  summary: z.string().trim().max(2000),
+  status: z.enum(DOSSIER_STATUSES),
+  evidence: z.array(EvidenceItemSchema),
+  authorUid: z.string().min(1),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export const DossierListSchema = z.array(DossierSchema);
+export type Dossier = z.infer<typeof DossierSchema>;
+
+export const TelemetryFrameSchema = z.object({
+  /** Giây tính từ đầu video. */
+  t: z.number().min(0),
+  fps: z.number().min(0).max(240),
+  recoilX: z.number(),
+  recoilY: z.number(),
+});
+
+export const ReelSchema = z.object({
+  _id: z.string().min(1),
+  title: z.string().trim().min(1).max(120),
+  videoUrl: z.url(),
+  posterUrl: z.url(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  durationSec: z.number().positive(),
+  telemetry: z.array(TelemetryFrameSchema),
+});
+export const ReelListSchema = z.array(ReelSchema);
+export type Reel = z.infer<typeof ReelSchema>;
+
+export const PetitionSchema = z.object({
+  _id: z.string().min(1),
+  title: z.string().trim().min(3).max(140),
+  description: z.string().trim().max(2000),
+  signatureCount: z.number().int().min(0),
+  goal: z.number().int().positive(),
+});
+export type Petition = z.infer<typeof PetitionSchema>;
+
+export const ApiErrorBodySchema = z.object({ error: z.string() });

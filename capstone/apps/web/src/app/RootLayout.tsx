@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { LiveAnnouncer } from '../components/LiveAnnouncer';
 import { RouteAnnouncer } from '../components/RouteAnnouncer';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { NAV_ITEMS } from './navigation';
@@ -84,6 +85,7 @@ export default function RootLayout() {
       </footer>
 
       <RouteAnnouncer />
+      <LiveAnnouncer />
     </div>
   );
 }
