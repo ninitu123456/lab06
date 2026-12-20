@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/authContext';
 import { fetchJson } from '../lib/apiClient';
@@ -21,31 +21,27 @@ export function WebMcpProvider({ children }: { children: ReactNode }) {
   const dispatch = usePulseDispatch();
   const auth = useAuth();
 
-  // Tool được tạo 1 lần; trạng thái đăng nhập đọc qua ref lúc tool CHẠY (không đăng ký lại mỗi lần đổi).
-  const authRef = useRef(auth);
-  useEffect(() => {
-    authRef.current = auth;
-  });
-
   const tools = useMemo(
     () =>
       createPulseTools({
         fetchDossiers: (signal) => fetchJson(DOSSIERS_URL, DossierListSchema, { signal }),
         fetchPetitions: (signal) => fetchJson(PETITIONS_URL, PetitionListSchema, { signal }),
         async signPetition(petitionId) {
-          const updated = await signPetition(petitionId, await authRef.current.getIdToken());
+          const updated = await signPetition(petitionId, await auth.getIdToken());
           dispatch({ type: 'petition/signed', petitionId });
           dispatch({ type: 'announce', message: `Đã ký petition "${updated.title}" theo yêu cầu bạn vừa duyệt.` });
           return updated;
         },
-        isSignedIn: () => authRef.current.status === 'signedIn',
-        userLabel: () => authRef.current.user?.email ?? 'tài khoản hiện tại',
+        isSignedIn: () => auth.status === 'signedIn',
+        userLabel: () => auth.user?.email ?? 'tài khoản hiện tại',
         navigate: (path) => {
           void navigate(path);
         },
         confirm: (prompt, client) => requestConsent(consentBroker, prompt, client),
       }),
-    [navigate, dispatch],
+    // auth đổi (đăng nhập/đăng xuất) -> tạo lại tool + đăng ký lại (effect bên dưới gỡ bản cũ qua AbortSignal).
+    // Không dùng ref: React Compiler lint (react-hooks/refs) cấm truyền ref vào hàm gọi trong lúc render.
+    [navigate, dispatch, auth],
   );
 
   useEffect(() => {
