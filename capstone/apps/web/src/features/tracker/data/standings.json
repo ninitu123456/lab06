@@ -1,0 +1,17 @@
+{
+  "season": "2026",
+  "round": 16,
+  "relegationSpots": 3,
+  "teams": [
+    { "team": "Bình Thạnh FC", "played": 16, "won": 2, "drawn": 7, "lost": 7, "goalsFor": 10, "goalsAgainst": 27, "points": 13, "previousPosition": 7 },
+    { "team": "Gò Vấp Athletic", "played": 16, "won": 1, "drawn": 6, "lost": 9, "goalsFor": 3, "goalsAgainst": 18, "points": 9, "previousPosition": 9 },
+    { "team": "Hóc Môn FC", "played": 16, "won": 8, "drawn": 5, "lost": 3, "goalsFor": 24, "goalsAgainst": 18, "points": 29, "previousPosition": 5 },
+    { "team": "Man Dan FC", "played": 16, "won": 2, "drawn": 2, "lost": 12, "goalsFor": 11, "goalsAgainst": 28, "points": 8, "previousPosition": 8 },
+    { "team": "Nhà Bè Mariners", "played": 16, "won": 1, "drawn": 4, "lost": 11, "goalsFor": 8, "goalsAgainst": 27, "points": 7, "previousPosition": 10 },
+    { "team": "Phú Nhuận FC", "played": 16, "won": 10, "drawn": 2, "lost": 4, "goalsFor": 25, "goalsAgainst": 21, "points": 32, "previousPosition": 3 },
+    { "team": "Quận 7 City", "played": 16, "won": 7, "drawn": 7, "lost": 2, "goalsFor": 31, "goalsAgainst": 15, "points": 28, "previousPosition": 4 },
+    { "team": "Sài Gòn Rangers", "played": 16, "won": 9, "drawn": 4, "lost": 3, "goalsFor": 41, "goalsAgainst": 22, "points": 31, "previousPosition": 2 },
+    { "team": "Thủ Đức United", "played": 16, "won": 5, "drawn": 9, "lost": 2, "goalsFor": 21, "goalsAgainst": 18, "points": 24, "previousPosition": 6 },
+    { "team": "Tân Bình Stars", "played": 16, "won": 9, "drawn": 6, "lost": 1, "goalsFor": 33, "goalsAgainst": 13, "points": 33, "previousPosition": 1 }
+  ]
+}

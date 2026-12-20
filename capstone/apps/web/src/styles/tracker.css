@@ -1,0 +1,458 @@
+/* ===== Man Dan FC crisis tracker (commit 10) =====
+ * CSS từ HW3 viết lại theo design token của capstone -> đúng cả theme sáng lẫn tối.
+ * Mọi selector nằm dưới .tracker để không đè style của các trang khác. */
+.tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.tracker > * {
+  min-width: 0;
+}
+
+.tracker .section-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.tracker .subsection-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.tracker .analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tracker .analysis > * {
+  min-width: 0;
+}
+
+.tracker .analysis > .section-title {
+  margin: 0;
+}
+
+.tracker .section-hint {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* Nút phụ trong trình xem phản ứng CĐV (HW3 đặt tên button--plain). */
+.tracker .button--plain,
+.fan-viewer .button--plain {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+/* ===== Bộ lọc giải ===== */
+.tracker .filter {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.tracker .filter legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.tracker .filter__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.tracker .filter__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.tracker .filter__option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-danger);
+}
+
+/* ===== Hero chuỗi thua ===== */
+.tracker .hero {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-left-width: 8px;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.tracker .hero--calm {
+  border-left-color: #15803d;
+}
+
+.tracker .hero--warning {
+  border-left-color: #b45309;
+}
+
+.tracker .hero--crisis {
+  border-left-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+}
+
+.tracker .hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tracker .hero__top .tag {
+  margin: 0;
+}
+
+.tracker .hero__label {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.tracker .hero__value {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.tracker .hero__number {
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.tracker .hero__detail {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-muted);
+}
+
+/* ===== Thẻ số liệu ===== */
+.tracker .stat-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space);
+}
+
+.tracker .stat-card {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.tracker .stat-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.tracker .stat-card__value {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.tracker .stat-card__detail {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* ===== Badge kết quả: cặp nền/chữ cố định, đạt AA ở cả 2 theme ===== */
+.tracker .result-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.tracker .result-badge--W {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.tracker .result-badge--D {
+  background: #e4e4e7;
+  color: #27272a;
+}
+
+.tracker .result-badge--L {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tracker .form-guide {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ===== Bảng ===== */
+.tracker .table-scroll {
+  /* Khung định vị cho .visually-hidden trong bảng (WCAG 1.4.10 Reflow, bài học HW3). */
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.tracker .match-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.tracker .match-table caption {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.tracker .match-table th,
+.tracker .match-table td {
+  padding: 0.625rem 1rem;
+  text-align: left;
+  border-top: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.tracker .match-table thead th {
+  background: var(--color-surface-muted);
+  font-weight: 600;
+}
+
+.tracker .match-table tbody th {
+  font-weight: 500;
+}
+
+.tracker .match-table__score,
+.tracker .standings-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker .standings-table__points {
+  font-weight: 700;
+}
+
+.tracker .standings-table tr[aria-current='true'] > * {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+  border-top-color: var(--color-danger);
+  border-bottom: 1px solid var(--color-danger);
+}
+
+.tracker .standings-table tr[aria-current='true'] th {
+  font-weight: 700;
+}
+
+/* ===== Tag ===== */
+.tracker .tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tracker .tag--club {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.tracker .tag--crisis {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.tracker .tag--warning {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.tracker .tag--calm {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+/* ===== Biến động thứ hạng: luôn kèm chữ "Lên/Tụt", màu chỉ là tín hiệu phụ ===== */
+.tracker .movement {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tracker .movement--up {
+  color: #166534;
+}
+
+.tracker .movement--down {
+  color: #991b1b;
+}
+
+.tracker .movement--same {
+  color: var(--color-text-muted);
+}
+
+:root[data-theme='dark'] .tracker .movement--up {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .tracker .movement--down {
+  color: #fca5a5;
+}
+
+/* ===== Phản ứng CĐV ===== */
+.tracker .fan-strip {
+  list-style: none;
+  margin: 0;
+  padding: 6px; /* chừa chỗ cho vòng focus */
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  position: relative;
+}
+
+.tracker .fan-story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 8.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tracker .fan-story:hover {
+  border-color: var(--color-danger);
+}
+
+.tracker .fan-story__face {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid var(--color-text-muted);
+  border-radius: 50%;
+  font-size: 1.75rem;
+}
+
+.tracker .fan-story__face--angry {
+  border-color: #b91c1c;
+}
+
+.tracker .fan-story__face--hopeful {
+  border-color: #15803d;
+}
+
+.tracker .fan-story__face--ironic {
+  border-color: #b45309;
+}
+
+.tracker .fan-story__author,
+.tracker .fan-story__match {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tracker .fan-story__author {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.tracker .fan-story__match {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* <dialog> hiển thị ở top layer: không phụ thuộc .tracker nhưng vẫn theo theme. */
+.fan-viewer {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.fan-viewer::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.fan-viewer__body {
+  padding: 1.5rem;
+  border-top: 8px solid var(--color-text-muted);
+}
+
+.fan-viewer__body--angry {
+  border-top-color: #b91c1c;
+}
+
+.fan-viewer__body--hopeful {
+  border-top-color: #15803d;
+}
+
+.fan-viewer__body--ironic {
+  border-top-color: #b45309;
+}
+
+.fan-viewer__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.fan-viewer__quote {
+  margin: 1rem 0;
+  font-size: 1.25rem;
+}
+
+.fan-viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.fan-viewer__actions .button:last-child {
+  margin-left: auto;
+}
+
+/* ===== Hành động cộng đồng ===== */
+.tracker .pulse-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
